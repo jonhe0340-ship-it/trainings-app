@@ -91,6 +91,30 @@ test.describe('Etappe 5', () => {
     await expect(page.locator('.rv-tile-volume')).toHaveCount(0);
   });
 
+  test('Monatsrückblick: wie die Woche, nur für den ganzen Monat', async ({ page }) => {
+    await prepareWeek(page);
+    await page.goto('/#/woche/rueckblick');
+    await page.getByRole('radiogroup', { name: 'Rückblick für' }).getByRole('radio', { name: 'Monat' }).click();
+    await expect(page).toHaveURL(/#\/woche\/rueckblick\/monat\/2026-12$/);
+    await expect(page.locator('.page-subtitle')).toHaveText('Dezember 2026 · laufender Monat');
+    // Alle Trainings im Dezember liegen in dieser Woche
+    await expect(page.locator('.rv-quote')).toContainText(/3 von \d+/);
+    await expect(page.locator('.rv-tile-volume')).toContainText('1.355 kg');
+    await expect(page.locator('.rv-heaviest-value')).toContainText('62,5');
+    await expect(page.locator('li.rv-reason', { hasText: 'Keine Zeit' })).toContainText('1×');
+    expect(await touchProblems(page)).toEqual([]);
+
+    await page.getByRole('link', { name: 'Vorheriger Monat' }).click();
+    await expect(page).toHaveURL(/#\/woche\/rueckblick\/monat\/2026-11$/);
+    await expect(page.locator('.page-subtitle')).toHaveText('November 2026');
+    await expect(page.locator('.rv-tile-volume')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Zum aktuellen Monat' }).click();
+    await expect(page).toHaveURL(/#\/woche\/rueckblick\/monat\/2026-12$/);
+
+    await page.getByRole('radio', { name: 'Woche' }).click();
+    await expect(page.locator('.page-subtitle')).toContainText('laufende Woche');
+  });
+
   test('Erfolge: Stufen erreicht mit Datum, passen sich nach Löschen an', async ({ page }) => {
     await prepareWeek(page);
     await page.goto('/#/analyse');

@@ -218,6 +218,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.waitForSelector('.rv-quote');
     await settled();
     await full(`${dir}/${scheme}-rueckblick.png`);
+    await page.goto('/#/woche/rueckblick/monat');
+    await page.waitForSelector('.rv-quote');
+    // Balken-Animation von der Woche zum Monat abwarten
+    await page.waitForFunction(() => { const b = document.querySelector<HTMLElement>('.rv-quote .progress-bar'); return !!b && Math.abs(b.getBoundingClientRect().width - (parseFloat(b.style.width) / 100) * b.parentElement!.getBoundingClientRect().width) < 1; });
+    await settled();
+    await full(`${dir}/${scheme}-rueckblick-monat.png`);
     await page.goto('/#/analyse/erfolge');
     await page.waitForSelector('.bd-card');
     await settled();

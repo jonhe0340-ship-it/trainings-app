@@ -3,7 +3,8 @@ import { loadCore } from '../../db/repo';
 import { loadRuns } from '../../db/runRepo';
 import { loadWorkouts } from '../../db/workoutRepo';
 import { addDays, formatDayMonth, formatWeekRange, isDateKey, startOfWeek, weekdayShort } from '../../domain/dates';
-import { isEmptyReview, weekReview } from '../../domain/review';
+import { addMonths, firstDay, formatMonth, lastDay, monthOf, parseMonth } from '../../domain/calendar';
+import { doneCount, isEmptyReview, periodReview } from '../../domain/review';
 import type { WeekReview } from '../../domain/review';
 import { formatKmShort } from '../../domain/runs';
 import { formatVolume } from '../../domain/templates';
@@ -12,7 +13,7 @@ import { useQuery } from '../../hooks/useQuery';
 import { useSwipe } from '../../hooks/useSwipe';
 import { useToday } from '../../hooks/useToday';
 import { href, navigate } from '../../router';
-import { Card, Loading, PageHeader, Section } from '../../ui/components';
+import { Card, Loading, PageHeader, Section, Segmented } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { isFreeMode, weekDoneCount } from '../../domain/modes';
 import { plannedUnitsFor } from '../shared/DayUnits';
@@ -21,13 +22,26 @@ import { weekMode } from '../shared/goalsView';
 import { WocheNav } from './WocheNav';
 
 const weekPath = (monday: string) => `woche/rueckblick/${monday}`;
+const monthPath = (month: string) => `woche/rueckblick/monat/${month}`;
+
+export type ReviewScope = 'woche' | 'monat';
+const SCOPE_OPTIONS = [
+  { value: 'woche' as const, label: 'Woche' },
+  { value: 'monat' as const, label: 'Monat' },
+];
+
+/** Texte, die sich zwischen Woche und Monat unterscheiden. */
+const WORDS: Record<ReviewScope, { in: string; current: string }> = {
+  woche: { in: 'In dieser Woche', current: 'Zur aktuellen Woche' },
+  monat: { in: 'In diesem Monat', current: 'Zum aktuellen Monat' },
+};
 
 /** Große Quote mit schlichtem Balken. */
-function QuoteCard({ r, current }: { r: WeekReview; current: boolean }) {
+function QuoteCard({ r, current, scope }: { r: WeekReview; current: boolean; scope: ReviewScope }) {
   if (r.planned === 0) {
     return (
       <Card class="pad rv-quote">
-        <p class="rv-quote-text">In dieser Woche war keine Einheit geplant.</p>
+        <p class="rv-quote-text">{WORDS[scope].in} war keine Einheit geplant.</p>
       </Card>
     );
   }
@@ -72,9 +86,9 @@ function QuoteCard({ r, current }: { r: WeekReview; current: boolean }) {
   );
 }
 
-function Tiles({ r }: { r: WeekReview }) {
+function Tiles({ r, scope }: { r: WeekReview; scope: ReviewScope }) {
   if (r.workouts === 0 && r.runs === 0) {
-    return <p class="hint rv-no-training">In dieser Woche noch kein Training und kein Lauf gespeichert.</p>;
+    return <p class="hint rv-no-training">{WORDS[scope].in} noch kein Training und kein Lauf gespeichert.</p>;
   }
   const split = [
     r.workouts > 0 && `Kraft ${formatDuration(r.workoutMs)}`,
@@ -152,20 +166,25 @@ function ReasonsCard({ r, free }: { r: WeekReview; free: boolean }) {
   );
 }
 
-/** Wochenrückblick: Quote, Skip-Gründe, Volumen, Trainingszeit, schwerster Satz. */
-export function Rueckblick({ week }: { week?: string }) {
+/** Rückblick für eine Woche oder einen ganzen Monat: Quote, Skip-Gründe, Volumen, Trainingszeit, schwerster Satz. */
+export function Rueckblick({ scope = 'woche', param }: { scope?: ReviewScope; param?: string }) {
   const today = useToday();
-  const monday = startOfWeek(week && isDateKey(week) ? week : today);
-  const currentMonday = startOfWeek(today);
-  const isCurrent = monday === currentMonday;
+  const isMonth = scope === 'monat';
+  // Woche: Montag; Monat: „2026-12“
+  const monday = startOfWeek(!isMonth && param && isDateKey(param) ? param : today);
+  const month = parseMonth(isMonth ? param : undefined, today);
+  const from = isMonth ? firstDay(month) : monday;
+  const to = isMonth ? lastDay(month) : addDays(monday, 6);
+  const isCurrent = isMonth ? month === monthOf(today) : monday === startOfWeek(today);
   const { data: core } = useQuery('core', loadCore);
   const { data: workouts } = useQuery('workouts', loadWorkouts);
   const { data: runs } = useQuery('runs', loadRuns);
 
   const review = useMemo(() => {
     if (!core || !workouts || !runs) return null;
-    return weekReview({
-      monday,
+    return periodReview({
+      from,
+      to,
       today,
       // Nur bekannte Einheitstypen, wie in der Wochenübersicht.
       plannedFor: (date) => plannedUnitsFor(core, date, today).map((p) => p.unit.id),
@@ -173,32 +192,46 @@ export function Rueckblick({ week }: { week?: string }) {
       workouts,
       runs,
     });
-  }, [core, workouts, runs, monday, today]);
+  }, [core, workouts, runs, from, to, today]);
 
-  const mode = weekMode(core?.settings.trainingModes ?? [], monday, today);
+  // Modus am Ende des Zeitraums bzw. heute (laufender Zeitraum)
+  const mode = weekMode(core?.settings.trainingModes ?? [], isMonth ? startOfWeek(to < today ? to : today) : monday, today);
 
-  const swipe = useSwipe((dir) => navigate(weekPath(addDays(monday, dir === 'left' ? 7 : -7))));
+  const go = (step: number) => (isMonth ? monthPath(addMonths(month, step)) : weekPath(addDays(monday, step * 7)));
+  const swipe = useSwipe((dir) => navigate(go(dir === 'left' ? 1 : -1)));
 
   return (
     <main class="screen swipe-area rv-screen" {...swipe}>
       <PageHeader
         title="Rückblick"
-        subtitle={isCurrent ? `${formatWeekRange(monday)} · laufende Woche` : formatWeekRange(monday)}
+        subtitle={
+          isMonth
+            ? `${formatMonth(month)}${isCurrent ? ' · laufender Monat' : ''}`
+            : isCurrent
+              ? `${formatWeekRange(monday)} · laufende Woche`
+              : formatWeekRange(monday)
+        }
         actions={
           <>
-            <a class="icon-btn" href={href(weekPath(addDays(monday, -7)))} aria-label="Vorherige Woche">
+            <a class="icon-btn" href={href(go(-1))} aria-label={isMonth ? 'Vorheriger Monat' : 'Vorherige Woche'}>
               <Icon name="chevronLeft" />
             </a>
-            <a class="icon-btn" href={href(weekPath(addDays(monday, 7)))} aria-label="Nächste Woche">
+            <a class="icon-btn" href={href(go(1))} aria-label={isMonth ? 'Nächster Monat' : 'Nächste Woche'}>
               <Icon name="chevronRight" />
             </a>
           </>
         }
       />
       <WocheNav active="rueckblick" />
+      <Segmented
+        label="Rückblick für"
+        value={scope}
+        options={SCOPE_OPTIONS}
+        onChange={(s) => navigate(s === 'monat' ? monthPath(monthOf(from)) : weekPath(startOfWeek(isMonth ? (isCurrent ? today : from) : monday)))}
+      />
       {!isCurrent && (
-        <a class="text-link" href={href('woche/rueckblick')}>
-          Zur aktuellen Woche
+        <a class="text-link" href={href(isMonth ? monthPath(monthOf(today)) : 'woche/rueckblick')}>
+          {WORDS[scope].current}
         </a>
       )}
       {!review || !core ? (
@@ -207,27 +240,27 @@ export function Rueckblick({ week }: { week?: string }) {
         // Ohne Plan ist die Quote sinnlos: Ziele bzw. Anzahl statt Quote
         <>
           <Section>
-            {mode === 'ziele' ? (
+            {mode === 'ziele' && !isMonth ? (
               <GoalsCard core={core} monday={monday} />
             ) : (
-              <WeekDoneCard count={weekDoneCount(core.entries, monday)} />
+              <WeekDoneCard count={isMonth ? doneCount(core.entries, from, to) : weekDoneCount(core.entries, monday)} />
             )}
           </Section>
-          <Tiles r={review} />
+          <Tiles r={review} scope={scope} />
           <HeaviestCard r={review} />
           <ReasonsCard r={review} free />
         </>
       ) : isEmptyReview(review) ? (
         <Card class="pad rv-empty-week">
           <Icon name="rest" size={26} />
-          <p>In dieser Woche war nichts geplant und es wurde nichts eingetragen.</p>
+          <p>{WORDS[scope].in} war nichts geplant und es wurde nichts eingetragen.</p>
         </Card>
       ) : (
         <>
           <Section>
-            <QuoteCard r={review} current={isCurrent} />
+            <QuoteCard r={review} current={isCurrent} scope={scope} />
           </Section>
-          <Tiles r={review} />
+          <Tiles r={review} scope={scope} />
           <HeaviestCard r={review} />
           <ReasonsCard r={review} free={false} />
         </>

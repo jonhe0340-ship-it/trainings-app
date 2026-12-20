@@ -117,3 +117,8 @@
 .rv-empty-week p {
   margin: 0;
 }
+
+/* Umschalter Woche | Monat: Abstand zur Karte darunter */
+.rv-screen > .segmented[role="radiogroup"] {
+  margin-bottom: 12px;
+}

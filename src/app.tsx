@@ -89,14 +89,17 @@ function safeDecode(segment: string): string {
 }
 
 function Screen({ route }: { route: string[] }) {
-  const [first, second, third] = route;
+  const [first, second, third, fourth] = route;
   switch (first) {
     case undefined:
     case 'heute':
       return <Heute />;
     case 'woche':
       if (second === 'monat') return <Monat month={third} />;
-      if (second === 'rueckblick') return <Rueckblick week={third} />;
+      if (second === 'rueckblick') {
+        if (third === 'monat') return <Rueckblick scope="monat" param={fourth} />;
+        return <Rueckblick param={third} />;
+      }
       return <Woche week={second} />;
     case 'tag':
       return <Tag date={second ?? ''} />;

@@ -5,7 +5,7 @@ import type { DateKey, Entry, Run, SkipReason, Workout } from './types';
 import { countsAsWork, workoutDuration, workoutVolume } from './workouts';
 
 /*
- * Wochenrückblick: Quote, Skip-Gründe, Volumen, Trainingszeit, schwerster Satz.
+ * Rückblick (Woche oder Monat): Quote, Skip-Gründe, Volumen, Trainingszeit, schwerster Satz.
  * Reine Funktionen ohne Datenbank und Oberfläche.
  *
  * „An anderem Tag gemacht“ (Outcome `ignored`) zählt nirgends – als wäre die Einheit nicht geplant.
@@ -53,8 +53,10 @@ export interface WeekReview {
   heaviest: HeaviestSet | null;
 }
 
-export interface WeekReviewInput {
-  monday: DateKey;
+export interface PeriodReviewInput {
+  /** Erster und letzter Tag des Zeitraums (beide eingeschlossen). */
+  from: DateKey;
+  to: DateKey;
   today: DateKey;
   /** Geplante (bekannte) Einheitstyp-IDs eines Tages. */
   plannedFor: (date: DateKey) => readonly string[];
@@ -76,10 +78,17 @@ function heavier(next: { kg: number; reps: number | null }, best: HeaviestSet | 
   return (next.reps ?? 0) > (best.reps ?? 0);
 }
 
-export function weekReview(input: WeekReviewInput): WeekReview {
-  const { monday, today } = input;
-  const sunday = addDays(monday, 6);
-  const inWeek = (date: DateKey) => date >= monday && date <= sunday;
+export type WeekReviewInput = Omit<PeriodReviewInput, 'from' | 'to'> & { monday: DateKey };
+
+/** Rückblick einer Woche (Montag bis Sonntag). */
+export function weekReview({ monday, ...rest }: WeekReviewInput): WeekReview {
+  return periodReview({ ...rest, from: monday, to: addDays(monday, 6) });
+}
+
+/** Rückblick über einen beliebigen Zeitraum, z. B. einen Monat. */
+export function periodReview(input: PeriodReviewInput): WeekReview {
+  const { from, to, today } = input;
+  const inPeriod = (date: DateKey) => date >= from && date <= to;
   const lookup = makeEntryLookup(input.entries);
 
   // --- Quote und Skip-Gründe -----------------------------------------------------
@@ -90,7 +99,7 @@ export function weekReview(input: WeekReviewInput): WeekReview {
   let missed = 0;
   let open = 0;
   const reasonMap = new Map<SkipReason | null, number>();
-  for (const date of eachDay(monday, sunday)) {
+  for (const date of eachDay(from, to)) {
     for (const id of input.plannedFor(date)) {
       const entry = lookup(date, id);
       const outcome = unitOutcome(entry, date, today);
@@ -113,7 +122,7 @@ export function weekReview(input: WeekReviewInput): WeekReview {
 
   // --- Krafttraining: nur fertige Trainings mit Datum in der Woche ---------------
   const workouts = input.workouts
-    .filter((w) => w.status === 'done' && inWeek(w.date))
+    .filter((w) => w.status === 'done' && inPeriod(w.date))
     .sort((a, b) => (a.date === b.date ? a.startedAt - b.startedAt : a.date < b.date ? -1 : 1));
   let volume = 0;
   let workoutMs = 0;
@@ -133,7 +142,7 @@ export function weekReview(input: WeekReviewInput): WeekReview {
   }
 
   // --- Läufe -----------------------------------------------------------------------
-  const runs = input.runs.filter((r) => inWeek(r.date));
+  const runs = input.runs.filter((r) => inPeriod(r.date));
   const runKm = runs.reduce((sum, r) => sum + r.distanceKm, 0);
   const runSec = runs.reduce((sum, r) => sum + r.durationSec, 0);
 
@@ -155,6 +164,11 @@ export function weekReview(input: WeekReviewInput): WeekReview {
     runKm: Math.round(runKm * 100) / 100,
     heaviest,
   };
+}
+
+/** Erledigte Einheiten im Zeitraum (für den Modus ohne Plan). */
+export function doneCount(entries: readonly Entry[], from: DateKey, to: DateKey): number {
+  return entries.filter((e) => e.status === 'done' && e.date >= from && e.date <= to).length;
 }
 
 /** Nichts geplant und nichts trainiert. */

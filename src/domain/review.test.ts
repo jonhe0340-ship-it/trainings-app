@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEmptyReview, weekReview } from './review';
+import { doneCount, isEmptyReview, periodReview, weekReview } from './review';
 import type { WeekReviewInput } from './review';
 import type { DateKey, Entry, Run, SkipReason, Workout, WorkoutSet } from './types';
 
@@ -178,5 +178,29 @@ describe('weekReview', () => {
     const r = review({ workouts: [workout('bw', '2026-12-15', 0, [['Liegestütze', [set(null, 20)]]])] });
     expect(r.workouts).toBe(1);
     expect(r.heaviest).toBeNull();
+  });
+});
+
+describe('Monatsrückblick', () => {
+  const plannedFor = (date: DateKey) => (date.endsWith('-01') || date.endsWith('-15') || date.endsWith('-31') ? ['push'] : []);
+  const entries = [done('2026-12-01', 'push'), skip('2026-12-15', 'push', 'muede'), done('2026-11-30', 'push'), done('2026-12-10', 'yoga')];
+  const workouts = [
+    workout('m1', '2026-12-01', 1, [['Bankdrücken', [set(60, 8)]]]),
+    workout('m2', '2026-12-28', 2, [['Bankdrücken', [set(70, 5)]]]),
+    workout('m3', '2027-01-01', 3, [['Bankdrücken', [set(90, 5)]]]),
+  ];
+  const runs: Run[] = [{ id: 'r1', date: '2026-12-20', unitTypeId: 'longrun', kind: 'long', distanceKm: 10, durationSec: 3300, createdAt: 0, updatedAt: 0 }];
+
+  it('zählt den ganzen Monat, nichts außerhalb', () => {
+    const r = periodReview({ from: '2026-12-01', to: '2026-12-31', today: '2026-12-20', plannedFor, entries, workouts, runs });
+    expect(r).toMatchObject({ planned: 3, done: 1, skipped: 1, open: 1, due: 2, percent: 50, workouts: 2, runs: 1, runKm: 10 });
+    expect(r.heaviest).toMatchObject({ kg: 70, date: '2026-12-28' });
+    expect(r.reasons[0]).toMatchObject({ reason: 'muede', count: 1 });
+    expect(doneCount(entries, '2026-12-01', '2026-12-31')).toBe(2);
+  });
+
+  it('Wochenrückblick bleibt gleich', () => {
+    const w = weekReview({ monday: '2026-12-14', today: '2026-12-20', plannedFor, entries, workouts, runs });
+    expect(w).toMatchObject({ planned: 1, skipped: 1, runs: 1, workouts: 0 });
   });
 });
