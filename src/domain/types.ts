@@ -34,6 +34,8 @@ export interface DayOverride {
   date: DateKey;
   unitTypeIds: string[];
   updatedAt: number;
+  /** Im Modus ohne Plan hinzugefügt: gilt nur an Tagen ohne Plan, der Wochenplan ignoriert sie. */
+  free?: boolean;
 }
 
 export type SkipReason =
@@ -192,6 +194,31 @@ export interface BodyWeight {
 
 export type ThemePref = 'system' | 'light' | 'dark';
 
+/**
+ * Trainingsmodus:
+ * - plan:  Wochenplan wie bisher (Tages-Streaks)
+ * - frei:  ohne Plan, Einheiten werden einfach eingetragen (Wochen-Streak: mind. 1 Training)
+ * - ziele: ohne Plan, aber mit Wochenzielen (Wochen-Streak: alle Ziele erreicht)
+ */
+export type TrainingMode = 'plan' | 'frei' | 'ziele';
+
+/** Ab `from` gilt `mode` – frühere Tage behalten ihren Modus. */
+export interface ModeChange {
+  from: DateKey;
+  mode: TrainingMode;
+}
+
+/** Was zu einem Wochenziel zählt: alle Einheiten einer Art oder ausgewählte Einheitstypen. */
+export type GoalMatch = { kind: 'art'; art: UnitKind } | { kind: 'units'; unitTypeIds: string[] };
+
+export interface WeeklyGoal {
+  id: string;
+  name: string;
+  /** So oft pro Woche (Mo–So). */
+  perWeek: number;
+  match: GoalMatch;
+}
+
 export interface Settings {
   installedAt: number;
   /** Ab diesem Tag werden Streaks gezählt. */
@@ -200,6 +227,10 @@ export interface Settings {
   theme: ThemePref;
   /** Standard-Pausenzeit im Trainingsmodus (Sekunden). */
   restSeconds: number;
+  /** Wechsel des Trainingsmodus; leer = immer Wochenplan. */
+  trainingModes: ModeChange[];
+  /** Wochenziele für den Modus „Ohne Plan, mit Zielen“. */
+  weeklyGoals: WeeklyGoal[];
 }
 
 export interface SettingRecord {

@@ -33,6 +33,8 @@ export interface StreakInput {
   start: DateKey;
   planned: PlanResolver;
   entry: EntryLookup;
+  /** Optional: Tage ohne Wochenplan (Modus „ohne Plan“) – dort pausieren die Tages-Streaks. */
+  paused?: (day: DateKey) => boolean;
   /** Optional: wird an jedem Tag aufgerufen, an dem der Rekord „Alles erledigt“ steigt (für Erfolge). */
   onAllRecord?: (day: DateKey, record: number) => void;
 }
@@ -108,7 +110,7 @@ export function computeStreaks(input: StreakInput): StreakReport {
 
   for (let day = start; day <= today; day = addDays(day, 1)) {
     const isToday = day === today;
-    const ids = planned(day);
+    const ids = input.paused?.(day) ? [] : planned(day);
     const outcomes: Outcome[] = [];
     const seen = new Set<string>();
 

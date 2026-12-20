@@ -1,4 +1,5 @@
 import { defaultSettings } from '../domain/defaults';
+import { normalizeGoals, normalizeModes } from '../domain/modes';
 import type { DateKey, DayOverride, Entry, PlanVersion, SettingRecord, Settings, SkipReason, UnitType } from '../domain/types';
 import { read, write } from './db';
 import { newId } from './ids';
@@ -19,6 +20,9 @@ export function settingsFromRecords(records: readonly SettingRecord[], now: Date
   for (const r of records) {
     if (r.key in settings) settings[r.key] = r.value;
   }
+  // Listen aus Datenbank oder Backup nie ungeprüft übernehmen
+  settings.trainingModes = normalizeModes(settings.trainingModes);
+  settings.weeklyGoals = normalizeGoals(settings.weeklyGoals);
   return settings as unknown as Settings;
 }
 

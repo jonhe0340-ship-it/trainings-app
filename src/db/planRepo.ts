@@ -39,6 +39,18 @@ export function saveDayPlan(date: DateKey, ids: string[], scope: PlanScope, now:
   });
 }
 
+/**
+ * Einheiten eines Tages im Modus ohne Plan festlegen. Es gibt keinen Wochenplan als Grundlage:
+ * Die Auswahl wird als Tagesänderung gespeichert, eine leere Auswahl entfernt sie.
+ */
+export function saveFreeDay(date: DateKey, ids: string[], now: number = Date.now()): Promise<void> {
+  return write('Einheiten eintragen', ['dayOverrides'], async (tx) => {
+    const overrides = tx.objectStore('dayOverrides');
+    if (ids.length === 0) await overrides.delete(date);
+    else await overrides.put({ date, unitTypeIds: [...ids], updatedAt: now, free: true });
+  });
+}
+
 /** Einen Wochentag dauerhaft ab `from` ändern (aus der Wochenplan-Ansicht). Ausnahmen bleiben. */
 export function saveWeekdayPlan(weekdayIndex: number, ids: string[], from: DateKey, now: number = Date.now()): Promise<void> {
   return write('Wochenplan ändern', ['planVersions'], (tx) => setWeekdayFrom(tx, from, weekdayIndex, ids, now));

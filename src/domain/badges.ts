@@ -87,6 +87,8 @@ export interface BadgeInput {
   today: DateKey;
   streakStart: DateKey;
   planned: PlanResolver;
+  /** Tage ohne Wochenplan: Tages-Streak pausiert. */
+  paused?: (day: DateKey) => boolean;
   entries: readonly Entry[];
   workouts: readonly Workout[];
 }
@@ -103,6 +105,7 @@ export function computeBadges(input: BadgeInput): BadgeReport {
     today,
     start: streakStart,
     planned,
+    paused: input.paused,
     entry: makeEntryLookup(entries),
     onAllRecord: (date, record) => recordDays.push({ date, value: record }),
   });
