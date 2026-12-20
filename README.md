@@ -1,0 +1,113 @@
+# Training – Offline-Trainings-App fürs iPhone
+
+Wochenplan, Abhaken, Streaks und (in späteren Etappen) Trainingsmodus, Läufe und Analyse.
+Läuft komplett offline als Web-App vom Home-Bildschirm. Kein Login, kein Server, keine Tracker –
+alle Daten bleiben in IndexedDB auf dem Gerät.
+
+**Stand: Etappe 1** – Gerüst, PWA, Datenbank mit Migrationen, Backup/Import, Wochenplan (Anzeige),
+Abhaken/Überspringen, Streaks.
+
+## Technik
+
+| Teil | Wahl |
+|---|---|
+| Oberfläche | Preact + TypeScript (strict), eigener kleiner Hash-Router |
+| Build | Vite, vite-plugin-pwa (Workbox, alles vorab gecacht) |
+| Speicher | IndexedDB über `idb`, versioniertes Schema mit Migrationen |
+| Diagramme | selbst in SVG (ab Etappe 4) |
+| Tests | Vitest (+ fake-indexeddb), Playwright (WebKit im iPhone-Format 390×844) |
+
+Laufzeit-Abhängigkeiten: nur `preact` und `idb`. Keine Webfonts, keine CDNs, keine externen Aufrufe.
+
+## Ordner
+
+```
+src/
+  domain/    reine Logik ohne UI/DB (Datum, Plan, Streaks, …) – mit Unit-Tests
+  db/        Schema, Migrationen, Öffnen/Reconnect, Backup, Sicherheitskopien
+  screens/   heute/, woche/, mehr/, shared/
+  ui/        Bausteine, Icons, Blatt (Modal)
+  hooks/     useQuery, useToday
+  styles/    tokens.css (Farben), base.css
+e2e/         Playwright-Tests
+scripts/     make-icons.mjs (erzeugt die PNG-Icons)
+```
+
+## Lokal entwickeln
+
+Voraussetzung: Node.js 20.19 oder neuer.
+
+```powershell
+npm install
+npm run dev          # Entwicklungsserver, http://localhost:5173
+npm test             # Unit-Tests
+npx playwright install webkit chromium   # einmalig, Testbrowser
+npm run e2e          # Browser-Tests (baut vorher)
+```
+
+Screenshots aller Ansichten (hell und dunkel) nach `e2e/screenshots/`:
+
+```powershell
+$env:SCREENSHOTS = '1'; npx playwright test screenshots
+```
+
+## Veröffentlichen auf GitHub Pages
+
+1. **Repository anlegen** auf github.com, z. B. `trainings-app`. Bei einem kostenlosen Konto muss es
+   **öffentlich** sein, damit GitHub Pages funktioniert. Öffentlich ist nur der Code – deine
+   Trainingsdaten liegen ausschließlich auf deinem iPhone.
+2. **Code hochladen** (im Projektordner):
+   ```powershell
+   git remote add origin https://github.com/DEIN-NAME/trainings-app.git
+   git push -u origin main
+   ```
+3. **Pages einschalten:** im Repository *Settings → Pages → Build and deployment → Source:
+   „GitHub Actions“* wählen.
+4. Der Workflow **„Tests und Veröffentlichung“** startet bei jedem Push auf `main` (Reiter *Actions*).
+   Er führt die Unit-Tests aus, baut die App und veröffentlicht sie. Beim ersten Mal ggf. unter
+   *Actions* auf „Run workflow“ tippen.
+5. Nach 1–2 Minuten ist die App erreichbar unter
+   `https://DEIN-NAME.github.io/trainings-app/`
+   (heißt das Repository `DEIN-NAME.github.io`, dann direkt unter `https://DEIN-NAME.github.io/`).
+
+Der Unterpfad wird im Workflow automatisch aus dem Repository-Namen gesetzt (`BASE_PATH`).
+
+## Auf dem iPhone installieren
+
+1. Die Adresse aus Schritt 5 in **Safari** öffnen (nicht in Chrome o. Ä. – nur Safari kann
+   Web-Apps zum Home-Bildschirm hinzufügen).
+2. Unten auf **Teilen** (Quadrat mit Pfeil) tippen.
+3. **„Zum Home-Bildschirm“** wählen, Name „Training“ bestätigen, **Hinzufügen**.
+4. Die App ab jetzt **immer über das Icon** auf dem Home-Bildschirm öffnen. Nur so gilt sie als
+   eigene App mit eigenem, dauerhaftem Speicher. (Daten, die in Safari selbst eingegeben werden,
+   sind getrennt davon und können von Safari nach einigen Wochen ohne Nutzung gelöscht werden.)
+5. Einmal online öffnen – danach funktioniert sie auch im Flugmodus.
+
+**Updates:** Nach einem neuen Push erscheint in der App unten „Neue Version verfügbar – Neu laden“.
+Die App aktualisiert sich nie ungefragt.
+
+## Datensicherheit
+
+- **Speicher:** IndexedDB, beim Start wird `navigator.storage.persist()` angefragt. Der Status steht
+  unter *Mehr → Daten & Backup*.
+- **Fehler:** Jeder Speicherfehler erscheint als roter Hinweis und bleibt, bis er weggetippt wird.
+  Schreibvorgänge warten, bis die Daten wirklich auf dem Gerät liegen. Trennt Safari die
+  Datenbankverbindung, öffnet die App sie neu und versucht den Schreibvorgang noch einmal.
+- **Backup:** *Mehr → Daten & Backup → Backup teilen / sichern* → „In Dateien sichern“
+  (z. B. iCloud Drive). Nach 14 Tagen ohne Backup erinnert die Startseite.
+- **Wiederherstellen:** *Backup importieren …* → Vorschau → *Jetzt einspielen*. Vorher wird der
+  aktuelle Stand automatisch als Sicherheitskopie abgelegt.
+- **Migrationen:** Vor jedem Datenbank-Update wird eine vollständige Sicherheitskopie in einer
+  zweiten, getrennten Datenbank gespeichert. Schlägt ein Update fehl, bleiben die alten Daten
+  unverändert. Die letzten 5 Sicherheitskopien lassen sich teilen oder wiederherstellen.
+
+## Streak-Regeln
+
+- **Alles erledigt:** Ein Tag zählt, wenn alle geplanten Einheiten erledigt sind.
+- **Mindestens eine:** Ein Tag zählt, wenn mindestens eine Einheit erledigt ist.
+- **Je Einheitstyp:** jede geplante Einheit dieses Typs in Folge.
+- Ruhetage zählen nie und unterbrechen nichts. Krank/Verletzt unterbrechen nicht (zählen aber auch
+  nicht). „An anderem Tag gemacht“ zählt nirgends – als wäre die Einheit nicht geplant gewesen.
+- Geplante vergangene Tage ohne Eintrag gelten als verpasst und lassen sich nachtragen.
+- Der heutige Tag unterbricht erst, wenn das Ergebnis feststeht.
+- Gezählt wird ab dem Startdatum (Standard: erster App-Start; änderbar unter *Mehr → Streaks*).
