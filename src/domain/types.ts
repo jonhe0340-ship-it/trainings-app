@@ -82,6 +82,31 @@ export interface Entry {
   runId?: string;
 }
 
+/** Ein Satz einer Vorlage. `kg: null` = Körpergewicht (bewertet nach Wiederholungen). */
+export interface TemplateSet {
+  kg: number | null;
+  reps: number | null;
+}
+
+export interface TemplateExercise {
+  id: string;
+  name: string;
+  note?: string;
+  sets: TemplateSet[];
+}
+
+/** Trainingsvorlage für einen Einheitstyp, z. B. „Push A“. Mehrere pro Typ möglich. */
+export interface Template {
+  id: string;
+  name: string;
+  unitTypeId: string;
+  /** Reihenfolge innerhalb des Einheitstyps (0 = oben). */
+  order: number;
+  exercises: TemplateExercise[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type ThemePref = 'system' | 'light' | 'dark';
 
 export interface Settings {

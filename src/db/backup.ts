@@ -83,7 +83,7 @@ const RECORD_CHECKS: Record<StoreName, Check> = {
   dayOverrides: (r) => isDateKey(r.date) && isStrArray(r.unitTypeIds),
   entries: (r) =>
     isStr(r.id) && isDateKey(r.date) && isStr(r.unitTypeId) && (r.status === 'done' || r.status === 'skipped'),
-  templates: (r) => isStr(r.id),
+  templates: (r) => isStr(r.id) && isStr(r.unitTypeId) && typeof r.name === 'string' && Array.isArray(r.exercises),
   workouts: (r) => isStr(r.id),
   runs: (r) => isStr(r.id),
   bodyWeights: (r) => isStr(r.id),

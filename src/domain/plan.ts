@@ -4,7 +4,8 @@ import type { DateKey, DayOverride, PlanVersion } from './types';
 /** Liefert für einen Tag die geplanten Einheitstyp-IDs. */
 export type PlanResolver = (date: DateKey) => string[];
 
-function sortVersions(versions: readonly PlanVersion[]): PlanVersion[] {
+/** Älteste zuerst; bei gleichem Startdatum gewinnt die zuletzt angelegte (steht hinten). */
+export function sortVersions(versions: readonly PlanVersion[]): PlanVersion[] {
   return [...versions].sort((a, b) =>
     a.validFrom === b.validFrom ? a.createdAt - b.createdAt : a.validFrom < b.validFrom ? -1 : 1,
   );
