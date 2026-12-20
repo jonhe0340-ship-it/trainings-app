@@ -1,6 +1,6 @@
-import { addDays } from './dates';
+import { addDays, startOfWeek } from './dates';
 import { EXCUSED_REASONS } from './types';
-import type { DateKey, Entry } from './types';
+import type { DateKey, Entry, UnitKind } from './types';
 
 /*
  * Die eine Streak (reine Funktion, ohne Datenbank und ohne Uhr), gleich in jedem Trainingsmodus:
@@ -93,4 +93,65 @@ export function streakStatus(r: StreakReport): string {
   if (r.pauseLeft === 0) return 'Heute trainieren, sonst endet die Streak';
   if (r.pauseUsed === 0) return `Heute noch offen · bis zu ${days(r.pauseLeft)} Pause möglich`;
   return `Eingefroren · noch ${days(r.pauseLeft)} Pause möglich, heute mitgezählt`;
+}
+
+/* ---------- Aktive Wochen ---------- */
+
+/*
+ * Eine Woche (Mo–So) ist aktiv, wenn mindestens eine Kraft- und mindestens eine Cardio-Einheit
+ * abgehakt ist – egal in welchem Trainingsmodus. Die laufende Woche unterbricht nie;
+ * sie zählt, sobald beides erledigt ist.
+ */
+
+export interface ActiveWeeksReport {
+  /** Aktive Wochen in Folge. */
+  current: number;
+  record: number;
+  /** Stand der laufenden Woche. */
+  thisWeek: { kraft: boolean; cardio: boolean };
+}
+
+export function computeActiveWeeks(input: {
+  today: DateKey;
+  start: DateKey;
+  entries: readonly Entry[];
+  /** Art je Einheitstyp. */
+  kindOf: (unitTypeId: string) => UnitKind | undefined;
+}): ActiveWeeksReport {
+  const { today, start, kindOf } = input;
+  const weeks = new Map<DateKey, { kraft: boolean; cardio: boolean }>();
+  for (const e of input.entries) {
+    if (e.status !== 'done' || e.date < start || e.date > today) continue;
+    const kind = kindOf(e.unitTypeId);
+    if (kind !== 'kraft' && kind !== 'lauf') continue;
+    const monday = startOfWeek(e.date);
+    const w = weeks.get(monday) ?? { kraft: false, cardio: false };
+    if (kind === 'kraft') w.kraft = true;
+    else w.cardio = true;
+    weeks.set(monday, w);
+  }
+
+  const thisMonday = startOfWeek(today);
+  let current = 0;
+  let record = 0;
+  for (let monday = startOfWeek(start); monday <= thisMonday; monday = addDays(monday, 7)) {
+    const w = weeks.get(monday);
+    const active = w !== undefined && w.kraft && w.cardio;
+    if (active) {
+      current += 1;
+      record = Math.max(record, current);
+    } else if (monday < thisMonday) {
+      current = 0;
+    }
+  }
+  return { current, record, thisWeek: weeks.get(thisMonday) ?? { kraft: false, cardio: false } };
+}
+
+/** Kurzer Status der laufenden Woche. */
+export function activeWeekStatus(r: ActiveWeeksReport): string {
+  const { kraft, cardio } = r.thisWeek;
+  if (kraft && cardio) return 'Diese Woche geschafft';
+  if (kraft) return 'Diese Woche fehlt noch Cardio';
+  if (cardio) return 'Diese Woche fehlt noch Kraft';
+  return 'Diese Woche fehlen noch Kraft und Cardio';
 }

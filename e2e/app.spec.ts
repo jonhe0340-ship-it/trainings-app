@@ -96,6 +96,16 @@ test.describe('Abhaken und Überspringen', () => {
     await expect(streakValue(page)).toHaveText('2 Tage');
     // Mittwoch ohne Training: eingefroren, nicht kaputt
     await expect(page.locator('.streak-main')).toContainText('Heute noch offen · bis zu 3 Tage Pause möglich');
+    // Aktive Wochen: Kraft erledigt, Cardio fehlt noch
+    const weeks = page.locator('.streak-weeks');
+    await expect(weeks.locator('.streak-value')).toHaveText('0 Wochen');
+    await expect(weeks).toContainText('Diese Woche fehlt noch Cardio');
+    await page.goto('/#/tag/2026-12-16');
+    await check(page, 'Intervalle');
+    await page.goto('/#/heute');
+    await expect(weeks.locator('.streak-value')).toHaveText('1 Woche');
+    await expect(weeks).toContainText('Diese Woche geschafft');
+    await expect(streakValue(page)).toHaveText('3 Tage');
   });
 
   test('zukünftige Tage sind nur ansehbar', async ({ page }) => {

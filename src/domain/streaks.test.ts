@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeStreak, streakStatus } from './streaks';
-import type { DateKey, Entry, SkipReason } from './types';
+import { activeWeekStatus, computeActiveWeeks, computeStreak, streakStatus } from './streaks';
+import type { DateKey, Entry, SkipReason, UnitKind } from './types';
 
 let seq = 0;
 function done(date: DateKey, unitTypeId = 'push'): Entry {
@@ -82,5 +82,43 @@ describe('Streak: mindestens ein Training pro Tag, bis zu 3 Tage Pause', () => {
 
   it('ohne Training keine Streak', () => {
     expect(at('2026-12-10', [])).toMatchObject({ current: 0, record: 0, trainedToday: false, pauseLeft: 3 });
+  });
+});
+
+describe('Aktive Wochen: mindestens einmal Kraft und einmal Cardio', () => {
+  const kinds: Record<string, UnitKind> = { push: 'kraft', pull: 'kraft', longrun: 'lauf', yoga: 'sonstiges' };
+  const weeks = (today: DateKey, entries: Entry[], start = '2026-11-30') =>
+    computeActiveWeeks({ today, start, entries, kindOf: (id) => kinds[id] });
+
+  it('zählt Wochen mit Kraft und Cardio; laufende Woche bricht nicht', () => {
+    const entries = [
+      done('2026-12-01', 'push'),
+      done('2026-12-03', 'longrun'), // Woche ab 30.11. aktiv
+      done('2026-12-08', 'pull'),
+      done('2026-12-13', 'longrun'), // Woche ab 7.12. aktiv
+      done('2026-12-15', 'push'), // laufende Woche: nur Kraft
+    ];
+    const r = weeks('2026-12-17', entries);
+    expect(r).toMatchObject({ current: 2, record: 2, thisWeek: { kraft: true, cardio: false } });
+    expect(activeWeekStatus(r)).toBe('Diese Woche fehlt noch Cardio');
+  });
+
+  it('eine Woche ohne Cardio beendet die Serie, sobald sie vorbei ist', () => {
+    const entries = [done('2026-12-01', 'push'), done('2026-12-02', 'longrun'), done('2026-12-08', 'push'), done('2026-12-09', 'yoga')];
+    const r = weeks('2026-12-14', entries);
+    expect(r).toMatchObject({ current: 0, record: 1 });
+    expect(activeWeekStatus(r)).toBe('Diese Woche fehlen noch Kraft und Cardio');
+  });
+
+  it('laufende Woche zählt, sobald beides erledigt ist; übersprungene zählen nicht', () => {
+    const entries = [done('2026-12-14', 'push'), skip('2026-12-15', 'krank', 'longrun'), done('2026-12-16', 'longrun')];
+    const r = weeks('2026-12-16', entries);
+    expect(r).toMatchObject({ current: 1, record: 1 });
+    expect(activeWeekStatus(r)).toBe('Diese Woche geschafft');
+  });
+
+  it('Einträge vor dem Start zählen nicht', () => {
+    const entries = [done('2026-12-14', 'push'), done('2026-12-15', 'longrun')];
+    expect(weeks('2026-12-16', entries, '2026-12-15')).toMatchObject({ current: 0, thisWeek: { kraft: false, cardio: true } });
   });
 });

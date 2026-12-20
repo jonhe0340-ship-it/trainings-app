@@ -5,7 +5,7 @@ import { daysSince, isBackupDue } from '../../domain/backupReminder';
 import { formatLong, startOfWeek } from '../../domain/dates';
 import { modeAt, weekDoneCount } from '../../domain/modes';
 import { dayProgress, greeting } from '../../domain/overview';
-import { computeStreak } from '../../domain/streaks';
+import { computeActiveWeeks, computeStreak } from '../../domain/streaks';
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
 import { navigate } from '../../router';
@@ -14,7 +14,7 @@ import { ProgressRing } from '../../ui/Ring';
 import { DayUnits, plannedUnitsFor } from '../shared/DayUnits';
 import { GoalsCard, WeekDoneCard } from '../shared/GoalsCard';
 import { DoneCard, NextUp, WeekStrip } from './Overview';
-import { StreakCard } from './Streaks';
+import { ActiveWeeksCard, StreakCard } from './Streaks';
 
 function BackupReminder({ core }: { core: CoreData }) {
   const now = Date.now();
@@ -47,12 +47,18 @@ export function Heute() {
     [core, today],
   );
 
+  const activeWeeks = useMemo(() => {
+    if (!core) return undefined;
+    const kinds = new Map(core.unitTypes.map((u) => [u.id, u.kind]));
+    return computeActiveWeeks({ today, start: core.settings.streakStart, entries: core.entries, kindOf: (id) => kinds.get(id) });
+  }, [core, today]);
+
   const progress = useMemo(
     () => (core ? dayProgress(plannedUnitsFor(core, today, today).map((p) => p.outcome)) : { done: 0, total: 0 }),
     [core, today],
   );
 
-  if (!core || !report) return <Loading />;
+  if (!core || !report || !activeWeeks) return <Loading />;
   const allDone = progress.total > 0 && progress.done === progress.total;
   const mode = modeAt(core.settings.trainingModes, today);
   const monday = startOfWeek(today);
@@ -84,8 +90,11 @@ export function Heute() {
         </Section>
       )}
       <NextUp core={core} today={today} />
-      <Section title="Streak">
-        <StreakCard report={report} />
+      <Section title="Streaks">
+        <div class="streak-stack">
+          <StreakCard report={report} />
+          <ActiveWeeksCard report={activeWeeks} />
+        </div>
       </Section>
     </main>
   );

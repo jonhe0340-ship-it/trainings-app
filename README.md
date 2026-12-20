@@ -38,6 +38,7 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
   Ein Wechsel gilt ab heute, frühere Tage bleiben unverändert.
 - Eine Streak für alle Modi: Trainingstage in Folge (mind. eine Einheit abgehakt). Bis zu 3 Tage Pause frieren
   sie nur ein, der 4. Tag ohne Training beendet sie. Krank/Verletzt zählt nicht als Pause.
+- Streak „Aktive Wochen“: Wochen in Folge mit mindestens einer Kraft- und einer Cardio-Einheit.
 
 ## Bedienung (Kurzfassung)
 

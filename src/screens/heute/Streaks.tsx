@@ -1,6 +1,6 @@
 import { streakHint } from '../../domain/overview';
-import { MAX_PAUSE_DAYS, streakStatus } from '../../domain/streaks';
-import type { StreakReport } from '../../domain/streaks';
+import { activeWeekStatus, MAX_PAUSE_DAYS, streakStatus } from '../../domain/streaks';
+import type { ActiveWeeksReport, StreakReport } from '../../domain/streaks';
 import { Icon } from '../../ui/icons';
 
 function days(n: number): string {
@@ -35,6 +35,42 @@ export function StreakCard({ report }: { report: StreakReport }) {
         </div>
       )}
       <div class={`streak-today today-${tone}`}>{streakStatus(report)}</div>
+    </div>
+  );
+}
+
+function weeks(n: number): string {
+  return n === 1 ? '1 Woche' : `${n} Wochen`;
+}
+
+/** Aktive Wochen: mindestens einmal Kraft und einmal Cardio pro Woche. */
+export function ActiveWeeksCard({ report }: { report: ActiveWeeksReport }) {
+  const active = report.current > 0;
+  const record = report.current >= 2 && report.current >= report.record;
+  const done = report.thisWeek.kraft && report.thisWeek.cardio;
+  return (
+    <div class={`streak-tile streak-weeks${active ? ' is-active' : ''}${record ? ' is-record' : ''}`}>
+      <div class="streak-title">Aktive Wochen</div>
+      <div class="streak-sub">Jede Woche mindestens einmal Kraft und einmal Cardio</div>
+      <div class="streak-value">
+        <Icon name="flame" size={22} />
+        <span>{weeks(report.current)}</span>
+      </div>
+      <div class="streak-meta">
+        <Icon name="trophy" size={16} />
+        <span>Rekord {weeks(report.record)}</span>
+      </div>
+      <ul class="week-checks" aria-label="Diese Woche">
+        <li class={report.thisWeek.kraft ? 'is-done' : ''}>
+          {report.thisWeek.kraft ? <Icon name="check" size={14} /> : <span class="week-check-empty" />}
+          Kraft
+        </li>
+        <li class={report.thisWeek.cardio ? 'is-done' : ''}>
+          {report.thisWeek.cardio ? <Icon name="check" size={14} /> : <span class="week-check-empty" />}
+          Cardio
+        </li>
+      </ul>
+      <div class={`streak-today today-${done ? 'count' : 'pending'}`}>{activeWeekStatus(report)}</div>
     </div>
   );
 }

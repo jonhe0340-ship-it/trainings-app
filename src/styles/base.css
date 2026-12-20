@@ -798,6 +798,46 @@ a.btn-secondary.btn-block {
   color: var(--warn);
 }
 
+.streak-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.streak-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+/* Aktive Wochen: was in dieser Woche schon erledigt ist */
+.week-checks {
+  display: flex;
+  gap: 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.week-checks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.week-checks li.is-done {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.week-check-empty {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--text-3);
+}
+
 /* Pausentage der Streak: drei Punkte, verbrauchte gefüllt */
 .streak-pause {
   display: flex;

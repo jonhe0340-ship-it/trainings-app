@@ -49,7 +49,11 @@ export function StreakSettings() {
             <strong>Krank oder Verletzt:</strong> Überspringst du eine Einheit mit diesem Grund, zählt der Tag nicht als
             Pause.
           </p>
-          <p>Die Streak gilt gleich in jedem Trainingsmodus.</p>
+          <p>
+            <strong>Aktive Wochen:</strong> Eine Woche (Mo–So) zählt, wenn du mindestens eine Kraft- und eine
+            Cardio-Einheit abgehakt hast. Die laufende Woche unterbricht nicht.
+          </p>
+          <p>Beide Streaks gelten gleich in jedem Trainingsmodus.</p>
         </Card>
       </Section>
     </main>
