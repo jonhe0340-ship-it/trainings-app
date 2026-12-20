@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { check, openAt, skip, streakValue, unitRow } from './helpers';
+import { check, openAt, skip, streakValue, touchProblems, unitRow } from './helpers';
 
 // Montag, 14.12.2026, 9 Uhr: Push + Bauch geplant
 const MONDAY = '2026-12-14T09:00:00';
@@ -252,7 +252,7 @@ test.describe('Datensicherheit', () => {
     });
     await openAt(page, MONDAY);
     await check(page, 'Push');
-    for (const path of ['#/woche', '#/mehr', '#/mehr/daten', '#/mehr/plan', '#/mehr/streaks', '#/training', '#/analyse']) {
+    for (const path of ['#/woche', '#/mehr', '#/mehr/daten', '#/mehr/plan', '#/mehr/streaks', '#/mehr/einheiten', '#/training', '#/analyse']) {
       await page.goto(`/${path}`);
       await expect(page.locator('main.screen')).toBeVisible();
     }
@@ -261,29 +261,22 @@ test.describe('Datensicherheit', () => {
 });
 
 test.describe('iPhone-Tauglichkeit', () => {
-  for (const path of ['#/heute', '#/woche', '#/tag/2026-12-14', '#/mehr', '#/mehr/daten', '#/mehr/darstellung', '#/mehr/streaks']) {
+  const paths = [
+    '#/heute',
+    '#/woche',
+    '#/tag/2026-12-14',
+    '#/training',
+    '#/mehr',
+    '#/mehr/daten',
+    '#/mehr/darstellung',
+    '#/mehr/streaks',
+    '#/mehr/plan',
+    '#/mehr/einheiten',
+  ];
+  for (const path of paths) {
     test(`Touch-Ziele ≥ 44 px und Eingaben ≥ 16 px: ${path}`, async ({ page }) => {
       await openAt(page, MONDAY, path);
-      const problems = await page.evaluate(() => {
-        const out: string[] = [];
-        const visible = (el: Element) => {
-          const r = el.getBoundingClientRect();
-          const s = getComputedStyle(el);
-          return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !el.closest('.visually-hidden');
-        };
-        for (const el of document.querySelectorAll('button, a[href], [role="radio"], label.reason-option')) {
-          if (!visible(el)) continue;
-          const r = el.getBoundingClientRect();
-          if (r.height < 44 || r.width < 44) out.push(`${el.tagName} "${el.textContent?.trim()}" ${Math.round(r.width)}×${Math.round(r.height)}`);
-        }
-        for (const el of document.querySelectorAll('input, textarea, select')) {
-          if (!visible(el)) continue;
-          const size = parseFloat(getComputedStyle(el).fontSize);
-          if (size < 16) out.push(`${el.tagName} Schrift ${size}px`);
-        }
-        return out;
-      });
-      expect(problems).toEqual([]);
+      expect(await touchProblems(page)).toEqual([]);
     });
   }
 

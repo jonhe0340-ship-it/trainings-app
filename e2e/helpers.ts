@@ -26,6 +26,38 @@ export async function skip(page: Page, name: string, reason: string, note?: stri
   await expect(dialog).toBeHidden();
 }
 
+/**
+ * Sucht zu kleine Touch-Ziele (< 44 px) und Eingabefelder mit Schrift < 16 px (iOS zoomt sonst hinein).
+ * Liefert eine Liste der Probleme; leer = alles gut.
+ */
+export function touchProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const visible = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !el.closest('.visually-hidden');
+    };
+    const targets = 'button, a[href], [role="radio"], label.reason-option, label.pick-row, label.swatch';
+    for (const el of document.querySelectorAll(targets)) {
+      if (!visible(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height < 44 || r.width < 44) out.push(`${el.tagName} "${el.textContent?.trim()}" ${Math.round(r.width)}×${Math.round(r.height)}`);
+    }
+    for (const el of document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea, select')) {
+      if (!visible(el)) continue;
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      if (size < 16) out.push(`${el.tagName} Schrift ${size}px`);
+    }
+    return out;
+  });
+}
+
+/** Klickt in einer Auswahlliste (Plan ändern) auf einen Einheitstyp. */
+export async function togglePick(page: Page, name: string): Promise<void> {
+  await page.getByRole('dialog').locator('label.pick-row', { has: page.getByText(name, { exact: true }) }).click();
+}
+
 /** Streak-Kachel lesen, z. B. „Alles erledigt“ → „2 Tage“. */
 export function streakValue(page: Page, title: string) {
   return page.locator('.streak-tile', { hasText: title }).locator('.streak-value');
