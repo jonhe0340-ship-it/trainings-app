@@ -18,7 +18,7 @@ import { Vorlagen } from './screens/training/Vorlagen';
 import { Tag } from './screens/woche/Tag';
 import { Woche } from './screens/woche/Woche';
 import { setThemePref } from './theme';
-import { ErrorBanners, UpdateBanner } from './ui/Banners';
+import { BottomStack, ErrorBanners } from './ui/Banners';
 import { Button } from './ui/components';
 import { Icon } from './ui/icons';
 import type { IconName } from './ui/icons';
@@ -39,12 +39,21 @@ function activeTab(route: string[]): string {
   return first;
 }
 
-function TabBar({ active }: { active: string }) {
+function TabBar({ active, route }: { active: string; route: string[] }) {
+  // Wie in iOS-Apps: Tippt man auf den schon offenen Tab, geht es sanft nach oben.
+  const onTap = (path: string) => (e: MouseEvent) => {
+    if (route.join('/') === path || (route.length === 0 && path === 'heute')) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
   return (
     <nav class="tabbar" aria-label="Hauptnavigation">
       {TABS.map((t) => (
-        <a key={t.id} href={href(t.path)} aria-current={t.id === active ? 'page' : undefined}>
-          <Icon name={t.icon} size={24} />
+        <a key={t.id} href={href(t.path)} aria-current={t.id === active ? 'page' : undefined} onClick={onTap(t.path)}>
+          <span class="tab-icon">
+            <Icon name={t.icon} size={24} />
+          </span>
           <span>{t.label}</span>
         </a>
       ))}
@@ -133,9 +142,9 @@ export function App() {
   return (
     <>
       <ErrorBanners />
-      <UpdateBanner />
       <Screen route={route} />
-      <TabBar active={activeTab(route)} />
+      <BottomStack />
+      <TabBar active={activeTab(route)} route={route} />
     </>
   );
 }

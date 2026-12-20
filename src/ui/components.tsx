@@ -40,12 +40,14 @@ export function IconButton({ icon, label, class: cls, ...rest }: IconButtonProps
 interface PageHeaderProps {
   title: string;
   subtitle?: string;
+  /** Kleine Zeile über dem Titel, z. B. die Begrüßung. */
+  kicker?: string;
   /** Zurück-Ziel (Pfad). */
   back?: { path: string; label: string };
   actions?: ComponentChildren;
 }
 
-export function PageHeader({ title, subtitle, back, actions }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, kicker, back, actions }: PageHeaderProps) {
   return (
     <header class="page-header">
       {back && (
@@ -56,6 +58,7 @@ export function PageHeader({ title, subtitle, back, actions }: PageHeaderProps) 
       )}
       <div class="page-header-row">
         <div>
+          {kicker && <p class="page-kicker">{kicker}</p>}
           <h1>{title}</h1>
           {subtitle && <p class="page-subtitle">{subtitle}</p>}
         </div>

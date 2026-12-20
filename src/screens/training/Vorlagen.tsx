@@ -9,11 +9,13 @@ import { Button, Card, ColorDot, IconButton, Loading, PageHeader, Section } from
 import { Icon } from '../../ui/icons';
 
 function TemplateRow({ t }: { t: Template }) {
+  const names = t.exercises.map((e) => e.name.trim()).filter(Boolean);
   return (
     <a class="link-row tpl-row" href={href(`training/vorlage/${t.id}`)}>
       <span class="tpl-text">
         <span class="link-row-label">{t.name.trim() || 'Ohne Namen'}</span>
         <span class="tpl-meta">{describeStats(t)}</span>
+        {names.length > 0 && <span class="tpl-preview">{names.join(' · ')}</span>}
       </span>
       <Icon name="chevronRight" size={20} class="link-row-chevron" />
     </a>

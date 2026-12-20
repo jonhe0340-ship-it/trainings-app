@@ -2,9 +2,11 @@ import { useMemo } from 'preact/hooks';
 import { loadCore } from '../../db/repo';
 import { addDays, eachDay, formatWeekRange, isDateKey, startOfWeek, weekdayShort } from '../../domain/dates';
 import type { DateKey } from '../../domain/types';
+import { dayStatus } from '../../domain/overview';
 import { useQuery } from '../../hooks/useQuery';
+import { useSwipe } from '../../hooks/useSwipe';
 import { useToday } from '../../hooks/useToday';
-import { href } from '../../router';
+import { href, navigate } from '../../router';
 import { Card, ColorDot, Loading, PageHeader, Section } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { plannedUnitsFor } from '../shared/DayUnits';
@@ -46,6 +48,8 @@ export function Woche({ week }: { week?: string }) {
     }));
   }, [core, monday, today]);
 
+  const swipe = useSwipe((dir) => navigate(`woche/${addDays(monday, dir === 'left' ? 7 : -7)}`));
+
   if (!core) return <Loading />;
 
   const all = days.flatMap((d) => d.units);
@@ -53,7 +57,7 @@ export function Woche({ week }: { week?: string }) {
   const percent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
 
   return (
-    <main class="screen">
+    <main class="screen swipe-area" {...swipe}>
       <PageHeader
         title="Woche"
         subtitle={formatWeekRange(monday)}
@@ -81,15 +85,25 @@ export function Woche({ week }: { week?: string }) {
             </strong>{' '}
             Einheiten erledigt
           </div>
-          <div class="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-            <div class="progress-bar" style={{ width: `${percent}%` }} />
+          {/* Ein Abschnitt je Einheit: erledigt in der Farbe des Typs. */}
+          <div
+            class="progress segmented-progress"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-label={`${percent} % der Woche erledigt`}
+          >
+            {all.map((p, i) => (
+              <span key={i} class={`seg seg-${p.entry?.status === 'skipped' ? 'skipped' : p.outcome}`} style={{ '--unit': p.unit.color }} />
+            ))}
           </div>
         </Card>
       </Section>
       <Section>
         <Card class="day-list">
           {days.map(({ date, units }) => (
-            <a class={`day-row ${date === today ? 'is-today' : ''}`} href={href(`tag/${date}`)} key={date}>
+            <a class={`day-row ws-${dayStatus(units.map((p) => p.outcome))}${date === today ? ' is-today' : ''}`} href={href(`tag/${date}`)} key={date}>
               <span class="day-label">
                 <span class="day-weekday">{weekdayShort(date)}</span>
                 <span class="day-number">{Number(date.slice(8))}</span>
@@ -102,6 +116,7 @@ export function Woche({ week }: { week?: string }) {
           ))}
         </Card>
       </Section>
+      <p class="app-info">Tipp: Zum Blättern nach links oder rechts wischen.</p>
     </main>
   );
 }

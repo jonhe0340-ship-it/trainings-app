@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'preact/hooks';
-import { clearEntry, markDone } from '../../db/repo';
+import { clearEntry, markDone, restoreEntry } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
+import { loadTemplates } from '../../db/templateRepo';
+import type { Template } from '../../domain/types';
+import { useQuery } from '../../hooks/useQuery';
+import { href } from '../../router';
+import { showUndo } from '../../ui/toast';
 import { formatDayMonth, formatTime, toDateKey } from '../../domain/dates';
 import { makeEntryLookup, unitOutcome } from '../../domain/outcomes';
 import type { Outcome } from '../../domain/outcomes';
@@ -46,7 +51,17 @@ function statusText(p: PlannedUnit, date: DateKey): string {
   return 'Nicht eingetragen';
 }
 
-function UnitRow({ p, date, onSkip }: { p: PlannedUnit; date: DateKey; onSkip: () => void }) {
+function UnitRow({
+  p,
+  date,
+  templates,
+  onSkip,
+}: {
+  p: PlannedUnit;
+  date: DateKey;
+  templates: readonly Template[];
+  onSkip: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   const future = p.outcome === 'future';
   const done = p.entry?.status === 'done';
@@ -54,9 +69,17 @@ function UnitRow({ p, date, onSkip }: { p: PlannedUnit; date: DateKey; onSkip: (
 
   const toggle = async () => {
     setBusy(true);
+    const previous = p.entry;
+    const name = p.unit.name;
     try {
-      if (done) await clearEntry(date, p.unit.id);
-      else await markDone(date, p.unit.id);
+      if (done) {
+        await clearEntry(date, p.unit.id);
+        // Die ursprüngliche Uhrzeit ginge sonst verloren – daher „Rückgängig“.
+        showUndo(`${name}: Abhaken zurückgenommen`, () => restoreEntry(date, p.unit.id, previous));
+      } else {
+        await markDone(date, p.unit.id);
+        if (previous) showUndo(`${name} abgehakt`, () => restoreEntry(date, p.unit.id, previous));
+      }
     } catch {
       // Fehler wird oben angezeigt.
     } finally {
@@ -67,7 +90,7 @@ function UnitRow({ p, date, onSkip }: { p: PlannedUnit; date: DateKey; onSkip: (
   const state = done ? 'done' : skipped ? 'skipped' : p.outcome === 'missed' ? 'missed' : 'open';
 
   return (
-    <li class={`unit-row state-${state}`} data-unit={p.unit.id}>
+    <li class={`unit-row state-${state}`} data-unit={p.unit.id} style={{ '--unit': p.unit.color }}>
       <button
         type="button"
         class={`check check-${state}`}
@@ -85,6 +108,16 @@ function UnitRow({ p, date, onSkip }: { p: PlannedUnit; date: DateKey; onSkip: (
           <span>{p.unit.name}</span>
         </div>
         <div class="unit-status">{statusText(p, date)}</div>
+        {templates.length > 0 && (
+          <div class="unit-templates">
+            {templates.map((t) => (
+              <a class="tpl-link" key={t.id} href={href(`training/vorlage/${t.id}`)} aria-label={`Vorlage ${t.name.trim() || 'ohne Namen'} ansehen`}>
+                <Icon name="note" size={15} />
+                <span>{t.name.trim() || 'Ohne Namen'}</span>
+              </a>
+            ))}
+          </div>
+        )}
       </div>
       <button
         type="button"
@@ -103,6 +136,7 @@ function UnitRow({ p, date, onSkip }: { p: PlannedUnit; date: DateKey; onSkip: (
 /** Liste der Einheiten eines Tages mit Abhaken, Überspringen und „Plan ändern“. */
 export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey; today: DateKey }) {
   const units = useMemo(() => plannedUnitsFor(core, date, today), [core, date, today]);
+  const { data: templates } = useQuery('templates', loadTemplates);
   const [skipFor, setSkipFor] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const skipUnit = units.find((u) => u.unit.id === skipFor);
@@ -112,7 +146,9 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
     <>
       {units.length === 0 ? (
         <div class="rest-day">
-          <Icon name="rest" size={28} />
+          <span class="rest-icon">
+            <Icon name="rest" size={26} />
+          </span>
           <div>
             <strong>Ruhetag</strong>
             <p>An diesem Tag ist nichts geplant.</p>
@@ -121,7 +157,13 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
       ) : (
         <ul class="unit-list">
           {units.map((p) => (
-            <UnitRow key={p.unit.id} p={p} date={date} onSkip={() => setSkipFor(p.unit.id)} />
+            <UnitRow
+              key={p.unit.id}
+              p={p}
+              date={date}
+              templates={(templates ?? []).filter((t) => t.unitTypeId === p.unit.id)}
+              onSkip={() => setSkipFor(p.unit.id)}
+            />
           ))}
         </ul>
       )}

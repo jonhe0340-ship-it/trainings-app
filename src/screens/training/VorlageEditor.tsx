@@ -3,7 +3,17 @@ import { newId } from '../../db/ids';
 import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { deleteTemplate, duplicateTemplateById, loadTemplates, saveTemplate } from '../../db/templateRepo';
-import { formatKg, formatReps, moveItem, newExercise, parseKg, parseReps, withAddedSet } from '../../domain/templates';
+import {
+  exerciseVolume,
+  formatKg,
+  formatReps,
+  formatVolume,
+  moveItem,
+  newExercise,
+  parseKg,
+  parseReps,
+  withAddedSet,
+} from '../../domain/templates';
 import type { Template, TemplateExercise, TemplateSet } from '../../domain/types';
 import { useAutosave } from '../../hooks/useAutosave';
 import type { SaveStatus } from '../../hooks/useAutosave';
@@ -12,6 +22,7 @@ import { navigate } from '../../router';
 import { Button, Card, IconButton, Loading, PageHeader, Section } from '../../ui/components';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { Icon } from '../../ui/icons';
+import { showUndo } from '../../ui/toast';
 
 const BACK = { path: 'training', label: 'Training' };
 
@@ -95,6 +106,7 @@ function ExerciseCard({
   onMove: (delta: number) => void;
   onDelete: () => void;
 }) {
+  const volume = exerciseVolume(ex);
   const label = ex.name.trim() || `Übung ${index + 1}`;
   const setSet = (i: number, patch: Partial<TemplateSet>) =>
     onChange({ ...ex, sets: ex.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
@@ -109,6 +121,8 @@ function ExerciseCard({
           maxLength={60}
           autocomplete="off"
           placeholder="Name der Übung"
+          list="exercise-names"
+          autocapitalize="words"
           aria-label={`Übung ${index + 1}: Name`}
           onInput={(e) => onChange({ ...ex, name: e.currentTarget.value })}
         />
@@ -155,20 +169,21 @@ function ExerciseCard({
           />,
         ])}
       </div>
-      <Button variant="plain" icon="plus" aria-label={`${label}: Satz hinzufügen`} onClick={() => onChange(withAddedSet(ex))}>
-        Satz
-      </Button>
+      <div class="exercise-foot">
+        <Button variant="plain" icon="plus" aria-label={`${label}: Satz hinzufügen`} onClick={() => onChange(withAddedSet(ex))}>
+          Satz
+        </Button>
+        {volume > 0 && <span class="exercise-volume">{formatVolume(volume)} kg Volumen</span>}
+      </div>
     </div>
   );
 }
 
-type Confirm = { kind: 'template' } | { kind: 'exercise'; id: string; name: string };
-
-function Editor({ initial, core }: { initial: Template; core: CoreData }) {
+function Editor({ initial, core, exerciseNames }: { initial: Template; core: CoreData; exerciseNames: string[] }) {
   const [draft, setDraft] = useState(initial);
   const latest = useRef(initial);
   const { status, update, flush, cancel } = useAutosave(saveTemplate);
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const change = (fn: (t: Template) => Template) => {
@@ -179,7 +194,21 @@ function Editor({ initial, core }: { initial: Template; core: CoreData }) {
   };
   const setExercise = (id: string, next: TemplateExercise) =>
     change((t) => ({ ...t, exercises: t.exercises.map((e) => (e.id === id ? next : e)) }));
-  const removeExercise = (id: string) => change((t) => ({ ...t, exercises: t.exercises.filter((e) => e.id !== id) }));
+
+  /** Sofort löschen, mit „Rückgängig“ statt Rückfrage – geht schneller und verliert nichts. */
+  const removeExercise = (index: number) => {
+    const removed = latest.current.exercises[index];
+    if (!removed) return;
+    change((t) => ({ ...t, exercises: t.exercises.filter((e) => e.id !== removed.id) }));
+    if (isEmptyExercise(removed)) return;
+    showUndo(`${removed.name.trim() || 'Übung'} gelöscht`, () =>
+      change((t) => {
+        const exercises = [...t.exercises];
+        exercises.splice(Math.min(index, exercises.length), 0, removed);
+        return { ...t, exercises };
+      }),
+    );
+  };
 
   const types = core.unitTypes.filter((u) => (u.kind === 'kraft' && !u.archived) || u.id === draft.unitTypeId);
 
@@ -250,11 +279,14 @@ function Editor({ initial, core }: { initial: Template; core: CoreData }) {
               count={draft.exercises.length}
               onChange={(next) => setExercise(ex.id, next)}
               onMove={(delta) => change((t) => ({ ...t, exercises: moveItem(t.exercises, i, delta) }))}
-              onDelete={() =>
-                isEmptyExercise(ex) ? removeExercise(ex.id) : setConfirm({ kind: 'exercise', id: ex.id, name: ex.name.trim() || `Übung ${i + 1}` })
-              }
+              onDelete={() => removeExercise(i)}
             />
           ))}
+          <datalist id="exercise-names">
+            {exerciseNames.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
           {draft.exercises.length === 0 && <p class="hint">Noch keine Übungen.</p>}
           <Button icon="plus" block onClick={() => change((t) => ({ ...t, exercises: [...t.exercises, newExercise(newId())] }))}>
             Übung hinzufügen
@@ -267,25 +299,15 @@ function Editor({ initial, core }: { initial: Template; core: CoreData }) {
           <Button icon="copy" block disabled={busy} onClick={duplicate}>
             Duplizieren
           </Button>
-          <Button variant="danger" icon="trash" block disabled={busy} onClick={() => setConfirm({ kind: 'template' })}>
+          <Button variant="danger" icon="trash" block disabled={busy} onClick={() => setConfirmDelete(true)}>
             Vorlage löschen
           </Button>
         </div>
       </Section>
 
-      {confirm?.kind === 'template' && (
-        <ConfirmSheet title="Vorlage löschen?" confirmLabel="Löschen" onConfirm={remove} onClose={() => setConfirm(null)}>
+      {confirmDelete && (
+        <ConfirmSheet title="Vorlage löschen?" confirmLabel="Löschen" onConfirm={remove} onClose={() => setConfirmDelete(false)}>
           „{draft.name.trim() || 'Ohne Namen'}“ wird mit allen Übungen gelöscht. Das lässt sich nicht rückgängig machen.
-        </ConfirmSheet>
-      )}
-      {confirm?.kind === 'exercise' && (
-        <ConfirmSheet
-          title="Übung löschen?"
-          confirmLabel="Löschen"
-          onConfirm={async () => removeExercise(confirm.id)}
-          onClose={() => setConfirm(null)}
-        >
-          „{confirm.name}“ wird mit allen Sätzen aus der Vorlage entfernt.
         </ConfirmSheet>
       )}
     </main>
@@ -307,5 +329,9 @@ export function VorlageEditor({ id }: { id: string }) {
       </main>
     );
   }
-  return <Editor key={id} initial={found} core={core} />;
+  // Vorschläge für Übungsnamen aus allen Vorlagen: gleiche Schreibweise = später vergleichbar in der Analyse.
+  const exerciseNames = [...new Set(templates.data.flatMap((t) => t.exercises.map((e) => e.name.trim())).filter(Boolean))].sort(
+    (a, b) => a.localeCompare(b, 'de'),
+  );
+  return <Editor key={id} initial={found} core={core} exerciseNames={exerciseNames} />;
 }

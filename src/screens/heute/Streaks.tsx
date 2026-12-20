@@ -1,3 +1,4 @@
+import { streakHint } from '../../domain/overview';
 import type { StreakReport, StreakSummary } from '../../domain/streaks';
 import type { UnitType } from '../../domain/types';
 import { ColorDot } from '../../ui/components';
@@ -20,8 +21,11 @@ function todayHint(s: StreakSummary): string | null {
 
 function StreakTile({ title, summary }: { title: string; summary: StreakSummary }) {
   const hint = todayHint(summary);
+  const motivation = streakHint(summary);
+  const active = summary.current > 0;
+  const record = summary.current >= 2 && summary.current >= summary.record;
   return (
-    <div class="streak-tile">
+    <div class={`streak-tile${active ? ' is-active' : ''}${record ? ' is-record' : ''}`}>
       <div class="streak-title">{title}</div>
       <div class="streak-value">
         <Icon name="flame" size={22} />
@@ -31,6 +35,7 @@ function StreakTile({ title, summary }: { title: string; summary: StreakSummary 
         <Icon name="trophy" size={16} />
         <span>Rekord {days(summary.record)}</span>
       </div>
+      {motivation && <div class="streak-motivation">{motivation}</div>}
       {hint && <div class={`streak-today today-${summary.today}`}>{hint}</div>}
     </div>
   );
@@ -47,22 +52,27 @@ export function StreakOverview({ report }: { report: StreakReport }) {
 
 export function TypeStreaks({ report, unitTypes }: { report: StreakReport; unitTypes: UnitType[] }) {
   const rows = unitTypes.filter((u) => report.byType[u.id]);
-  if (rows.length === 0) return <p class="hint">Noch keine Daten seit dem Startdatum.</p>;
+  if (rows.length === 0) return <p class="hint pad">Noch keine Daten seit dem Startdatum.</p>;
+  const max = Math.max(1, ...rows.map((u) => report.byType[u.id].record));
   return (
     <ul class="type-streaks">
       {rows.map((u) => {
         const s = report.byType[u.id];
         return (
-          <li key={u.id}>
+          <li key={u.id} style={{ '--unit': u.color }}>
             <span class="type-name">
               <ColorDot color={u.color} />
               {u.name}
             </span>
-            <span class="type-current">
+            <span class={`type-current${s.current > 0 ? ' is-active' : ''}`}>
               <Icon name="flame" size={16} />
               {times(s.current)}
             </span>
             <span class="type-record">Rekord {s.record}</span>
+            {/* Balken: aktuelle Serie im Verhältnis zum größten Rekord */}
+            <span class="type-bar" aria-hidden="true">
+              <span style={{ width: `${(s.current / max) * 100}%` }} />
+            </span>
           </li>
         );
       })}

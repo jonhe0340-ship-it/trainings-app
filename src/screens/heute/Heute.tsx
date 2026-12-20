@@ -4,13 +4,16 @@ import type { CoreData } from '../../db/repo';
 import { daysSince, isBackupDue } from '../../domain/backupReminder';
 import { formatLong } from '../../domain/dates';
 import { makeEntryLookup } from '../../domain/outcomes';
+import { dayProgress, greeting } from '../../domain/overview';
 import { makePlanResolver } from '../../domain/plan';
 import { computeStreaks } from '../../domain/streaks';
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
 import { navigate } from '../../router';
 import { Banner, Button, Card, Loading, PageHeader, Section } from '../../ui/components';
-import { DayUnits } from '../shared/DayUnits';
+import { ProgressRing } from '../../ui/Ring';
+import { DayUnits, plannedUnitsFor } from '../shared/DayUnits';
+import { DoneCard, NextUp, WeekStrip } from './Overview';
 import { StreakOverview, TypeStreaks } from './Streaks';
 
 function BackupReminder({ core }: { core: CoreData }) {
@@ -49,17 +52,31 @@ export function Heute() {
     });
   }, [core, today]);
 
+  const progress = useMemo(
+    () => (core ? dayProgress(plannedUnitsFor(core, today, today).map((p) => p.outcome)) : { done: 0, total: 0 }),
+    [core, today],
+  );
+
   if (!core || !report) return <Loading />;
+  const allDone = progress.total > 0 && progress.done === progress.total;
 
   return (
     <main class="screen">
-      <PageHeader title="Heute" subtitle={formatLong(today, today)} />
+      <PageHeader
+        kicker={greeting(new Date().getHours())}
+        title="Heute"
+        subtitle={formatLong(today, today)}
+        actions={progress.total > 0 && <ProgressRing done={progress.done} total={progress.total} />}
+      />
       <BackupReminder core={core} />
+      <WeekStrip core={core} today={today} />
+      {allDone && <DoneCard />}
       <Section>
         <Card>
           <DayUnits core={core} date={today} today={today} />
         </Card>
       </Section>
+      <NextUp core={core} today={today} />
       <Section title="Streaks">
         <StreakOverview report={report} />
       </Section>
