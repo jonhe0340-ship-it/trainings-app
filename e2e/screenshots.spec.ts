@@ -35,6 +35,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
     await page.goto('/#/woche');
     await page.waitForSelector('.day-list');
+    await settled();
     await page.screenshot({ path: `${dir}/${scheme}-woche.png`, fullPage: true });
     await page.goto('/#/mehr');
     await page.screenshot({ path: `${dir}/${scheme}-mehr.png`, fullPage: true });
@@ -81,6 +82,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('textbox', { name: 'Name' }).fill('Yoga');
     await settled();
     await page.screenshot({ path: `${dir}/${scheme}-einheit-sheet.png` });
+    await page.keyboard.press('Escape');
+
+    // Verbesserungen: Vorlagen an der Einheit, „Rückgängig“-Hinweis
+    await page.goto('/#/heute');
+    await page.waitForSelector('.tpl-link');
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-heute-vorlagen.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' }).click();
+    await page.waitForSelector('.toast');
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-toast.png` });
     await context.close();
   });
 }
