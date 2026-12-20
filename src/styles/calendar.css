@@ -1,0 +1,136 @@
+/* ---------- Monatskalender (Woche-Tab → Monat) ---------- */
+
+.cal-card {
+  padding: 6px;
+}
+
+/* 7 Spalten Mo–So; bei 390 px Breite ca. 47 px je Zelle */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.cal-weekday {
+  padding: 6px 0 4px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 5px 2px 4px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a.cal-cell:active {
+  background: var(--surface-2);
+}
+
+a.cal-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Tage anderer Monate: leer */
+.cal-out {
+  pointer-events: none;
+}
+
+.cal-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-rest .cal-num {
+  color: var(--text-2);
+}
+
+/* Heute: Zahl im Akzentkreis */
+.cal-cell.is-today .cal-num {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.cal-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+}
+
+/* Punkt je Einheit; Farbe über --unit */
+.cal-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* erledigt: gefüllt */
+.cal-dot.cal-done {
+  background: var(--unit);
+}
+
+/* übersprungen: hohl und durchgestrichen */
+.cal-dot.cal-skipped {
+  border: 1.5px solid var(--unit);
+  background: linear-gradient(
+    135deg,
+    transparent calc(50% - 0.75px),
+    var(--unit) calc(50% - 0.75px),
+    var(--unit) calc(50% + 0.75px),
+    transparent calc(50% + 0.75px)
+  );
+}
+
+/* geplant / offen: deutlich schwächer */
+.cal-dot.cal-future,
+.cal-dot.cal-open {
+  background: var(--unit);
+  opacity: 0.3;
+}
+
+/* verpasst ohne Eintrag: schwacher Ring, ruhig */
+.cal-dot.cal-missed {
+  border: 1.5px solid var(--unit);
+  opacity: 0.35;
+}
+
+/* Legende */
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.cal-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

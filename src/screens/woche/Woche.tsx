@@ -11,6 +11,7 @@ import { Card, ColorDot, Loading, PageHeader, Section } from '../../ui/component
 import { Icon } from '../../ui/icons';
 import { plannedUnitsFor } from '../shared/DayUnits';
 import type { PlannedUnit } from '../shared/DayUnits';
+import { WocheNav } from './WocheNav';
 
 const STATE_LABEL: Record<string, string> = {
   done: 'erledigt',
@@ -72,6 +73,7 @@ export function Woche({ week }: { week?: string }) {
           </>
         }
       />
+      <WocheNav active="woche" />
       {monday !== currentMonday && (
         <a class="text-link" href={href('woche')}>
           Zur aktuellen Woche

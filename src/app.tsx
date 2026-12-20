@@ -13,6 +13,7 @@ import { Einheiten } from './screens/mehr/Einheiten';
 import { Plan } from './screens/mehr/Plan';
 import { StreakSettings } from './screens/mehr/StreakSettings';
 import { TimerSettings } from './screens/mehr/TimerSettings';
+import { Erfolge } from './screens/analyse/Erfolge';
 import { Koerpergewicht } from './screens/analyse/Koerpergewicht';
 import { Laeufe } from './screens/analyse/Laeufe';
 import { UebungDetail } from './screens/analyse/UebungDetail';
@@ -28,6 +29,8 @@ import { WorkoutDetail } from './screens/training/WorkoutDetail';
 import { loadWorkouts } from './db/workoutRepo';
 import { useQuery } from './hooks/useQuery';
 import { Tag } from './screens/woche/Tag';
+import { Monat } from './screens/woche/Monat';
+import { Rueckblick } from './screens/woche/Rueckblick';
 import { Woche } from './screens/woche/Woche';
 import { setThemePref } from './theme';
 import { BottomStack, ErrorBanners } from './ui/Banners';
@@ -89,6 +92,8 @@ function Screen({ route }: { route: string[] }) {
     case 'heute':
       return <Heute />;
     case 'woche':
+      if (second === 'monat') return <Monat month={third} />;
+      if (second === 'rueckblick') return <Rueckblick week={third} />;
       return <Woche week={second} />;
     case 'tag':
       return <Tag date={second ?? ''} />;
@@ -104,6 +109,7 @@ function Screen({ route }: { route: string[] }) {
       if (second === 'uebung' && third) return <UebungDetail name={safeDecode(third)} />;
       if (second === 'laeufe') return <Laeufe />;
       if (second === 'gewicht') return <Koerpergewicht />;
+      if (second === 'erfolge') return <Erfolge />;
       return <Uebungen />;
     case 'mehr':
       if (second === 'daten') return <Daten />;
