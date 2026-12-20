@@ -36,6 +36,19 @@ export function formatReps(reps: number | null): string {
   return reps === null ? '' : String(reps);
 }
 
+/** Geplantes Volumen einer Übung: Summe kg × Wiederholungen (Sätze ohne kg zählen nicht). */
+export function exerciseVolume(ex: TemplateExercise): number {
+  const sum = ex.sets.reduce((total, s) => total + (s.kg ?? 0) * (s.reps ?? 0), 0);
+  return Math.round(sum * 10) / 10;
+}
+
+const fmtVolume = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+/** „1.500“, „62,5“ */
+export function formatVolume(kg: number): string {
+  return fmtVolume.format(kg);
+}
+
 /** Nächster freier Name „Push A“, „Push B“, … */
 export function nextTemplateName(typeName: string, existing: readonly string[]): string {
   const taken = new Set(existing.map((n) => n.trim().toLowerCase()));

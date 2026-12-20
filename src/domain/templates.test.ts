@@ -3,7 +3,9 @@ import {
   copyName,
   describeStats,
   duplicateTemplate,
+  exerciseVolume,
   formatKg,
+  formatVolume,
   moveItem,
   nextTemplateName,
   normalizeTemplate,
@@ -42,6 +44,30 @@ describe('Zahlen lesen', () => {
     expect(formatKg(100)).toBe('100');
     expect(formatKg(null)).toBe('');
     expect(parseKg(formatKg(1.25))).toBe(1.25);
+  });
+});
+
+describe('Volumen', () => {
+  it('Summe kg × Wiederholungen; Körpergewicht und leere Felder zählen nicht', () => {
+    const ex = {
+      id: 'e',
+      name: 'Bankdrücken',
+      sets: [
+        { kg: 62.5, reps: 8 },
+        { kg: 62.5, reps: 8 },
+        { kg: null, reps: 12 },
+        { kg: 20, reps: null },
+        { kg: 2.25, reps: 3 },
+      ],
+    };
+    expect(exerciseVolume(ex)).toBe(1006.8); // 500 + 500 + 6,75 → gerundet
+    expect(exerciseVolume({ id: 'x', name: '', sets: [] })).toBe(0);
+  });
+
+  it('deutsch formatiert', () => {
+    expect(formatVolume(1500)).toBe('1.500');
+    expect(formatVolume(62.5)).toBe('62,5');
+    expect(formatVolume(600)).toBe('600');
   });
 });
 
