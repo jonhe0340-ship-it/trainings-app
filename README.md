@@ -1,10 +1,10 @@
 # Training – Offline-Trainings-App fürs iPhone
 
-Wochenplan, Abhaken, Streaks, Trainingsmodus und (in späteren Etappen) Läufe und Analyse.
+Wochenplan, Abhaken, Streaks, Trainingsmodus, Läufe, Analyse und Körpergewicht.
 Läuft komplett offline als Web-App vom Home-Bildschirm. Kein Login, kein Server, keine Tracker –
 alle Daten bleiben in IndexedDB auf dem Gerät.
 
-**Stand: Etappe 3**
+**Stand: Etappe 4**
 
 - Etappe 1: Gerüst, PWA, Datenbank mit Migrationen, Backup/Import, Wochenplan, Abhaken/Überspringen, Streaks.
 - Etappe 2: Plan ändern („nur dieser Tag“ oder „dauerhaft“, frühere Wochen behalten ihren Plan),
@@ -20,6 +20,12 @@ alle Daten bleiben in IndexedDB auf dem Gerät.
   halten (Wake Lock), laufendes Training übersteht Neustart; Zusammenfassung mit Dauer, Volumen und
   neuen Rekorden, Einheit wird automatisch abgehakt; Notiz mit Schlaf und Energie 1–5;
   Verlauf mit Bearbeiten und Löschen; Vorlagen-Vorschlag im Wechsel (am längsten nicht benutzte).
+- Etappe 4: Analyse pro Übung (Max-Gewicht, 1RM nach Epley, Volumen, beste Wdh; Zeitraum 4 Wochen bis
+  Alles; Punkte antippbar), persönliche Rekorde mit Datum, Wochenvolumen und Trainings pro Woche,
+  Hinweise (zweimal ≥ 10 Wdh → Gewicht erhöhen; dreimal gleicher bester Satz → Stagnation),
+  Körpergewichtsübungen nach Wiederholungen. Läufe eintragen (Distanz, Zeit, Pace, Intervalle),
+  Lauf hakt die Einheit ab, Pace-Verlauf und Wochenkilometer. Körpergewicht mit Verlauf.
+  Diagramme selbst in SVG gezeichnet (keine Bibliothek).
 
 ## Bedienung (Kurzfassung)
 
@@ -33,6 +39,10 @@ alle Daten bleiben in IndexedDB auf dem Gerät.
 | Pausenzeit | im Training unten, solange keine Pause läuft, oder *Mehr → Pausen-Timer* |
 | Training beenden | oben *Beenden* → Zusammenfassung; Einheit ist dann abgehakt |
 | Früheres Training ändern / löschen | Tab *Training → Verlauf* → Training → *Bearbeiten* |
+| Lauf eintragen | an der Lauf-Einheit *Lauf eintragen* (auch nachträglich im Tag); Zeit als 28:30 oder 28,30 |
+| Auswertung einer Übung | *Analyse → Übungen* → Übung; Diagrammpunkt antippen zeigt Datum und Wert |
+| Läufe auswerten | *Analyse → Läufe* (Zeitraum, Laufart, Wochenkilometer, Pace-Verlauf) |
+| Körpergewicht | *Analyse → Gewicht*; ein Wert pro Tag, neuer Wert ersetzt den alten (mit *Rückgängig*) |
 | Vorlage zu einer Einheit (andere Tage) | im Tag den Vorlagennamen unter der Einheit antippen |
 | Nach oben springen | aktiven Tab unten nochmals antippen |
 | Einen Tag anders planen | *Plan ändern* unter den Einheiten → „Nur dieser Tag“ oder „Dauerhaft“ |
@@ -47,7 +57,7 @@ alle Daten bleiben in IndexedDB auf dem Gerät.
 | Oberfläche | Preact + TypeScript (strict), eigener kleiner Hash-Router |
 | Build | Vite, vite-plugin-pwa (Workbox, alles vorab gecacht) |
 | Speicher | IndexedDB über `idb`, versioniertes Schema mit Migrationen |
-| Diagramme | selbst in SVG (ab Etappe 4) |
+| Diagramme | selbst in SVG gezeichnet (`src/ui/charts.tsx`), keine Bibliothek |
 | Tests | Vitest (+ fake-indexeddb), Playwright (WebKit im iPhone-Format 390×844) |
 
 Laufzeit-Abhängigkeiten: nur `preact` und `idb`. Keine Webfonts, keine CDNs, keine externen Aufrufe.
