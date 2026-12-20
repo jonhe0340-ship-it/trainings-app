@@ -4,7 +4,7 @@ Wochenplan, Abhaken, Streaks, Trainingsmodus, Läufe, Analyse und Körpergewicht
 Läuft komplett offline als Web-App vom Home-Bildschirm. Kein Login, kein Server, keine Tracker –
 alle Daten bleiben in IndexedDB auf dem Gerät.
 
-**Stand: Etappe 4**
+**Stand: Etappe 5 (alle Etappen umgesetzt)**
 
 - Etappe 1: Gerüst, PWA, Datenbank mit Migrationen, Backup/Import, Wochenplan, Abhaken/Überspringen, Streaks.
 - Etappe 2: Plan ändern („nur dieser Tag“ oder „dauerhaft“, frühere Wochen behalten ihren Plan),
@@ -26,6 +26,10 @@ alle Daten bleiben in IndexedDB auf dem Gerät.
   Körpergewichtsübungen nach Wiederholungen. Läufe eintragen (Distanz, Zeit, Pace, Intervalle),
   Lauf hakt die Einheit ab, Pace-Verlauf und Wochenkilometer. Körpergewicht mit Verlauf.
   Diagramme selbst in SVG gezeichnet (keine Bibliothek).
+- Etappe 5: Monatskalender (erledigt/übersprungen/geplant als farbige Punkte, Tag antippen),
+  Wochenrückblick (Quote, Skip-Gründe, Volumen, Trainingszeit, schwerster Satz), Erfolge in vier
+  Kategorien (Einheiten, Streak „Alles erledigt“, Trainings, Gesamtvolumen) mit Datum der Erreichung –
+  alles aus den Daten berechnet, nichts zusätzlich gespeichert. Feinschliff an Diagrammen und Kontrasten.
 
 ## Bedienung (Kurzfassung)
 
@@ -43,6 +47,9 @@ alle Daten bleiben in IndexedDB auf dem Gerät.
 | Auswertung einer Übung | *Analyse → Übungen* → Übung; Diagrammpunkt antippen zeigt Datum und Wert |
 | Läufe auswerten | *Analyse → Läufe* (Zeitraum, Laufart, Wochenkilometer, Pace-Verlauf) |
 | Körpergewicht | *Analyse → Gewicht*; ein Wert pro Tag, neuer Wert ersetzt den alten (mit *Rückgängig*) |
+| Monatskalender | *Woche → Monat*; Tag antippen zum Nachtragen, wischen zum Blättern |
+| Wochenrückblick | *Woche → Rückblick*; laufende Woche zählt nur bereits fällige Einheiten („bisher“) |
+| Erfolge | *Analyse → Erfolge* |
 | Vorlage zu einer Einheit (andere Tage) | im Tag den Vorlagennamen unter der Einheit antippen |
 | Nach oben springen | aktiven Tab unten nochmals antippen |
 | Einen Tag anders planen | *Plan ändern* unter den Einheiten → „Nur dieser Tag“ oder „Dauerhaft“ |
