@@ -138,7 +138,7 @@ export function Laeufe() {
     return (
       <main class="screen">
         {header}
-        <p class="hint">Noch keine Läufe. Trag einen Lauf unter „Heute“ an einer Lauf-Einheit ein.</p>
+        <p class="hint">Noch keine Läufe. Trag einen Lauf unter „Heute“ an einer Cardio-Einheit ein.</p>
       </main>
     );
   }

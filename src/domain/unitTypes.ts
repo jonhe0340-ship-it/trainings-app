@@ -20,7 +20,7 @@ export const UNIT_COLORS: readonly string[] = UNIT_COLOR_OPTIONS.map((c) => c.va
 
 export const UNIT_KINDS: ReadonlyArray<{ value: UnitKind; label: string }> = [
   { value: 'kraft', label: 'Kraft' },
-  { value: 'lauf', label: 'Lauf' },
+  { value: 'lauf', label: 'Cardio' },
   { value: 'sonstiges', label: 'Sonstiges' },
 ];
 

@@ -108,8 +108,8 @@ export function RunForm({ date, unitTypeId }: { date: string; unitTypeId: string
       <Message title="Lauf eintragen" back={back}>
         <p class="hint">
           {unit
-            ? `„${unit.name}“ ist keine Lauf-Einheit. Läufe kannst du nur bei Lauf-Einheiten eintragen.`
-            : 'Diese Einheit gibt es nicht mehr. Wähle den Tag und eine Lauf-Einheit aus.'}
+            ? `„${unit.name}“ ist keine Cardio-Einheit. Läufe kannst du nur bei Cardio-Einheiten eintragen.`
+            : 'Diese Einheit gibt es nicht mehr. Wähle den Tag und eine Cardio-Einheit aus.'}
         </p>
       </Message>
     );

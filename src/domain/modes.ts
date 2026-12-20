@@ -9,7 +9,7 @@ export const MODE_LABELS: Record<TrainingMode, string> = {
   ziele: 'Ohne Plan, mit Wochenzielen',
 };
 
-/** Arten so, wie sie bei den Zielen heißen („Cardio“ = alle Lauf-Einheiten). */
+/** Arten so, wie sie bei den Zielen heißen (wie bei den Einheitstypen). */
 export const GOAL_ART_LABELS: Record<UnitKind, string> = {
   kraft: 'Kraft',
   lauf: 'Cardio',

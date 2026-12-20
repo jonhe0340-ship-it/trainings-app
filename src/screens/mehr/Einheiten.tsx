@@ -18,7 +18,7 @@ import { Sheet } from '../../ui/Sheet';
 
 const KIND_HINTS: Record<UnitKind, string> = {
   kraft: 'Kraft-Einheiten bekommen Trainingsvorlagen mit Übungen und Sätzen.',
-  lauf: 'Lauf-Einheiten werden ab Etappe 4 mit Distanz und Zeit erfasst.',
+  lauf: 'Bei Cardio-Einheiten trägst du Distanz und Zeit ein.',
   sonstiges: 'Wird nur abgehakt oder übersprungen.',
 };
 
