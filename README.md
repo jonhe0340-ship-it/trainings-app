@@ -4,6 +4,9 @@ Wochenplan, Abhaken, Streaks, Trainingsmodus, Läufe, Analyse und Körpergewicht
 Läuft komplett offline als Web-App vom Home-Bildschirm. Kein Login, kein Server, keine Tracker –
 alle Daten bleiben in IndexedDB auf dem Gerät.
 
+**App öffnen:** https://jonhe0340-ship-it.github.io/trainings-app/ (in Safari öffnen → Teilen → „Zum Home-Bildschirm“).
+Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub Actions).
+
 **Stand: Etappe 5 (alle Etappen umgesetzt)**
 
 - Etappe 1: Gerüst, PWA, Datenbank mit Migrationen, Backup/Import, Wochenplan, Abhaken/Überspringen, Streaks.
