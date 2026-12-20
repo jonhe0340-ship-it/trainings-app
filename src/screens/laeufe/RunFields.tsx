@@ -6,6 +6,8 @@ import {
   parseDuration,
   parseIntervalCount,
   parseMeters,
+  parseRest,
+  formatRest,
   paceSecPerKm,
 } from '../../domain/runs';
 import type { Run } from '../../domain/types';
@@ -21,10 +23,11 @@ export interface RunTexts {
   duration: string;
   count: string;
   meters: string;
+  rest: string;
   note: string;
 }
 
-export const EMPTY_TEXTS: RunTexts = { distance: '', duration: '', count: '', meters: '', note: '' };
+export const EMPTY_TEXTS: RunTexts = { distance: '', duration: '', count: '', meters: '', rest: '', note: '' };
 
 /** Feldinhalte aus einem gespeicherten Lauf. */
 export function textsFromRun(run: Run): RunTexts {
@@ -33,11 +36,12 @@ export function textsFromRun(run: Run): RunTexts {
     duration: formatClock(run.durationSec),
     count: run.intervals ? String(run.intervals.count) : '',
     meters: run.intervals ? String(run.intervals.meters) : '',
+    rest: run.intervals?.restSec ? formatRest(run.intervals.restSec) : '',
     note: run.note ?? '',
   };
 }
 
-type FieldKey = 'distance' | 'duration' | 'count' | 'meters';
+type FieldKey = 'distance' | 'duration' | 'count' | 'meters' | 'rest';
 
 export interface RunCheck {
   /** Fertige Eingabe zum Speichern; `null`, solange etwas fehlt oder ungültig ist. */
@@ -59,7 +63,13 @@ export function checkRunTexts(t: RunTexts, withIntervals: boolean): RunCheck {
 
   let count: number | null | undefined = null;
   let meters: number | null | undefined = null;
+  let rest: number | null | undefined = null;
   if (withIntervals) {
+    rest = parseRest(t.rest);
+    if (rest === undefined) errors.rest = 'Bitte Sekunden (z. B. 90) oder min:s (z. B. 1:30) eingeben, höchstens 60 min.';
+    else if (rest !== null && t.count.trim() === '' && t.meters.trim() === '') {
+      errors.rest = 'Bitte auch Anzahl und Länge der Intervalle angeben.';
+    }
     count = parseIntervalCount(t.count);
     meters = parseMeters(t.meters);
     if (count === undefined) errors.count = 'Bitte eine ganze Zahl von 1 bis 99 eingeben.';
@@ -73,7 +83,10 @@ export function checkRunTexts(t: RunTexts, withIntervals: boolean): RunCheck {
   if (!ok || Object.keys(errors).length > 0) return { input: null, errors, pace };
 
   const input: RunInput = { distanceKm: distance, durationSec: duration };
-  if (typeof count === 'number' && typeof meters === 'number') input.intervals = { count, meters };
+  if (typeof count === 'number' && typeof meters === 'number') {
+    input.intervals = { count, meters };
+    if (typeof rest === 'number') input.intervals.restSec = rest;
+  }
   if (t.note.trim()) input.note = t.note.trim();
   return { input, errors, pace };
 }
@@ -188,6 +201,18 @@ export function RunFields({
             onInput={set('meters')}
           />
         </div>
+      )}
+      {withIntervals && (
+        <TextField
+          id="run-rest"
+          label="Pause zwischen Intervallen"
+          value={texts.rest}
+          placeholder="z. B. 1:30"
+          inputMode="decimal"
+          help="Sekunden oder min:s (freiwillig)"
+          error={check.errors.rest}
+          onInput={set('rest')}
+        />
       )}
       <div class="field">
         <label class="field-label" for="run-note">

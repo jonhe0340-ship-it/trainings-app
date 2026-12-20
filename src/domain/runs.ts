@@ -64,6 +64,27 @@ export function parseMeters(text: string): number | null | undefined {
   return n >= 10 && n <= 20_000 ? n : undefined;
 }
 
+/** Längste Pause zwischen Intervallen: 60 Minuten. */
+export const MAX_REST_SEC = 3600;
+
+/** Pause zwischen Intervallen: „90“ (Sekunden), „1:30“ oder „1,30“ (min:s). Leer = `null`. */
+export function parseRest(text: string): number | null | undefined {
+  const t = text.trim().replace(',', ':');
+  if (t === '') return null;
+  let sec: number;
+  if (/^\d{1,4}$/.test(t)) sec = Number(t);
+  else if (/^\d{1,2}:[0-5]\d$/.test(t)) {
+    const [m, s] = t.split(':').map(Number);
+    sec = m * 60 + s;
+  } else return undefined;
+  return sec >= 1 && sec <= MAX_REST_SEC ? sec : undefined;
+}
+
+/** 90 → „1:30“, 45 → „0:45“ */
+export function formatRest(sec: number): string {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
 const fmtKm = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 const fmtKm1 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
@@ -93,9 +114,10 @@ export function formatPace(secPerKm: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} /km`;
 }
 
-/** „8 × 400 m“ */
+/** „8 × 400 m“, mit Pause „8 × 400 m · 1:30 Pause“ */
 export function formatIntervals(i: RunIntervals): string {
-  return `${i.count} × ${i.meters} m`;
+  const base = `${i.count} × ${i.meters} m`;
+  return i.restSec ? `${base} · ${formatRest(i.restSec)} Pause` : base;
 }
 
 /** Kurzbeschreibung: „5,2 km · 28:30 · 5:29 /km“, bei Intervallen mit „8 × 400 m“ vorne. */
@@ -194,6 +216,7 @@ export function normalizeRun(raw: unknown): Run | null {
   const i = r.intervals as Record<string, unknown> | undefined;
   if (i && isNum(i.count) && isNum(i.meters) && i.count >= 1 && i.meters > 0) {
     run.intervals = { count: Math.round(i.count), meters: Math.round(i.meters) };
+    if (isNum(i.restSec) && i.restSec >= 1 && i.restSec <= MAX_REST_SEC) run.intervals.restSec = Math.round(i.restSec);
   }
   if (isStr(r.note)) run.note = r.note;
   return run;

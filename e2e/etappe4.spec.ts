@@ -26,11 +26,20 @@ test.describe('Läufe', () => {
     await expect(save).toBeDisabled();
     await expect(page.getByText('Bitte auch die Länge angeben.')).toBeVisible();
     await page.getByLabel('Länge je Intervall (m)').fill('400');
+    // Pause: ungültig sperrt, „1,30“ (iPhone-Komma) = 1:30
+    await page.getByLabel('Pause zwischen Intervallen').fill('99:00');
+    await expect(save).toBeDisabled();
+    await expect(page.getByText('höchstens 60 min')).toBeVisible();
+    await page.getByLabel('Pause zwischen Intervallen').fill('1,30');
     await save.click();
 
     await expect(page).toHaveURL(/#\/training\/lauf\/[\w-]+$/);
     await expect(page.locator('.stat-tile', { hasText: 'Pace' })).toContainText('5:30 /km');
-    await expect(page.locator('.run-intervals')).toContainText('8 × 400 m');
+    await expect(page.locator('.run-intervals')).toContainText('8 × 400 m · 1:30 Pause');
+    // Bearbeiten zeigt die Pause wieder an
+    await page.getByRole('button', { name: 'Bearbeiten' }).click();
+    await expect(page.getByLabel('Pause zwischen Intervallen')).toHaveValue('1:30');
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
 
     // Einheit ist abgehakt und verlinkt
     await page.goto('/#/tag/2026-12-16');

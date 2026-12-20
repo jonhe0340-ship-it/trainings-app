@@ -11,6 +11,9 @@ import {
   parseDuration,
   parseIntervalCount,
   parseMeters,
+  parseRest,
+  formatRest,
+  formatIntervals,
   runTotals,
   runsInPeriod,
   weeklyKm,
@@ -233,5 +236,28 @@ describe('Gelesene Läufe absichern', () => {
     expect(normalizeRun({ ...valid, intervals: { count: 8, meters: 0 } })?.intervals).toBeUndefined();
     expect(normalizeRun({ ...valid, intervals: 'kaputt' })?.intervals).toBeUndefined();
     expect(normalizeRun({ ...valid, note: 42 })?.note).toBeUndefined();
+  });
+});
+
+describe('Pause zwischen Intervallen', () => {
+  it('liest Sekunden und min:s', () => {
+    expect(parseRest('')).toBeNull();
+    expect(parseRest('90')).toBe(90);
+    expect(parseRest('1:30')).toBe(90);
+    expect(parseRest('1,30')).toBe(90);
+    expect(parseRest('0:45')).toBe(45);
+    expect(parseRest('0')).toBeUndefined();
+    expect(parseRest('61:00')).toBeUndefined();
+    expect(parseRest('1:75')).toBeUndefined();
+    expect(parseRest('abc')).toBeUndefined();
+  });
+
+  it('zeigt die Pause an und übersteht das Einlesen', () => {
+    expect(formatRest(90)).toBe('1:30');
+    expect(formatIntervals({ count: 8, meters: 400, restSec: 90 })).toBe('8 × 400 m · 1:30 Pause');
+    expect(formatIntervals({ count: 8, meters: 400 })).toBe('8 × 400 m');
+    const base = { id: 'r', date: '2026-12-14', unitTypeId: 'intervalle', kind: 'intervall', distanceKm: 5, durationSec: 1500 };
+    expect(normalizeRun({ ...base, intervals: { count: 8, meters: 400, restSec: 90 } })?.intervals).toEqual({ count: 8, meters: 400, restSec: 90 });
+    expect(normalizeRun({ ...base, intervals: { count: 8, meters: 400, restSec: -5 } })?.intervals).toEqual({ count: 8, meters: 400 });
   });
 });

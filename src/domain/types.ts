@@ -163,6 +163,8 @@ export interface Workout {
 export interface RunIntervals {
   count: number;
   meters: number;
+  /** Pause zwischen den Intervallen in Sekunden (freiwillig). */
+  restSec?: number;
 }
 
 /**

@@ -181,6 +181,7 @@ for (const scheme of ['light', 'dark'] as const) {
       if (unit === 'intervalle') {
         await page.getByLabel('Anzahl Intervalle').fill('8');
         await page.getByLabel('Länge je Intervall (m)').fill('400');
+        await page.getByLabel('Pause zwischen Intervallen').fill('1:30');
         await settled();
         await full(`${dir}/${scheme}-lauf-eintragen.png`);
       }
