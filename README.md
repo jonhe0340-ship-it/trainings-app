@@ -10,12 +10,19 @@ alle Daten bleiben in IndexedDB auf dem Gerät.
 - Etappe 2: Plan ändern („nur dieser Tag“ oder „dauerhaft“, frühere Wochen behalten ihren Plan),
   eigene Einheitstypen (Name, Farbe, Art), Trainingsvorlagen mit Übungen, Notizen und Sätzen
   (kg mit Komma, Wdh) – sortieren, duplizieren, löschen, mehrere pro Typ.
+- Zwischenschritt „Alltag & Design“: Startseite mit Tagesring, Wochenstreifen, „Als Nächstes“ und
+  „Tag geschafft“; „Rückgängig“ nach Abhaken/Überspringen/Übung löschen; Vorlagen direkt an der Einheit;
+  Woche und Tage per Wischen blättern; Übungsnamen-Vorschläge und Volumen im Vorlagen-Editor;
+  Streak-Kacheln mit Abstand zum Rekord; Farbakzente je Einheitstyp und dezente Animationen.
 
 ## Bedienung (Kurzfassung)
 
 | Was | Wo |
 |---|---|
-| Einheit abhaken / überspringen | *Heute* oder *Woche → Tag* |
+| Einheit abhaken / überspringen | *Heute* oder *Woche → Tag*; versehentlich? unten *Rückgängig* tippen |
+| Wochen / Tage blättern | nach links oder rechts wischen; im Tag oben ‹ › |
+| Vorlage zur heutigen Einheit | auf *Heute* den Vorlagennamen unter der Einheit antippen |
+| Nach oben springen | aktiven Tab unten nochmals antippen |
 | Einen Tag anders planen | *Plan ändern* unter den Einheiten → „Nur dieser Tag“ oder „Dauerhaft“ |
 | Wochentag dauerhaft ändern | *Mehr → Wochenplan* → Tag antippen (gilt ab heute) |
 | Eigene Einheitstypen | *Mehr → Einheitstypen* (benutzte Typen werden archiviert statt gelöscht) |
