@@ -3,12 +3,14 @@ import { useState } from 'preact/hooks';
 import { loadCore } from '../../db/repo';
 import { addRun, loadRuns, RunAlreadyExists } from '../../db/runRepo';
 import { formatLong, isDateKey } from '../../domain/dates';
-import { describeRun } from '../../domain/runs';
+import { brokenRunRecords } from '../../domain/records';
+import { describeRun, formatKm } from '../../domain/runs';
 import type { Run, UnitType } from '../../domain/types';
 import { formatClock } from '../../domain/workouts';
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
 import { href, navigate } from '../../router';
+import { showToast } from '../../ui/toast';
 import { Button, Card, Loading, PageHeader, Section } from '../../ui/components';
 import { checkRunTexts, EMPTY_TEXTS, RunFields } from './RunFields';
 import type { RunTexts } from './RunFields';
@@ -20,6 +22,20 @@ function Message({ title, back, children }: { title: string; back: { path: strin
       {children}
     </main>
   );
+}
+
+/** Rekord-Hinweis zum neuen Lauf (schnellste 5 km, längster Lauf) oder `null`. */
+function runRecordText(run: Run, runs: readonly Run[]): string | null {
+  const broken = brokenRunRecords(run, runs);
+  if (broken.length === 0) return null;
+  const texts = broken.map((b) => (b === 'longest' ? `längster Lauf (${formatKm(run.distanceKm)})` : 'schnellste 5 km'));
+  return `Neuer Rekord! ${texts.join(' und ')}`;
+}
+
+/** Zur Seite wechseln und danach den Hinweis zeigen – ein Seitenwechsel blendet Hinweise sonst aus. */
+function navigateWithToast(route: string, text: string | null) {
+  if (text) window.addEventListener('hashchange', () => setTimeout(() => showToast(text)), { once: true });
+  navigate(route);
 }
 
 function Form({ unit, date, back, subtitle }: { unit: UnitType; date: string; back: { path: string; label: string }; subtitle: string }) {
@@ -35,7 +51,7 @@ function Form({ unit, date, back, subtitle }: { unit: UnitType; date: string; ba
     setBusy(true);
     try {
       const run = await addRun({ date, unitTypeId: unit.id, kind: unit.runKind ?? 'short', input: check.input });
-      navigate(`training/lauf/${run.id}`);
+      navigateWithToast(`training/lauf/${run.id}`, runRecordText(run, await loadRuns().catch(() => [])));
     } catch (err) {
       // Fehler zeigt die Datenbankschicht oben an. Gibt es den Lauf schon, Hinweis mit Link zeigen.
       if (err instanceof RunAlreadyExists) {

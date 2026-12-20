@@ -25,6 +25,7 @@ export function Mehr() {
           <LinkRow path="mehr/modus" icon="calendarCheck" label="Trainingsmodus" detail={mode} />
           <LinkRow path="mehr/plan" icon="list" label="Wochenplan" />
           <LinkRow path="mehr/einheiten" icon="tag" label="Einheitstypen" />
+          <LinkRow path="mehr/rekorde" icon="trophy" label="Rekorde" />
         </Card>
       </Section>
       <Section title="Daten">

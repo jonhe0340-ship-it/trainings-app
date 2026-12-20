@@ -81,41 +81,36 @@ describe('Volumen und Sätze', () => {
   });
 });
 
-describe('Rekorde', () => {
+describe('Rekorde: Gewicht geht vor, bei gleichem Gewicht zählen die Wiederholungen', () => {
   const first = workout(T0, [ex('Bankdrücken', [set(42.5, 8)]), ex('Klimmzüge', [set(null, 6)])]);
 
   it('beim ersten Mal kein Rekord', () => {
     expect(findRecords(first, [first])).toEqual([]);
   });
 
-  it('mehr Gewicht, mehr Wiederholungen ohne Gewicht, höheres 1RM bei gleichem Gewicht', () => {
-    const second = workout(T0 + 7 * DAY, [
-      ex('bankdrücken ', [set(45, 6)]),
-      ex('Klimmzüge', [set(null, 8)]),
-    ]);
+  it('mehr Gewicht schlägt mehr Wiederholungen; gleiches Gewicht mit mehr Wdh ist ein Rekord', () => {
+    const second = workout(T0 + 7 * DAY, [ex('bankdrücken ', [set(45, 6)]), ex('Klimmzüge', [set(null, 8)])]);
     const third = workout(T0 + 14 * DAY, [ex('Bankdrücken', [set(45, 9)])]);
-    const history = [first, second, third];
+    const fourth = workout(T0 + 21 * DAY, [ex('Bankdrücken', [set(42.5, 12)])]);
+    const history = [first, second, third, fourth];
     expect(findRecords(second, history)).toEqual([
-      { exercise: 'bankdrücken', kind: 'kg', value: 45, previous: 42.5 },
-      { exercise: 'Klimmzüge', kind: 'reps', value: 8, previous: 6 },
+      { exercise: 'bankdrücken', value: { kg: 45, reps: 6 }, previous: { kg: 42.5, reps: 8 } },
+      { exercise: 'Klimmzüge', value: { kg: 0, reps: 8 }, previous: { kg: 0, reps: 6 } },
     ]);
-    // Gleiches Gewicht, mehr Wiederholungen: nur das geschätzte 1RM ist neu.
-    // 45 × 9 → 58,5; bisher bestes 1RM 45 × 6 → 54
-    expect(findRecords(third, history)).toEqual([{ exercise: 'Bankdrücken', kind: '1rm', value: 58.5, previous: 54 }]);
+    expect(findRecords(third, history)).toEqual([{ exercise: 'Bankdrücken', value: { kg: 45, reps: 9 }, previous: { kg: 45, reps: 6 } }]);
+    // weniger Gewicht, viel mehr Wiederholungen: kein Rekord
+    expect(findRecords(fourth, history)).toEqual([]);
   });
 
   it('spätere Trainings und Aufwärmsätze zählen nicht als Vergleich', () => {
     const later = workout(T0 + 7 * DAY, [ex('Bankdrücken', [set(50, 5)])]);
     const now = workout(T0 + 3 * DAY, [ex('Bankdrücken', [warm(60, 1), set(45, 5)])]);
-    expect(findRecords(now, [first, later, now]).map((r) => r.kind)).toEqual(['kg']);
+    expect(findRecords(now, [first, later, now]).map((r) => r.value)).toEqual([{ kg: 45, reps: 5 }]);
   });
 
   it('Beschreibung', () => {
-    expect(describeRecord({ exercise: 'B', kind: 'kg', value: 45, previous: 42.5 })).toBe('45 kg (vorher 42,5 kg)');
-    expect(describeRecord({ exercise: 'B', kind: '1rm', value: 58.5, previous: 54.2 })).toBe(
-      'geschätztes 1RM 58,5 kg (vorher 54,2 kg)',
-    );
-    expect(describeRecord({ exercise: 'K', kind: 'reps', value: 8, previous: 6 })).toBe('8 Wdh (vorher 6)');
+    expect(describeRecord({ exercise: 'B', value: { kg: 45, reps: 6 }, previous: { kg: 42.5, reps: 8 } })).toBe('45 kg × 6 (vorher 42,5 kg × 8)');
+    expect(describeRecord({ exercise: 'K', value: { kg: 0, reps: 8 }, previous: { kg: 0, reps: 6 } })).toBe('8 Wdh (vorher 6 Wdh)');
   });
 });
 

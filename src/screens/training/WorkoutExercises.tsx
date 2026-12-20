@@ -37,7 +37,7 @@ function ExerciseBlock({
   workout: Workout;
   history: readonly Workout[];
   change: Change;
-  onSetDone?: () => void;
+  onSetDone?: (exerciseName: string, set: WorkoutSet) => void;
   locked: boolean;
 }) {
   const label = ex.name.trim() || `Übung ${index + 1}`;
@@ -54,7 +54,7 @@ function ExerciseBlock({
   const toggleDone = (i: number) => {
     const done = !ex.sets[i].done;
     setSet(i, { done }, true);
-    if (done) onSetDone?.();
+    if (done) onSetDone?.(ex.name, { ...ex.sets[i], done: true });
   };
 
   const removeLastSet = () => {
@@ -176,8 +176,8 @@ export function WorkoutExercises({
   history: readonly Workout[];
   exerciseNames: readonly string[];
   change: Change;
-  /** Nur im laufenden Training: ein Satz wurde gerade abgehakt (startet die Pause). */
-  onSetDone?: () => void;
+  /** Nur im laufenden Training: ein Satz wurde gerade abgehakt (startet die Pause, prüft Rekorde). */
+  onSetDone?: (exerciseName: string, set: WorkoutSet) => void;
   /** Laufendes Training ohne „Bearbeiten“: Aufbau gesperrt. */
   locked?: boolean;
 }) {

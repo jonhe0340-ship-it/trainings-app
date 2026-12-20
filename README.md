@@ -41,6 +41,8 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
 - Streak „Aktive Wochen“: Wochen in Folge mit mindestens einer Kraft- und einer Cardio-Einheit.
 - Laufendes Training ist gesperrt (nur kg, Wdh, Haken). *Bearbeiten* fragt „Nur heute“ oder „Für immer“;
   „Für immer“ übernimmt Übungen, Sätze und Aufwärmsätze beim Tippen auf *Fertig* in die Vorlage.
+- Rekorde (*Mehr → Rekorde*): bester Satz je Übung (Gewicht vor Wiederholungen), schnellste 5 km, längster Lauf;
+  Hinweis beim Abhaken eines Rekordsatzes und beim Eintragen eines Rekordlaufs.
 
 ## Bedienung (Kurzfassung)
 

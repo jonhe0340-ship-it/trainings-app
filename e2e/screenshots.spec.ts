@@ -223,6 +223,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await settled();
     await full(`${dir}/${scheme}-erfolge.png`);
 
+    await page.goto('/#/mehr/rekorde');
+    await page.waitForSelector('.pr-row');
+    await settled();
+    await full(`${dir}/${scheme}-rekorde.png`);
+
     // Trainingsmodus ohne Plan mit Wochenzielen (zuletzt, damit die übrigen Bilder den Plan zeigen)
     await page.goto('/#/mehr/modus');
     await page.locator('input[name="training-mode"][value="ziele"]').click();

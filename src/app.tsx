@@ -13,6 +13,7 @@ import { Modus } from './screens/mehr/Modus';
 import { Einheiten } from './screens/mehr/Einheiten';
 import { Plan } from './screens/mehr/Plan';
 import { StreakSettings } from './screens/mehr/StreakSettings';
+import { Rekorde } from './screens/mehr/Rekorde';
 import { TimerSettings } from './screens/mehr/TimerSettings';
 import { Erfolge } from './screens/analyse/Erfolge';
 import { Koerpergewicht } from './screens/analyse/Koerpergewicht';
@@ -118,6 +119,7 @@ function Screen({ route }: { route: string[] }) {
       if (second === 'plan') return <Plan />;
       if (second === 'modus') return <Modus />;
       if (second === 'streaks') return <StreakSettings />;
+      if (second === 'rekorde') return <Rekorde />;
       if (second === 'timer') return <TimerSettings />;
       if (second === 'einheiten') return <Einheiten />;
       return <Mehr />;

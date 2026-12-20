@@ -102,17 +102,47 @@ function doneBefore(history: readonly Workout[], before: number, excludeId?: str
     .sort((a, b) => b.startedAt - a.startedAt);
 }
 
-export interface WorkoutRecord {
-  exercise: string;
-  kind: 'kg' | '1rm' | 'reps';
-  value: number;
-  previous: number;
+/** Ein Satz als Rekordwert: Gewicht (Körpergewicht = 0) und Wiederholungen. */
+export interface RecordSet {
+  kg: number;
+  reps: number;
 }
 
 /**
- * Neue persönliche Rekorde dieses Trainings im Vergleich zu allen früheren.
+ * Rekord-Regel: Das Gewicht geht vor. Erst bei gleichem Gewicht entscheiden die Wiederholungen.
+ * Positiv, wenn `a` besser ist als `b`.
+ */
+export function compareRecordSets(a: RecordSet, b: RecordSet): number {
+  return a.kg !== b.kg ? a.kg - b.kg : a.reps - b.reps;
+}
+
+/** Bester abgehakter Arbeitssatz (ohne Aufwärmsätze); `null`, wenn keiner zählt. */
+export function bestSet(sets: readonly WorkoutSet[]): RecordSet | null {
+  let best: RecordSet | null = null;
+  for (const s of sets) {
+    if (!countsAsWork(s)) continue;
+    const candidate = { kg: s.kg ?? 0, reps: s.reps ?? 0 };
+    if (candidate.kg <= 0 && candidate.reps <= 0) continue;
+    if (!best || compareRecordSets(candidate, best) > 0) best = candidate;
+  }
+  return best;
+}
+
+/** „65 kg × 5“ bzw. bei Körpergewicht „15 Wdh“. */
+export function formatRecordSet(s: RecordSet): string {
+  if (s.kg > 0) return s.reps > 0 ? `${formatKg(s.kg)} kg × ${s.reps}` : `${formatKg(s.kg)} kg`;
+  return `${s.reps} Wdh`;
+}
+
+export interface WorkoutRecord {
+  exercise: string;
+  value: RecordSet;
+  previous: RecordSet;
+}
+
+/**
+ * Neue persönliche Rekorde dieses Trainings im Vergleich zu allen früheren Trainings.
  * Beim ersten Mal gibt es keinen Rekord (nichts zum Vergleichen).
- * Ein höheres geschätztes 1RM wird nur genannt, wenn das Gewicht selbst kein Rekord ist.
  */
 export function findRecords(workout: Workout, history: readonly Workout[]): WorkoutRecord[] {
   const earlier = doneBefore(history, workout.startedAt, workout.id);
@@ -122,28 +152,29 @@ export function findRecords(workout: Workout, history: readonly Workout[]): Work
   }
   const records: WorkoutRecord[] = [];
   for (const [key, { name, sets }] of setsByName(workout.exercises)) {
-    const now = exerciseBest(sets);
-    const before = exerciseBest(previous.get(key) ?? []);
-    if (!now || !before) continue;
-    let kgRecord = false;
-    if (now.maxKg !== null && before.maxKg !== null && now.maxKg > before.maxKg) {
-      records.push({ exercise: name, kind: 'kg', value: now.maxKg, previous: before.maxKg });
-      kgRecord = true;
-    }
-    if (!kgRecord && now.best1RM !== null && before.best1RM !== null && now.best1RM > before.best1RM) {
-      records.push({ exercise: name, kind: '1rm', value: now.best1RM, previous: before.best1RM });
-    }
-    if (now.maxReps !== null && before.maxReps !== null && now.maxReps > before.maxReps) {
-      records.push({ exercise: name, kind: 'reps', value: now.maxReps, previous: before.maxReps });
-    }
+    const now = bestSet(sets);
+    const before = bestSet(previous.get(key) ?? []);
+    if (now && before && compareRecordSets(now, before) > 0) records.push({ exercise: name, value: now, previous: before });
   }
   return records;
 }
 
 export function describeRecord(r: WorkoutRecord): string {
-  if (r.kind === 'reps') return `${r.value} Wdh (vorher ${r.previous})`;
-  const label = r.kind === 'kg' ? '' : 'geschätztes 1RM ';
-  return `${label}${formatKg(r.value)} kg (vorher ${formatKg(r.previous)} kg)`;
+  return `${formatRecordSet(r.value)} (vorher ${formatRecordSet(r.previous)})`;
+}
+
+/** Bisheriger Bestwert je Übung aus allen abgeschlossenen Trainings außer `excludeId`. */
+export function previousBests(history: readonly Workout[], excludeId: string): Map<string, RecordSet> {
+  const bests = new Map<string, RecordSet>();
+  for (const w of history) {
+    if (w.status !== 'done' || w.id === excludeId) continue;
+    for (const [key, { sets }] of setsByName(w.exercises)) {
+      const best = bestSet(sets);
+      const old = bests.get(key);
+      if (best && (!old || compareRecordSets(best, old) > 0)) bests.set(key, best);
+    }
+  }
+  return bests;
 }
 
 // --- Letztes Mal ---------------------------------------------------------------

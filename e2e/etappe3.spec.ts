@@ -149,7 +149,7 @@ test.describe('Trainingsmodus', () => {
     await finish(page);
     await expect(page.locator('.record-row')).toHaveCount(1);
     await expect(page.locator('.record-row')).toContainText('Bankdrücken');
-    await expect(page.locator('.record-row')).toContainText('45 kg (vorher 42,5 kg)');
+    await expect(page.locator('.record-row')).toContainText('45 kg × 8 (vorher 42,5 kg × 8)');
 
     await page.goto('/#/training/verlauf');
     await expect(page.locator('.history-row')).toHaveCount(2);

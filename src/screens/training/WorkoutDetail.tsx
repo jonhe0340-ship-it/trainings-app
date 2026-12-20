@@ -200,7 +200,7 @@ function Detail({
         <Section title={records.length === 1 ? 'Neuer Rekord' : 'Neue Rekorde'}>
           <Card class="list-card records">
             {records.map((r) => (
-              <div class="record-row" key={`${r.exercise}-${r.kind}`}>
+              <div class="record-row" key={r.exercise}>
                 <span class="record-icon">
                   <Icon name="trophy" size={20} />
                 </span>

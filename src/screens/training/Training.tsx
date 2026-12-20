@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { loadTemplates, saveTemplate } from '../../db/templateRepo';
@@ -6,13 +6,19 @@ import { newId } from '../../db/ids';
 import { discardWorkout, finishWorkout, loadWorkouts } from '../../db/workoutRepo';
 import { formatTime } from '../../domain/dates';
 import { formatVolume } from '../../domain/templates';
-import type { Template, Workout, WorkoutExercise } from '../../domain/types';
+import { beatsRecord } from '../../domain/records';
+import type { Template, Workout, WorkoutExercise, WorkoutSet } from '../../domain/types';
 import { applyToTemplate, structureChanged } from '../../domain/workoutEdit';
 import type { EditScope } from '../../domain/workoutEdit';
 import {
   adjustRest,
   formatClock,
+  bestSet,
+  compareRecordSets,
   formatDuration,
+  formatRecordSet,
+  normName,
+  previousBests,
   setCounts,
   startRest,
   workoutDuration,
@@ -169,9 +175,25 @@ function LiveTraining({
   const { done, total } = setCounts(draft);
   const volume = workoutVolume(draft);
 
-  const onSetDone = () => {
+  // Rekorde: bisherige Bestwerte aus früheren Trainings; schon gemeldete Rekorde nicht doppelt melden.
+  const bests = useMemo(() => previousBests(history, initial.id), [history, initial.id]);
+  const announced = useRef(new Map<string, NonNullable<ReturnType<typeof bestSet>>>());
+
+  const checkRecord = (exerciseName: string, set: WorkoutSet) => {
+    const key = normName(exerciseName);
+    const candidate = bestSet([set]);
+    const previous = bests.get(key);
+    if (!candidate || !previous || !beatsRecord(candidate, previous)) return;
+    const already = announced.current.get(key);
+    if (already && compareRecordSets(candidate, already) <= 0) return;
+    announced.current.set(key, candidate);
+    showToast(`Neuer Rekord! ${exerciseName.trim()}: ${formatRecordSet(candidate)} (vorher ${formatRecordSet(previous)})`);
+  };
+
+  const onSetDone = (exerciseName: string, set: WorkoutSet) => {
     unlockAudio(); // Safari erlaubt den Ton später nur, wenn er bei einer Berührung freigeschaltet wurde.
     change((w) => ({ ...w, rest: startRest(Date.now(), restSeconds) }), true);
+    checkRecord(exerciseName, set);
   };
 
   const finish = async () => {
