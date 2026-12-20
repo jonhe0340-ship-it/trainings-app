@@ -1,0 +1,486 @@
+/* Analyse: Befinden und Training */
+
+/* --- Analyse-Umschalter mit fünf Einträgen ------------------------------------ */
+/* Auf 375 px passen alle fünf mit etwas kleinerer Schrift; wird es enger, lässt sich waagerecht scrollen. */
+.bf-nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.bf-nav::-webkit-scrollbar {
+  display: none;
+}
+.seg-links.bf-nav a {
+  flex: 1 0 auto;
+  padding: 0 6px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+/* --- Kopf ----------------------------------------------------------------------- */
+
+.bf-period {
+  margin-bottom: 6px;
+}
+.bf-period .segmented button {
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 14px;
+}
+.bf-range {
+  margin: 0 4px 20px;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.bf-muted {
+  color: var(--text-3);
+  font-weight: 400;
+}
+.bf-small {
+  font-size: 13px;
+}
+.bf-explain {
+  margin: 0 4px 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.bf-sub {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.bf-few {
+  display: inline-block;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-3);
+  font-style: italic;
+}
+.bf-footnote {
+  margin: 0 4px;
+  font-size: 13px;
+}
+
+/* --- Leerer Zustand ------------------------------------------------------------------ */
+
+.bf-empty h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+.bf-empty p {
+  margin: 0 0 16px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+.bf-empty-link {
+  width: 100%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* --- a) Überblick --------------------------------------------------------------------- */
+
+.bf-tiles {
+  margin-bottom: 10px;
+}
+.bf-tile {
+  min-width: 0;
+  padding: 12px 10px;
+}
+.bf-tile .stat-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bf-tile .stat-note {
+  font-size: 13px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.bf-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+}
+.bf-delta-up {
+  color: var(--accent);
+}
+.bf-delta-down {
+  color: var(--warn);
+}
+.bf-delta-flat {
+  color: var(--text-2);
+}
+.bf-rated {
+  margin: 0 4px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* --- b) Erkenntnisse --------------------------------------------------------------------- */
+
+.bf-note {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.bf-note p {
+  margin: 0;
+}
+.bf-note p + p {
+  margin-top: 8px;
+}
+.bf-warn {
+  font-weight: 600;
+  color: var(--text);
+}
+.bf-insight-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bf-insight {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.bf-insight:last-child {
+  border-bottom: 0;
+}
+.bf-insight-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bf-insight-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bf-more {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--accent);
+  font-size: 15px;
+}
+
+/* --- c) Verlauf -------------------------------------------------------------------------- */
+
+.bf-chart + .bf-chart,
+.bf-strip-wrap {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.bf-chart .bf-sub,
+.bf-strip-wrap .bf-sub {
+  margin-bottom: 4px;
+}
+.bf-strip {
+  display: block;
+  width: 100%;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.bf-strip-kraft {
+  fill: var(--accent);
+  background: var(--accent);
+}
+.bf-strip-cardio {
+  fill: var(--flame);
+  background: var(--flame);
+}
+.bf-strip-both {
+  fill: var(--text);
+  background: var(--text);
+}
+.bf-strip-other {
+  fill: var(--text-3);
+  background: var(--text-3);
+}
+.bf-strip-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.bf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.bf-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bf-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* --- d) Training und Befinden ----------------------------------------------------------- */
+
+.bf-metric-switch {
+  margin-bottom: 10px;
+}
+.bf-compare + .bf-compare {
+  margin-top: 10px;
+}
+.bf-compare .bf-small {
+  margin: 2px 0 10px;
+}
+.bf-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bf-bar-row + .bf-bar-row {
+  margin-top: 10px;
+}
+.bf-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-size: 15px;
+}
+.bf-bar-label {
+  font-weight: 600;
+}
+.bf-bar-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.bf-bar-track {
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.bf-bar-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: var(--accent);
+}
+.bf-bar-row.is-few .bf-bar-fill {
+  background: var(--line-strong);
+}
+.bf-bar-row.is-few .bf-bar-label,
+.bf-bar-row.is-few .bf-bar-value {
+  color: var(--text-3);
+}
+
+/* --- e/f) Stufen --------------------------------------------------------------------------- */
+
+.bf-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bf-level-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bf-level-n {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.bf-level.is-few,
+.bf-reason.is-few {
+  opacity: 0.55;
+}
+.bf-level .bf-few {
+  display: block;
+}
+.bf-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 10px 0 0;
+}
+.bf-stats-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bf-stat {
+  min-width: 0;
+}
+.bf-stat dt {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.bf-stat dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* --- g) Zusammenhänge --------------------------------------------------------------------- */
+
+.bf-corr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bf-corr {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.bf-corr.is-few {
+  opacity: 0.6;
+}
+.bf-corr-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.bf-corr-title {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.bf-corr-track {
+  position: relative;
+  height: 12px;
+  margin-top: 10px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.bf-corr-mid {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--line-strong);
+}
+.bf-corr-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+  background: var(--accent);
+}
+.bf-corr-fill.is-neg {
+  background: var(--flame);
+}
+.bf-corr-keiner .bf-corr-fill,
+.bf-corr-schwach .bf-corr-fill {
+  opacity: 0.55;
+}
+.bf-corr-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.bf-corr-meta {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.bf-corr-r {
+  font-weight: 700;
+  color: var(--text);
+}
+.bf-corr-text {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* --- h) Wochentage ------------------------------------------------------------------------- */
+
+.bf-table-card {
+  overflow-x: auto;
+}
+.bf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.bf-table th,
+.bf-table td {
+  padding: 8px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.bf-table th:first-child {
+  padding-left: 14px;
+  text-align: left;
+}
+.bf-table th:last-child,
+.bf-table td:last-child {
+  padding-right: 14px;
+}
+.bf-table thead th {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.bf-table tbody tr:last-child th,
+.bf-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.bf-table tbody th {
+  font-weight: 600;
+}
+.bf-table-n {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.bf-table tr.is-few td {
+  color: var(--text-3);
+}
+
+/* --- i) Gründe fürs Überspringen ------------------------------------------------------------ */
+
+.bf-reason {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.bf-reason:last-child {
+  border-bottom: 0;
+}
+.bf-reason .bf-stats {
+  margin-top: 6px;
+}

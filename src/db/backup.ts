@@ -30,6 +30,7 @@ export const STORE_LABELS: Record<StoreName, string> = {
   workouts: 'Trainings',
   runs: 'Läufe',
   bodyWeights: 'Körpergewicht',
+  dayNotes: 'Tagesnotizen',
 };
 
 export function countRecords(dump: Dump): Partial<Record<StoreName, number>> {
@@ -89,6 +90,7 @@ const RECORD_CHECKS: Record<StoreName, Check> = {
     isStr(r.id) && isDateKey(r.date) && isStr(r.unitTypeId) && (r.status === 'active' || r.status === 'done') && Array.isArray(r.exercises),
   runs: (r) => isStr(r.id) && isDateKey(r.date) && isStr(r.unitTypeId) && isPos(r.distanceKm) && isPos(r.durationSec),
   bodyWeights: (r) => isStr(r.id) && isDateKey(r.date) && isPos(r.kg),
+  dayNotes: (r) => isDateKey(r.date),
 };
 
 /** Prüft Daten im aktuellen Schema. Liefert eine Fehlermeldung oder `null`. */

@@ -44,6 +44,13 @@ export const MIGRATIONS: readonly MigrationStep[] = [
       db.createObjectStore('bodyWeights', { keyPath: 'id' }).createIndex('date', 'date');
     },
   },
+  {
+    version: 2,
+    description: 'Tagesnotizen: Schlaf, Stimmung, Energie und Notiz je Tag',
+    schema(db) {
+      db.createObjectStore('dayNotes', { keyPath: 'date' });
+    },
+  },
 ];
 
 export function latestVersion(steps: readonly MigrationStep[] = MIGRATIONS): number {

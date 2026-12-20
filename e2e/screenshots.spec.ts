@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { check, openAt, seedWorkouts, skip } from './helpers';
+import { check, openAt, seedDayNotes, seedWorkouts, skip } from './helpers';
 import type { SeedExercise } from './helpers';
 
 // Nur auf Wunsch: SCREENSHOTS=1 npx playwright test screenshots
@@ -7,7 +7,7 @@ test.skip(!process.env.SCREENSHOTS, 'Screenshots nur mit SCREENSHOTS=1');
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`Screenshots ${scheme}`, async ({ browser }) => {
-    test.setTimeout(120_000); // viele Seiten nacheinander
+    test.setTimeout(480_000); // viele Seiten nacheinander
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 2,
@@ -227,6 +227,24 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.waitForSelector('.pr-row');
     await settled();
     await full(`${dir}/${scheme}-rekorde.png`);
+
+    // Befinden: 4 Wochen Tagesnotizen
+    const notes = [];
+    for (let i = 0; i < 28; i++) {
+      const d = new Date(2026, 10, 19 + i);
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      notes.push({ date, sleepHours: 6 + (i % 5) * 0.5, mood: 2 + (i % 4), energy: 1 + ((i * 3) % 5) });
+    }
+    await seedDayNotes(page, notes);
+    await page.goto('/#/analyse/befinden');
+    await page.waitForSelector('.bf-tile');
+    await settled();
+    await full(`${dir}/${scheme}-befinden.png`);
+    await page.goto('/#/heute');
+    await page.waitForSelector('.dn-card');
+    await page.locator('.dn-card').scrollIntoViewIfNeeded();
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-tagesnotiz.png` });
 
     // Trainingsmodus ohne Plan mit Wochenzielen (zuletzt, damit die übrigen Bilder den Plan zeigen)
     await page.goto('/#/mehr/modus');

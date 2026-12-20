@@ -1,0 +1,66 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadDayNotes, saveDayNote } from './dayNoteRepo';
+import { closeDb, configureDb, write } from './db';
+import { dismissError, getErrors } from './errors';
+import { MIGRATIONS } from './migrations';
+
+let n = 0;
+beforeEach(async () => {
+  n += 1;
+  for (const e of getErrors()) dismissError(e.id);
+  await configureDb({ name: `dn-${n}`, snapshotDbName: `dn-snap-${n}`, steps: MIGRATIONS });
+});
+afterEach(() => closeDb());
+
+const T0 = Date.UTC(2026, 11, 14, 8);
+const DAY = '2026-12-14';
+
+describe('Tagesnotiz speichern', () => {
+  it('neue Notiz', async () => {
+    const saved = await saveDayNote(DAY, { sleepHours: 7.5, mood: 4, energy: 3, note: 'Gut geschlafen' }, T0);
+    expect(saved).toEqual({ date: DAY, sleepHours: 7.5, mood: 4, energy: 3, note: 'Gut geschlafen', updatedAt: T0 });
+    expect(await loadDayNotes()).toEqual([saved]);
+  });
+
+  it('Teil-Update lässt andere Felder stehen', async () => {
+    await saveDayNote(DAY, { sleepHours: 7 }, T0);
+    await saveDayNote(DAY, { mood: 5 }, T0 + 1);
+    const saved = await saveDayNote(DAY, { energy: 2 }, T0 + 2);
+    expect(saved).toEqual({ date: DAY, sleepHours: 7, mood: 5, energy: 2, updatedAt: T0 + 2 });
+    expect(await loadDayNotes()).toEqual([saved]);
+  });
+
+  it('undefined löscht ein Feld', async () => {
+    await saveDayNote(DAY, { sleepHours: 7, mood: 3 }, T0);
+    const saved = await saveDayNote(DAY, { mood: undefined }, T0 + 1);
+    expect(saved).toEqual({ date: DAY, sleepHours: 7, updatedAt: T0 + 1 });
+    expect('mood' in saved!).toBe(false);
+  });
+
+  it('ohne Inhalt wird die Notiz entfernt', async () => {
+    await saveDayNote(DAY, { mood: 3, note: 'x' }, T0);
+    expect(await saveDayNote(DAY, { mood: undefined, note: undefined }, T0 + 1)).toBeNull();
+    expect(await loadDayNotes()).toEqual([]);
+    // Leerer Text zählt nicht als Inhalt.
+    expect(await saveDayNote(DAY, { note: '   ' }, T0 + 2)).toBeNull();
+    expect(await loadDayNotes()).toEqual([]);
+  });
+
+  it('ungültige Werte werden nicht gespeichert', async () => {
+    const saved = await saveDayNote(DAY, { sleepHours: 30, mood: 7, energy: 4 }, T0);
+    expect(saved).toEqual({ date: DAY, energy: 4, updatedAt: T0 });
+  });
+});
+
+describe('Laden', () => {
+  it('älteste zuerst, fehlerhafte Datensätze werden übersprungen', async () => {
+    const c = await saveDayNote('2026-12-20', { mood: 2 }, T0);
+    const a = await saveDayNote('2026-12-01', { energy: 5 }, T0);
+    const b = await saveDayNote('2026-12-10', { sleepHours: 6 }, T0);
+    await write('Test', ['dayNotes'], async (tx) => {
+      await tx.objectStore('dayNotes').put({ date: 'kein-datum', mood: 3, updatedAt: 1 });
+    });
+    expect(await loadDayNotes()).toEqual([a, b, c]);
+  });
+});

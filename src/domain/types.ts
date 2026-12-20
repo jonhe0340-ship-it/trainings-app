@@ -183,6 +183,19 @@ export interface Run {
   updatedAt: number;
 }
 
+/**
+ * Selbstbewertung eines Tages (höchstens eine pro Tag). Alle Werte sind freiwillig.
+ * Schlaf = Stunden der Nacht davor, Stimmung und Energie 1 (schlecht) bis 5 (sehr gut).
+ */
+export interface DayNote {
+  date: DateKey;
+  sleepHours?: number;
+  mood?: number;
+  energy?: number;
+  note?: string;
+  updatedAt: number;
+}
+
 /** Körpergewicht an einem Tag (höchstens ein Wert pro Tag). */
 export interface BodyWeight {
   id: string;

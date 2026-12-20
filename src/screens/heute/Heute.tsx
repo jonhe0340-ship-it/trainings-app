@@ -11,6 +11,7 @@ import { useToday } from '../../hooks/useToday';
 import { navigate } from '../../router';
 import { Banner, Button, Card, Loading, PageHeader, Section } from '../../ui/components';
 import { ProgressRing } from '../../ui/Ring';
+import { DayNoteCard } from '../shared/DayNoteCard';
 import { DayUnits, plannedUnitsFor } from '../shared/DayUnits';
 import { GoalsCard, WeekDoneCard } from '../shared/GoalsCard';
 import { DoneCard, NextUp, WeekStrip } from './Overview';
@@ -78,6 +79,9 @@ export function Heute() {
         <Card>
           <DayUnits core={core} date={today} today={today} />
         </Card>
+      </Section>
+      <Section title="Dein Tag">
+        <DayNoteCard date={today} today={today} />
       </Section>
       {mode === 'ziele' && (
         <Section title="Ziele dieser Woche">

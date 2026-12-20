@@ -122,3 +122,23 @@ export async function togglePick(page: Page, name: string): Promise<void> {
 export function streakValue(page: Page) {
   return page.locator('.streak-main .streak-value');
 }
+
+/** Legt Tagesnotizen direkt in der Datenbank an (die App muss schon offen sein) und lädt neu. */
+export async function seedDayNotes(page: Page, notes: Array<{ date: string; sleepHours?: number; mood?: number; energy?: number }>): Promise<void> {
+  await page.evaluate(async (list) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('trainings-app');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const tx = db.transaction(['dayNotes'], 'readwrite');
+    for (const n of list) tx.objectStore('dayNotes').put({ ...n, updatedAt: 1 });
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, notes);
+  await page.reload();
+  await expect(page.locator('main.screen')).toBeVisible();
+}

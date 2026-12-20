@@ -5,7 +5,7 @@ import { parseBackup } from './backup';
 import { createBackupFile, getSnapshots, importBackup, restoreSnapshot } from './backupActions';
 import { closeDb, configureDb, getDb } from './db';
 import { dismissError, getErrors } from './errors';
-import { MIGRATIONS } from './migrations';
+import { MIGRATIONS, SCHEMA_VERSION } from './migrations';
 import type { MigrationStep } from './migrations';
 import { AppDbError, getExistingVersion } from './open';
 import { clearEntry, exportDump, loadCore, markDone, markSkipped, replaceAllData, restoreEntry } from './repo';
@@ -28,9 +28,9 @@ afterEach(async () => {
   await closeDb();
 });
 
-/** Testschritt v2: markiert alle Einträge als migriert. */
+/** Testschritt (eine Version über der aktuellen): markiert alle Einträge als migriert. */
 const v2: MigrationStep = {
-  version: 2,
+  version: SCHEMA_VERSION + 1,
   description: 'Test-Migration',
   schema: () => undefined,
   data: (dump) => ({ ...dump, entries: (dump.entries ?? []).map((e) => ({ ...(e as object), migrated: true })) }),
@@ -54,7 +54,7 @@ describe('Datenbank öffnen', () => {
     expect(core.settings.theme).toBe('system');
     expect(core.settings.lastBackupAt).toBeNull();
     expect(core.settings.streakStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(await getExistingVersion(dbName)).toBe(1);
+    expect(await getExistingVersion(dbName)).toBe(SCHEMA_VERSION);
   });
 
   it('getExistingVersion legt keine leere Datenbank an', async () => {
@@ -75,8 +75,8 @@ describe('Datenbank öffnen', () => {
 
     const snaps = await listSnapshots(snapName);
     expect(snaps).toHaveLength(1);
-    expect(snaps[0].reason).toBe('Vor Datenbank-Update v1 → v2');
-    expect(snaps[0].backup.schemaVersion).toBe(1);
+    expect(snaps[0].reason).toBe(`Vor Datenbank-Update v${SCHEMA_VERSION} → v${SCHEMA_VERSION + 1}`);
+    expect(snaps[0].backup.schemaVersion).toBe(SCHEMA_VERSION);
     expect(snaps[0].backup.data.entries).toHaveLength(1);
     expect((snaps[0].backup.data.entries![0] as { migrated?: boolean }).migrated).toBeUndefined();
   });
@@ -95,7 +95,7 @@ describe('Datenbank öffnen', () => {
     const err = await getDb().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AppDbError);
     expect((err as AppDbError).kind).toBe('migration');
-    expect(await getExistingVersion(dbName)).toBe(1);
+    expect(await getExistingVersion(dbName)).toBe(SCHEMA_VERSION);
     expect((await listSnapshots(snapName)).length).toBe(1);
 
     await configureDb({ steps: MIGRATIONS });

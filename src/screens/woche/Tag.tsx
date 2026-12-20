@@ -6,6 +6,7 @@ import { useToday } from '../../hooks/useToday';
 import { href, navigate } from '../../router';
 import { Card, Loading, PageHeader, Section } from '../../ui/components';
 import { Icon } from '../../ui/icons';
+import { DayNoteCard } from '../shared/DayNoteCard';
 import { DayUnits } from '../shared/DayUnits';
 
 /** Ein einzelner Tag: ansehen, nachtragen, überspringen. */
@@ -47,6 +48,11 @@ export function Tag({ date }: { date: string }) {
           <DayUnits core={core} date={date} today={today} />
         </Card>
       </Section>
+      {date <= today && (
+        <Section title="Dein Tag">
+          <DayNoteCard date={date} today={today} />
+        </Section>
+      )}
     </main>
   );
 }

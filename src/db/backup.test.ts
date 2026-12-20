@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSeed } from '../domain/defaults';
 import { backupFileName, makeBackup, parseBackup, validateDump } from './backup';
-import { MIGRATIONS, migrateDump } from './migrations';
+import { MIGRATIONS, migrateDump, SCHEMA_VERSION } from './migrations';
 import type { MigrationStep } from './migrations';
 import type { Dump } from './schema';
 
@@ -80,7 +80,7 @@ describe('Backup-Format', () => {
 
   it('bringt ein älteres Backup über die Migrationen auf den aktuellen Stand', () => {
     const v2: MigrationStep = {
-      version: 2,
+      version: SCHEMA_VERSION + 1,
       description: 'Test: Notizen in Großbuchstaben',
       schema: () => undefined,
       data: (dump) => ({
@@ -92,14 +92,14 @@ describe('Backup-Format', () => {
       }),
     };
     const steps = [...MIGRATIONS, v2];
-    const r = parseBackup(backupText(sampleDump(), 1), steps);
+    const r = parseBackup(backupText(sampleDump(), SCHEMA_VERSION), steps);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.value.fromVersion).toBe(1);
+      expect(r.value.fromVersion).toBe(SCHEMA_VERSION);
       expect((r.value.dump.entries![1] as { note: string }).note).toBe('ERKÄLTUNG');
     }
-    // Ein Backup, das schon v2 ist, wird nicht erneut migriert
-    const r2 = parseBackup(backupText(sampleDump(), 2), steps);
+    // Ein Backup, das schon die neue Version hat, wird nicht erneut migriert
+    const r2 = parseBackup(backupText(sampleDump(), SCHEMA_VERSION + 1), steps);
     expect(r2.ok && (r2.value.dump.entries![1] as { note: string }).note).toBe('Erkältung');
   });
 
