@@ -1,10 +1,10 @@
 # Training – Offline-Trainings-App fürs iPhone
 
-Wochenplan, Abhaken, Streaks und (in späteren Etappen) Trainingsmodus, Läufe und Analyse.
+Wochenplan, Abhaken, Streaks, Trainingsmodus und (in späteren Etappen) Läufe und Analyse.
 Läuft komplett offline als Web-App vom Home-Bildschirm. Kein Login, kein Server, keine Tracker –
 alle Daten bleiben in IndexedDB auf dem Gerät.
 
-**Stand: Etappe 2**
+**Stand: Etappe 3**
 
 - Etappe 1: Gerüst, PWA, Datenbank mit Migrationen, Backup/Import, Wochenplan, Abhaken/Überspringen, Streaks.
 - Etappe 2: Plan ändern („nur dieser Tag“ oder „dauerhaft“, frühere Wochen behalten ihren Plan),
@@ -14,6 +14,12 @@ alle Daten bleiben in IndexedDB auf dem Gerät.
   „Tag geschafft“; „Rückgängig“ nach Abhaken/Überspringen/Übung löschen; Vorlagen direkt an der Einheit;
   Woche und Tage per Wischen blättern; Übungsnamen-Vorschläge und Volumen im Vorlagen-Editor;
   Streak-Kacheln mit Abstand zum Rekord; Farbakzente je Einheitstyp und dezente Animationen.
+- Etappe 3: Trainingsmodus (Vollbild) mit Werten vom letzten Mal und Spalte „Vorher“, Sätze abhaken,
+  kg/Wdh live ändern, Sätze/Übungen hinzufügen, Aufwärmsätze (zählen nicht in Volumen und 1RM);
+  Pausen-Timer nach jedem Satz (rechnet mit Zeitstempeln, Signalton per Web Audio), Bildschirm wach
+  halten (Wake Lock), laufendes Training übersteht Neustart; Zusammenfassung mit Dauer, Volumen und
+  neuen Rekorden, Einheit wird automatisch abgehakt; Notiz mit Schlaf und Energie 1–5;
+  Verlauf mit Bearbeiten und Löschen; Vorlagen-Vorschlag im Wechsel (am längsten nicht benutzte).
 
 ## Bedienung (Kurzfassung)
 
@@ -21,7 +27,13 @@ alle Daten bleiben in IndexedDB auf dem Gerät.
 |---|---|
 | Einheit abhaken / überspringen | *Heute* oder *Woche → Tag*; versehentlich? unten *Rückgängig* tippen |
 | Wochen / Tage blättern | nach links oder rechts wischen; im Tag oben ‹ › |
-| Vorlage zur heutigen Einheit | auf *Heute* den Vorlagennamen unter der Einheit antippen |
+| Training starten | auf *Heute* an der Kraft-Einheit *Training starten* → Vorlage wählen (Vorschlag oben) |
+| Satz abhaken / Pause | Kreis rechts antippen → Pause läuft unten; −15 / +15 / *Fertig* |
+| Aufwärmsatz | Satznummer antippen → „A“ |
+| Pausenzeit | im Training unten, solange keine Pause läuft, oder *Mehr → Pausen-Timer* |
+| Training beenden | oben *Beenden* → Zusammenfassung; Einheit ist dann abgehakt |
+| Früheres Training ändern / löschen | Tab *Training → Verlauf* → Training → *Bearbeiten* |
+| Vorlage zu einer Einheit (andere Tage) | im Tag den Vorlagennamen unter der Einheit antippen |
 | Nach oben springen | aktiven Tab unten nochmals antippen |
 | Einen Tag anders planen | *Plan ändern* unter den Einheiten → „Nur dieser Tag“ oder „Dauerhaft“ |
 | Wochentag dauerhaft ändern | *Mehr → Wochenplan* → Tag antippen (gilt ab heute) |
