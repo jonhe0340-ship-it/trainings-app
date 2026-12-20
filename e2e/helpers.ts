@@ -1,0 +1,32 @@
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+/** Startet die App zu einem festen Zeitpunkt (lokale Zeit Europe/Berlin). */
+export async function openAt(page: Page, isoLocal: string, path = '#/heute'): Promise<void> {
+  await page.clock.setFixedTime(new Date(`${isoLocal}+01:00`));
+  await page.goto(`/${path}`);
+  await expect(page.locator('main.screen')).toBeVisible();
+}
+
+export function unitRow(page: Page, unitId: string) {
+  return page.locator(`li.unit-row[data-unit="${unitId}"]`);
+}
+
+export async function check(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: `${name} abhaken`, exact: true }).click();
+  await expect(page.getByRole('button', { name: `${name}: Abhaken zurücknehmen` })).toBeVisible();
+}
+
+export async function skip(page: Page, name: string, reason: string, note?: string): Promise<void> {
+  await page.getByRole('button', { name: `${name} überspringen`, exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: `${name} überspringen` });
+  await dialog.getByText(reason, { exact: true }).click();
+  if (note) await dialog.getByRole('textbox').fill(note);
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** Streak-Kachel lesen, z. B. „Alles erledigt“ → „2 Tage“. */
+export function streakValue(page: Page, title: string) {
+  return page.locator('.streak-tile', { hasText: title }).locator('.streak-value');
+}
