@@ -171,7 +171,8 @@ test.describe('Trainingsmodus', () => {
     // 40 Sekunden später, App neu gestartet: alles da, Pause läuft weiter
     await page.clock.setFixedTime(at('2026-12-14T09:00:40'));
     await page.reload();
-    await expect(page.getByLabel('Übung 1: Name')).toHaveValue('Kniebeuge');
+    // Nach dem Neustart ist der Aufbau gesperrt; kg und Wiederholungen bleiben eintragbar
+    await expect(page.locator('.exercise-title')).toHaveText('Kniebeuge');
     await expect(page.getByLabel('Kniebeuge, Satz 1: kg')).toHaveValue('60');
     await expect(page.getByRole('button', { name: 'Kniebeuge, Satz 1: Abhaken zurücknehmen' })).toBeVisible();
     await expect(restTime(page)).toHaveText('0:50');
@@ -232,6 +233,57 @@ test.describe('Trainingsmodus', () => {
     await page.getByLabel('Übung 1: Name').fill('Dips');
     await page.getByRole('button', { name: 'Dips, Satz 1 abhaken' }).click();
     await expect(restTime(page)).toHaveText('1:45');
+  });
+});
+
+test.describe('Training bearbeiten', () => {
+  test('gesperrt bis „Bearbeiten“; nur heute ändert die Vorlage nicht, für immer schon', async ({ page }) => {
+    await openAt(page, MONDAY);
+    await createPushTemplate(page, [
+      ['Bankdrücken', '60', '8', 2],
+      ['Dips', '', '12', 1],
+    ]);
+
+    await startFromToday(page, 'Push', 'Push A');
+    // Gesperrt: nur kg, Wiederholungen und Haken
+    await expect(page.locator('.wo-edit-bar')).toContainText('Übungen und Sätze sind gesperrt');
+    await expect(page.getByRole('button', { name: 'Übung hinzufügen' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Bankdrücken: Satz hinzufügen' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Bankdrücken entfernen' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Bankdrücken, Satz 1: Aufwärmsatz' })).toBeDisabled();
+    await page.getByLabel('Bankdrücken, Satz 1: kg').fill('62,5');
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 1 abhaken' }).click();
+    expect(await touchProblems(page)).toEqual([]);
+
+    // Nur heute: Extrasatz bei Dips
+    await page.getByRole('button', { name: 'Bearbeiten' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Training bearbeiten' });
+    await expect(sheet).toContainText('Ändert auch die Vorlage „Push A“');
+    await sheet.getByRole('button', { name: /Nur heute/ }).click();
+    await expect(page.locator('.wo-edit-bar')).toContainText('Bearbeiten · nur heute');
+    await page.getByRole('button', { name: 'Dips: Satz hinzufügen' }).click();
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByLabel('Dips, Satz 2: Wiederholungen')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Dips: Satz hinzufügen' })).toHaveCount(0);
+
+    // Für immer: Bankdrücken einen Satz weniger, neue Übung Fliegende
+    await page.getByRole('button', { name: 'Bearbeiten' }).click();
+    await page.getByRole('dialog', { name: 'Training bearbeiten' }).getByRole('button', { name: /Für immer/ }).click();
+    await expect(page.locator('.wo-edit-bar')).toContainText('Bearbeiten · für immer (Vorlage „Push A“)');
+    await page.getByRole('button', { name: 'Bankdrücken: letzten Satz entfernen' }).click();
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByLabel('Übung 3: Name').fill('Fliegende');
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByText('Vorlage „Push A“ geändert')).toBeVisible();
+    await finish(page);
+
+    // Vorlage: Bankdrücken 1 Satz, Dips weiter 1 Satz (Extrasatz war nur heute), Fliegende neu
+    await page.goto('/#/training');
+    await page.locator('a', { hasText: 'Push A' }).first().click();
+    await expect(page.getByLabel('Übung 1: Name')).toHaveValue('Bankdrücken');
+    await expect(page.getByLabel('Bankdrücken, Satz 2: kg')).toHaveCount(0);
+    await expect(page.getByLabel('Dips, Satz 2: Wiederholungen')).toHaveCount(0);
+    await expect(page.getByLabel('Übung 3: Name')).toHaveValue('Fliegende');
   });
 });
 

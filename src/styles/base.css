@@ -2539,3 +2539,38 @@ body:has(.resume-bar) .screen {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* Laufendes Training: Sperre und „Bearbeiten“ */
+.wo-edit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.wo-edit-bar.is-editing {
+  background: var(--accent-soft);
+}
+
+.wo-edit-text {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.wo-edit-bar.is-editing .wo-edit-text {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.exercise-head .exercise-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0;
+  font-size: 17px;
+  font-weight: 600;
+}

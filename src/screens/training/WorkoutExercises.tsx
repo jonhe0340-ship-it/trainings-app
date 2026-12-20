@@ -18,6 +18,7 @@ import { showUndo } from '../../ui/toast';
 /*
  * Übungen eines Trainings mit Sätzen: im laufenden Training und beim Bearbeiten im Verlauf.
  * Jeder Satz: Nummer (antippen = Aufwärmsatz), Werte vom letzten Mal, kg, Wiederholungen, Haken.
+ * Gesperrt (`locked`): nur kg, Wiederholungen und Haken – Übungen und Sätze bleiben, wie sie sind.
  */
 
 type Change = (fn: (w: Workout) => Workout, urgent?: boolean) => void;
@@ -29,6 +30,7 @@ function ExerciseBlock({
   history,
   change,
   onSetDone,
+  locked,
 }: {
   ex: WorkoutExercise;
   index: number;
@@ -36,6 +38,7 @@ function ExerciseBlock({
   history: readonly Workout[];
   change: Change;
   onSetDone?: () => void;
+  locked: boolean;
 }) {
   const label = ex.name.trim() || `Übung ${index + 1}`;
   const last = lastPerformance(ex.name, history, workout.startedAt, workout.id);
@@ -77,19 +80,23 @@ function ExerciseBlock({
   return (
     <div class="card exercise-card wo-exercise" data-exercise={index + 1}>
       <div class="exercise-head">
-        <input
-          type="text"
-          class="exercise-name"
-          value={ex.name}
-          maxLength={60}
-          autocomplete="off"
-          placeholder="Name der Übung"
-          list="exercise-names"
-          autocapitalize="words"
-          aria-label={`Übung ${index + 1}: Name`}
-          onInput={(e) => update({ ...ex, name: e.currentTarget.value })}
-        />
-        <IconButton icon="trash" label={`${label} entfernen`} onClick={removeExercise} />
+        {locked ? (
+          <h3 class="exercise-title">{label}</h3>
+        ) : (
+          <input
+            type="text"
+            class="exercise-name"
+            value={ex.name}
+            maxLength={60}
+            autocomplete="off"
+            placeholder="Name der Übung"
+            list="exercise-names"
+            autocapitalize="words"
+            aria-label={`Übung ${index + 1}: Name`}
+            onInput={(e) => update({ ...ex, name: e.currentTarget.value })}
+          />
+        )}
+        {!locked && <IconButton icon="trash" label={`${label} entfernen`} onClick={removeExercise} />}
       </div>
       {ex.note && <p class="wo-note">{ex.note}</p>}
       <p class="wo-last">{last ? `Letztes Mal: ${formatDayMonth(last.date)}` : ex.name.trim() ? 'Zum ersten Mal' : ''}</p>
@@ -111,6 +118,7 @@ function ExerciseBlock({
               position={i + 1}
               warmup={s.warmup}
               exerciseLabel={label}
+              disabled={locked}
               onToggle={() => setSet(i, { warmup: !s.warmup })}
             />,
             <span key={`p${i}`} class={`wo-prev${rowClass}`} aria-label={prev ? `Satz ${i + 1} letztes Mal: ${formatSet(prev)}` : undefined}>
@@ -138,16 +146,18 @@ function ExerciseBlock({
         })}
       </div>
       <div class="exercise-foot">
-        <span class="wo-foot-buttons">
-          <Button variant="plain" icon="plus" aria-label={`${label}: Satz hinzufügen`} onClick={() => update(addWorkoutSet(ex), true)}>
-            Satz
-          </Button>
-          {ex.sets.length > 0 && (
-            <Button variant="plain" icon="minus" aria-label={`${label}: letzten Satz entfernen`} onClick={removeLastSet}>
+        {!locked && (
+          <span class="wo-foot-buttons">
+            <Button variant="plain" icon="plus" aria-label={`${label}: Satz hinzufügen`} onClick={() => update(addWorkoutSet(ex), true)}>
               Satz
             </Button>
-          )}
-        </span>
+            {ex.sets.length > 0 && (
+              <Button variant="plain" icon="minus" aria-label={`${label}: letzten Satz entfernen`} onClick={removeLastSet}>
+                Satz
+              </Button>
+            )}
+          </span>
+        )}
         {volume > 0 && <span class="exercise-volume">{formatVolume(volume)} kg Volumen</span>}
       </div>
     </div>
@@ -160,6 +170,7 @@ export function WorkoutExercises({
   exerciseNames,
   change,
   onSetDone,
+  locked = false,
 }: {
   workout: Workout;
   history: readonly Workout[];
@@ -167,11 +178,13 @@ export function WorkoutExercises({
   change: Change;
   /** Nur im laufenden Training: ein Satz wurde gerade abgehakt (startet die Pause). */
   onSetDone?: () => void;
+  /** Laufendes Training ohne „Bearbeiten“: Aufbau gesperrt. */
+  locked?: boolean;
 }) {
   return (
     <div class="stack">
       {workout.exercises.map((ex, i) => (
-        <ExerciseBlock key={ex.id} ex={ex} index={i} workout={workout} history={history} change={change} onSetDone={onSetDone} />
+        <ExerciseBlock key={ex.id} ex={ex} index={i} workout={workout} history={history} change={change} onSetDone={onSetDone} locked={locked} />
       ))}
       <datalist id="exercise-names">
         {exerciseNames.map((n) => (
@@ -179,9 +192,11 @@ export function WorkoutExercises({
         ))}
       </datalist>
       {workout.exercises.length === 0 && <p class="hint">Noch keine Übungen. Füge die erste hinzu.</p>}
-      <Button icon="plus" block onClick={() => change((w) => ({ ...w, exercises: [...w.exercises, newWorkoutExercise(newId())] }), true)}>
-        Übung hinzufügen
-      </Button>
+      {!locked && (
+        <Button icon="plus" block onClick={() => change((w) => ({ ...w, exercises: [...w.exercises, newWorkoutExercise(newId())] }), true)}>
+          Übung hinzufügen
+        </Button>
+      )}
     </div>
   );
 }

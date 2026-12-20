@@ -1,11 +1,14 @@
 import { useState } from 'preact/hooks';
 import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
-import { loadTemplates } from '../../db/templateRepo';
+import { loadTemplates, saveTemplate } from '../../db/templateRepo';
+import { newId } from '../../db/ids';
 import { discardWorkout, finishWorkout, loadWorkouts } from '../../db/workoutRepo';
 import { formatTime } from '../../domain/dates';
 import { formatVolume } from '../../domain/templates';
-import type { Workout } from '../../domain/types';
+import type { Template, Workout, WorkoutExercise } from '../../domain/types';
+import { applyToTemplate, structureChanged } from '../../domain/workoutEdit';
+import type { EditScope } from '../../domain/workoutEdit';
 import {
   adjustRest,
   formatClock,
@@ -25,6 +28,7 @@ import { Banner, Button, Loading, PageHeader, Section } from '../../ui/component
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { Icon } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
+import { showToast } from '../../ui/toast';
 import { unlockAudio } from '../../ui/sound';
 import { markJustFinished } from './finished';
 import { RestBar } from './RestTimer';
@@ -75,21 +79,90 @@ function FinishSheet({ workout, onFinish, onClose }: { workout: Workout; onFinis
   );
 }
 
+/** Frage beim Tippen auf „Bearbeiten“: nur heute oder auch in der Vorlage? */
+function ScopeSheet({
+  template,
+  onChoose,
+  onClose,
+}: {
+  template: Template | null;
+  onChoose: (scope: EditScope) => void;
+  onClose: () => void;
+}) {
+  const name = template ? `„${template.name.trim() || 'Ohne Namen'}“` : '';
+  return (
+    <Sheet title="Training bearbeiten" onClose={onClose}>
+      <p>Übungen, Sätze und Aufwärmsätze ändern. Wie lange soll die Änderung gelten?</p>
+      <div class="start-list">
+        <button type="button" class="start-option" onClick={() => onChoose('day')}>
+          <span class="start-text">
+            <span class="start-name">Nur heute</span>
+            <span class="start-meta">Nur dieses Training. Die Vorlage bleibt, wie sie ist.</span>
+          </span>
+          <Icon name="chevronRight" size={20} />
+        </button>
+        {template && (
+          <button type="button" class="start-option" onClick={() => onChoose('permanent')}>
+            <span class="start-text">
+              <span class="start-name">Für immer</span>
+              <span class="start-meta">Ändert auch die Vorlage {name} für alle nächsten Trainings.</span>
+            </span>
+            <Icon name="chevronRight" size={20} />
+          </button>
+        )}
+      </div>
+      {!template && <p class="hint">Dieses Training wurde ohne Vorlage gestartet – Änderungen gelten nur heute.</p>}
+    </Sheet>
+  );
+}
+
+interface Editing {
+  scope: EditScope;
+  /** Übungen beim Start des Bearbeitens – für den Abgleich mit der Vorlage. */
+  before: WorkoutExercise[];
+}
+
 function LiveTraining({
   initial,
   core,
   history,
   exerciseNames,
+  templates,
 }: {
   initial: Workout;
   core: CoreData;
   history: readonly Workout[];
   exerciseNames: string[];
+  templates: readonly Template[];
 }) {
   const { draft, latest, change, cancel } = useWorkoutDraft(initial);
   const [finishing, setFinishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // Gesperrt, außer bei einem leeren Training ohne Vorlage – da gibt es sonst nichts einzutragen.
+  const [editing, setEditing] = useState<Editing | null>(() =>
+    initial.exercises.length === 0 && !initial.templateId ? { scope: 'day', before: [] } : null,
+  );
   useWakeLock(true);
+  const template = templates.find((t) => t.id === draft.templateId) ?? null;
+
+  /** „Für immer“: Änderungen am Aufbau in die Vorlage übernehmen. */
+  const applyPermanent = async () => {
+    if (!editing || editing.scope !== 'permanent' || !template) return;
+    const after = latest.current.exercises;
+    if (!structureChanged(editing.before, after)) return;
+    await saveTemplate({ ...template, exercises: applyToTemplate(template.exercises, editing.before, after, newId) });
+    showToast(`Vorlage „${template.name.trim() || 'Ohne Namen'}“ geändert`);
+  };
+
+  const doneEditing = async () => {
+    try {
+      await applyPermanent();
+      setEditing(null);
+    } catch {
+      // Fehler wird oben angezeigt; Bearbeiten bleibt offen.
+    }
+  };
 
   const unit = core.unitTypes.find((u) => u.id === draft.unitTypeId);
   const [restSeconds, adjustDefaultRest] = useRestSeconds(core.settings.restSeconds);
@@ -102,6 +175,7 @@ function LiveTraining({
   };
 
   const finish = async () => {
+    await applyPermanent();
     cancel();
     const saved = await finishWorkout(latest.current);
     markJustFinished(saved.id);
@@ -141,7 +215,33 @@ function LiveTraining({
         </span>
       </div>
 
-      <WorkoutExercises workout={draft} history={history} exerciseNames={exerciseNames} change={change} onSetDone={onSetDone} />
+      <div class={`wo-edit-bar${editing ? ' is-editing' : ''}`}>
+        <span class="wo-edit-text">
+          {!editing
+            ? 'Übungen und Sätze sind gesperrt'
+            : editing.scope === 'permanent'
+              ? `Bearbeiten · für immer (Vorlage „${template?.name.trim() || 'Ohne Namen'}“)`
+              : 'Bearbeiten · nur heute'}
+        </span>
+        {editing ? (
+          <Button variant="primary" icon="check" onClick={doneEditing}>
+            Fertig
+          </Button>
+        ) : (
+          <Button icon="pencil" onClick={() => setAsking(true)}>
+            Bearbeiten
+          </Button>
+        )}
+      </div>
+
+      <WorkoutExercises
+        workout={draft}
+        history={history}
+        exerciseNames={exerciseNames}
+        change={change}
+        onSetDone={onSetDone}
+        locked={!editing}
+      />
 
       <Section>
         <div class="stack wo-end">
@@ -162,6 +262,16 @@ function LiveTraining({
         onDefaultAdjust={adjustDefaultRest}
       />
 
+      {asking && (
+        <ScopeSheet
+          template={template}
+          onChoose={(scope) => {
+            setEditing({ scope, before: structuredClone(latest.current.exercises) });
+            setAsking(false);
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
       {finishing && <FinishSheet workout={draft} onFinish={finish} onClose={() => setFinishing(false)} />}
       {discarding && (
         <ConfirmSheet title="Training verwerfen?" confirmLabel="Verwerfen" onConfirm={discard} onClose={() => setDiscarding(false)}>
@@ -197,6 +307,7 @@ export function Training() {
       core={core}
       history={workouts}
       exerciseNames={collectExerciseNames([templates, workouts])}
+      templates={templates}
     />
   );
 }

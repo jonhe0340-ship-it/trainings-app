@@ -39,6 +39,8 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
 - Eine Streak für alle Modi: Trainingstage in Folge (mind. eine Einheit abgehakt). Bis zu 3 Tage Pause frieren
   sie nur ein, der 4. Tag ohne Training beendet sie. Krank/Verletzt zählt nicht als Pause.
 - Streak „Aktive Wochen“: Wochen in Folge mit mindestens einer Kraft- und einer Cardio-Einheit.
+- Laufendes Training ist gesperrt (nur kg, Wdh, Haken). *Bearbeiten* fragt „Nur heute“ oder „Für immer“;
+  „Für immer“ übernimmt Übungen, Sätze und Aufwärmsätze beim Tippen auf *Fertig* in die Vorlage.
 
 ## Bedienung (Kurzfassung)
 

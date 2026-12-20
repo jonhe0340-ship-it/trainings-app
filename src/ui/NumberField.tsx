@@ -63,6 +63,7 @@ export function SetNumberButton({
   warmup,
   exerciseLabel,
   onToggle,
+  disabled = false,
 }: {
   /** Sichtbar: „A“ oder die Nummer unter den Arbeitssätzen. */
   label: string;
@@ -71,6 +72,8 @@ export function SetNumberButton({
   warmup: boolean;
   exerciseLabel: string;
   onToggle: () => void;
+  /** Gesperrt (laufendes Training ohne „Bearbeiten“). */
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -79,6 +82,7 @@ export function SetNumberButton({
       aria-pressed={warmup}
       aria-label={`${exerciseLabel}, Satz ${position}: Aufwärmsatz`}
       title={warmup ? 'Aufwärmsatz – antippen für Arbeitssatz' : 'Antippen für Aufwärmsatz'}
+      disabled={disabled}
       onClick={onToggle}
     >
       {label}
