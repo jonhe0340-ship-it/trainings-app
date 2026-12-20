@@ -103,6 +103,8 @@ export function LineChart(props: {
   formatTick: (v: number) => string;
   invert?: boolean;
   zero?: boolean;
+  /** Mindestspanne der y-Achse, damit kleine Schwankungen nicht wie große Sprünge aussehen. */
+  minSpan?: number;
   emptyText?: string;
   height?: number;
 }): JSX.Element {
@@ -120,6 +122,12 @@ export function LineChart(props: {
   for (const p of points) {
     yMin = Math.min(yMin, p.y);
     yMax = Math.max(yMax, p.y);
+  }
+  const span = props.minSpan ?? 0;
+  if (yMax - yMin < span) {
+    const mid = (yMin + yMax) / 2;
+    yMin = mid - span / 2;
+    yMax = mid + span / 2;
   }
   const scale = niceScale(yMin, yMax, { zero });
   const tickLabels = scale.ticks.map(formatTick);

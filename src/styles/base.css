@@ -133,6 +133,7 @@ label {
 
 .page-actions {
   display: flex;
+  align-self: center;
   gap: 4px;
 }
 
@@ -284,6 +285,12 @@ label {
 
 a.btn {
   text-decoration: none;
+}
+
+/* Link-Knöpfe auf dem Seitenhintergrund (z. B. „Zum Tag“): sichtbare Fläche mit Rand */
+a.btn-secondary.btn-block {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .btn-primary {

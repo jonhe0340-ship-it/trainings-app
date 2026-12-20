@@ -52,9 +52,10 @@
   --flame: #ff8f4d;
   --flame-soft: #2b170b;
   --shadow: none;
-  --toast-bg: #eceff1;
-  --toast-text: #121417;
-  --toast-action: #0b6f7a;
+  /* Dunkle Fläche statt hellem Block auf OLED-Schwarz; abgesetzt durch Rahmen */
+  --toast-bg: #24282c;
+  --toast-text: #f1f3f4;
+  --toast-action: #6fd3dc;
 }
 
 :root {

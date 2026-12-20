@@ -171,7 +171,8 @@ export function Laeufe() {
         </div>
       </div>
 
-      <Section title="Wochenkilometer" footer={`Die letzten ${WEEKS} Wochen, unabhängig vom Zeitraum.`}>
+      {/* Der Zeitraum steht im Titel, weil das Diagramm dem Zeitraum-Filter oben nicht folgt. */}
+      <Section title={`Wochenkilometer · letzte ${WEEKS} Wochen`}>
         <Card class="pad">
           <BarChart bars={bars} ariaLabel="Wochenkilometer der letzten 12 Wochen" formatTick={(v) => fmtTick.format(v)} />
         </Card>
@@ -184,6 +185,7 @@ export function Laeufe() {
             ariaLabel="Pace-Verlauf"
             formatTick={paceTick}
             invert
+            minSpan={30}
             emptyText="Keine Läufe in diesem Zeitraum."
           />
         </Card>

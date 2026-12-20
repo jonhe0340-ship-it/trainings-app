@@ -77,6 +77,7 @@ export function Koerpergewicht() {
               <Segmented label="Zeitraum" value={period} options={PERIODS} onChange={setPeriod} />
               <LineChart
                 ariaLabel="Verlauf Körpergewicht"
+                minSpan={2}
                 points={inPeriod.map((w) => ({
                   x: keyToUtc(w.date),
                   y: w.kg,
