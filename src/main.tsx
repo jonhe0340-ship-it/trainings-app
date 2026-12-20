@@ -5,6 +5,9 @@ import { initPwa } from './pwa';
 import { initTheme } from './theme';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/charts.css';
+import './styles/analyse.css';
+import './styles/runs.css';
 
 // Unerwartete Fehler nie verschlucken, sondern anzeigen (bereits gemeldete nicht doppelt).
 window.addEventListener('error', (e) => {

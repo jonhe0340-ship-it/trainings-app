@@ -2,9 +2,11 @@ import { useMemo, useState } from 'preact/hooks';
 import { clearEntry, markDone, restoreEntry } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { loadTemplates } from '../../db/templateRepo';
+import { loadRuns } from '../../db/runRepo';
 import { loadWorkouts } from '../../db/workoutRepo';
+import { formatKm, formatPace, paceSecPerKm } from '../../domain/runs';
 import { formatVolume } from '../../domain/templates';
-import type { Template, Workout } from '../../domain/types';
+import type { Run, Template, Workout } from '../../domain/types';
 import { formatDuration, workoutDuration, workoutVolume } from '../../domain/workouts';
 import { StartSheet } from '../training/StartSheet';
 import { useQuery } from '../../hooks/useQuery';
@@ -65,6 +67,7 @@ function UnitActions({
   today,
   templates,
   workouts,
+  runs,
   onStart,
 }: {
   p: PlannedUnit;
@@ -72,6 +75,7 @@ function UnitActions({
   today: DateKey;
   templates: readonly Template[];
   workouts: readonly Workout[];
+  runs: readonly Run[];
   onStart: () => void;
 }) {
   const running = workouts.find((w) => w.status === 'active' && w.date === date && w.unitTypeId === p.unit.id);
@@ -98,6 +102,37 @@ function UnitActions({
         </a>
       </div>
     );
+  }
+  if (p.unit.kind === 'lauf') {
+    const run = p.entry?.runId ? runs.find((r) => r.id === p.entry?.runId) : undefined;
+    if (run) {
+      return (
+        <div class="unit-actions">
+          <a class="unit-action" href={href(`training/lauf/${run.id}`)} aria-label={`${p.unit.name}: Lauf ansehen`}>
+            <Icon name="timer" size={16} />
+            <span>Lauf ansehen</span>
+            <span class="unit-action-meta">
+              {formatKm(run.distanceKm)} · {formatPace(paceSecPerKm(run))}
+            </span>
+          </a>
+        </div>
+      );
+    }
+    // Auch für vergangene Tage: Lauf nachtragen.
+    if (date <= today && p.entry?.status !== 'skipped') {
+      return (
+        <div class="unit-actions">
+          <a
+            class="unit-action is-primary"
+            href={href(`training/lauf-neu/${date}/${p.unit.id}`)}
+            aria-label={`${p.unit.name}: Lauf eintragen`}
+          >
+            <Icon name="plus" size={16} />
+            <span>Lauf eintragen</span>
+          </a>
+        </div>
+      );
+    }
   }
   if (p.unit.kind === 'kraft' && date === today && p.entry?.status !== 'skipped') {
     return (
@@ -128,6 +163,7 @@ function UnitRow({
   today,
   templates,
   workouts,
+  runs,
   onSkip,
   onStart,
 }: {
@@ -136,6 +172,7 @@ function UnitRow({
   today: DateKey;
   templates: readonly Template[];
   workouts: readonly Workout[];
+  runs: readonly Run[];
   onSkip: () => void;
   onStart: () => void;
 }) {
@@ -185,7 +222,7 @@ function UnitRow({
           <span>{p.unit.name}</span>
         </div>
         <div class="unit-status">{statusText(p, date)}</div>
-        <UnitActions p={p} date={date} today={today} templates={templates} workouts={workouts} onStart={onStart} />
+        <UnitActions p={p} date={date} today={today} templates={templates} workouts={workouts} runs={runs} onStart={onStart} />
       </div>
       <button
         type="button"
@@ -206,6 +243,7 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
   const units = useMemo(() => plannedUnitsFor(core, date, today), [core, date, today]);
   const { data: templates } = useQuery('templates', loadTemplates);
   const { data: workouts } = useQuery('workouts', loadWorkouts);
+  const { data: runs } = useQuery('runs', loadRuns);
   const [skipFor, setSkipFor] = useState<string | null>(null);
   const [startFor, setStartFor] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -235,6 +273,7 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
               today={today}
               templates={(templates ?? []).filter((t) => t.unitTypeId === p.unit.id)}
               workouts={workouts ?? []}
+              runs={runs ?? []}
               onSkip={() => setSkipFor(p.unit.id)}
               onStart={() => setStartFor(p.unit.id)}
             />

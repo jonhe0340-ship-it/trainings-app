@@ -13,7 +13,12 @@ import { Einheiten } from './screens/mehr/Einheiten';
 import { Plan } from './screens/mehr/Plan';
 import { StreakSettings } from './screens/mehr/StreakSettings';
 import { TimerSettings } from './screens/mehr/TimerSettings';
-import { Placeholder } from './screens/Placeholder';
+import { Koerpergewicht } from './screens/analyse/Koerpergewicht';
+import { Laeufe } from './screens/analyse/Laeufe';
+import { UebungDetail } from './screens/analyse/UebungDetail';
+import { Uebungen } from './screens/analyse/Uebungen';
+import { RunDetail } from './screens/laeufe/RunDetail';
+import { RunForm } from './screens/laeufe/RunForm';
 import { RestBeeper } from './screens/training/RestTimer';
 import { Training } from './screens/training/Training';
 import { Verlauf } from './screens/training/Verlauf';
@@ -68,6 +73,15 @@ function TabBar({ active, route }: { active: string; route: string[] }) {
   );
 }
 
+/** Übungsnamen stehen URL-kodiert in der Adresse (#/analyse/uebung/Bankdr%C3%BCcken). */
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 function Screen({ route }: { route: string[] }) {
   const [first, second, third] = route;
   switch (first) {
@@ -83,9 +97,14 @@ function Screen({ route }: { route: string[] }) {
       if (second === 'laufend') return <Training />;
       if (second === 'verlauf' && third) return <WorkoutDetail id={third} />;
       if (second === 'verlauf') return <Verlauf />;
+      if (second === 'lauf-neu' && third && route[3]) return <RunForm date={third} unitTypeId={route[3]} />;
+      if (second === 'lauf' && third) return <RunDetail id={third} />;
       return <Vorlagen />;
     case 'analyse':
-      return <Placeholder title="Analyse" icon="analyse" text="Auswertungen, Läufe und Körpergewicht kommen in Etappe 4." />;
+      if (second === 'uebung' && third) return <UebungDetail name={safeDecode(third)} />;
+      if (second === 'laeufe') return <Laeufe />;
+      if (second === 'gewicht') return <Koerpergewicht />;
+      return <Uebungen />;
     case 'mehr':
       if (second === 'daten') return <Daten />;
       if (second === 'darstellung') return <Darstellung />;

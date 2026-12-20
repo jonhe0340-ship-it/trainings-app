@@ -1,0 +1,174 @@
+/* Analyse – Übungen: Hinweise, Wochenwerte, Rekorde, Verlauf je Übung. Präfix an- */
+
+.an-empty {
+  margin-top: 16px;
+}
+
+/* --- Hinweise ------------------------------------------------------------------ */
+
+.an-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 12px 12px 14px;
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow), inset 3px 0 0 var(--an-tone, var(--accent));
+}
+.an-hint.is-erhoehen {
+  --an-tone: var(--accent);
+  --an-tone-soft: var(--accent-soft);
+}
+.an-hint.is-stagnation {
+  --an-tone: var(--warn);
+  --an-tone-soft: var(--warn-soft);
+}
+.an-hint-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--an-tone-soft, var(--accent-soft));
+  color: var(--an-tone, var(--accent));
+}
+.an-hint-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.an-hint-text span {
+  font-size: 14px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.an-detail-hint {
+  margin-bottom: 24px;
+}
+
+/* --- Diagramm-Karten ----------------------------------------------------------- */
+
+.an-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.an-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.an-chart-card .segmented button {
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 14px;
+}
+.an-chart-card .segmented button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Vier Kennzahlen, „Max-Gewicht“ ist das längste Wort */
+.an-metric .segmented button {
+  /* Breite nach Inhalt verteilen, damit „Max-Gewicht“ nicht abgeschnitten wird */
+  flex: 1 1 auto;
+  font-size: 14px;
+}
+
+/* --- Rekorde ------------------------------------------------------------------- */
+
+.an-record {
+  min-height: 60px;
+  padding-left: 12px;
+}
+.an-record-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+.an-record-text strong,
+.an-record-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an-record-text span {
+  font-size: 14px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.an-record-date {
+  flex: none;
+  font-size: 14px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.an-more .link-row-label {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* --- Übungsliste --------------------------------------------------------------- */
+
+.an-exercise-row {
+  min-height: 60px;
+}
+.an-exercise-row .link-row-label,
+.an-exercise-row .tpl-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Bestwerte ----------------------------------------------------------------- */
+
+.an-tile {
+  min-width: 0;
+  padding: 12px 10px;
+}
+.an-tile .stat-value {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.an-tile-small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.an-tile-date {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-tiles.an-tiles-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* --- Letzte Trainings ---------------------------------------------------------- */
+
+.an-session-row {
+  min-height: 60px;
+}
+.an-session-sets {
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.an-session-amount {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}

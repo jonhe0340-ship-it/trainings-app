@@ -1,0 +1,126 @@
+/* Läufe: Eingabe, Detail, Analyse – nur Design-Tokens, Hell/Dunkel automatisch */
+
+.run-fields .field:first-child,
+.run-field-pair .field {
+  margin-top: 0;
+}
+
+/* Abstand zwischen zwei Feld-Paaren bzw. zur Notiz */
+.run-field-pair + .run-field-pair {
+  margin-top: 12px;
+}
+
+/* Zwei Felder nebeneinander (Distanz/Zeit, Anzahl/Länge) */
+.run-field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.run-fields input {
+  font-size: 17px; /* ≥ 16 px: kein Auto-Zoom in iOS */
+  font-variant-numeric: tabular-nums;
+}
+
+.run-fields textarea {
+  font-size: 17px;
+}
+
+.run-help {
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.run-fields .field-error {
+  margin-top: 0;
+  font-size: 14px;
+}
+
+/* Live-Pace unter Distanz und Zeit */
+.run-pace {
+  min-height: 24px;
+  margin: 10px 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.run-pace:empty {
+  margin-top: 0;
+  min-height: 0;
+}
+
+.run-submit {
+  margin-top: 16px;
+}
+
+.run-edit-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.run-exists p {
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.run-exists .run-exists-meta {
+  margin-top: 6px;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Detail: „8 × 400 m“ unter den Kennzahlen */
+.run-intervals {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -12px 0 24px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.run-intervals .icon {
+  color: var(--accent);
+}
+
+.run-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+/* Analyse */
+.run-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.run-filters .segmented button {
+  min-width: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  font-size: 14px;
+}
+
+@media (max-width: 360px) {
+  .run-field-pair {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .run-field-pair + .run-field-pair,
+  .run-field-pair .field + .field {
+    margin-top: 12px;
+  }
+}
