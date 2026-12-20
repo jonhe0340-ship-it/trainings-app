@@ -11,6 +11,8 @@ import './styles/runs.css';
 import './styles/calendar.css';
 import './styles/review.css';
 import './styles/badges.css';
+import './styles/modus.css';
+import './styles/goals.css';
 
 // Unerwartete Fehler nie verschlucken, sondern anzeigen (bereits gemeldete nicht doppelt).
 window.addEventListener('error', (e) => {

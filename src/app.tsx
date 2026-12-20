@@ -9,6 +9,7 @@ import { Heute } from './screens/heute/Heute';
 import { Daten } from './screens/mehr/Daten';
 import { Darstellung } from './screens/mehr/Darstellung';
 import { Mehr } from './screens/mehr/Mehr';
+import { Modus } from './screens/mehr/Modus';
 import { Einheiten } from './screens/mehr/Einheiten';
 import { Plan } from './screens/mehr/Plan';
 import { StreakSettings } from './screens/mehr/StreakSettings';
@@ -115,6 +116,7 @@ function Screen({ route }: { route: string[] }) {
       if (second === 'daten') return <Daten />;
       if (second === 'darstellung') return <Darstellung />;
       if (second === 'plan') return <Plan />;
+      if (second === 'modus') return <Modus />;
       if (second === 'streaks') return <StreakSettings />;
       if (second === 'timer') return <TimerSettings />;
       if (second === 'einheiten') return <Einheiten />;

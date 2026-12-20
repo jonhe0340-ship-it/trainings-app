@@ -4,12 +4,14 @@ import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { formatNumeric, WEEKDAY_LONG } from '../../domain/dates';
 import { DEFAULT_PLAN_VALID_FROM } from '../../domain/defaults';
+import { isFreeMode, modeAt } from '../../domain/modes';
 import { sortVersions, versionForDate } from '../../domain/plan';
 import { applyPermanentChange, sortUnitIds } from '../../domain/planEdit';
 import type { DateKey } from '../../domain/types';
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
-import { Button, Card, ColorDot, Loading, PageHeader, Section } from '../../ui/components';
+import { href } from '../../router';
+import { Banner, Button, Card, ColorDot, Loading, PageHeader, Section } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
 import { pickableTypes, UnitPicker } from '../shared/UnitPicker';
@@ -84,6 +86,19 @@ export function Plan() {
   return (
     <main class="screen">
       <PageHeader title="Wochenplan" subtitle={since} back={{ path: 'mehr', label: 'Mehr' }} />
+      {isFreeMode(modeAt(core.settings.trainingModes, today)) && (
+        <Banner
+          tone="info"
+          title="Gerade trainierst du ohne Wochenplan."
+          action={
+            <a class="btn btn-secondary" href={href('mehr/modus')}>
+              Zum Trainingsmodus
+            </a>
+          }
+        >
+          Der Plan bleibt gespeichert und gilt wieder, sobald du unter Trainingsmodus zurückwechselst.
+        </Banner>
+      )}
       <Section footer="Tippe auf einen Tag, um ihn ab heute dauerhaft zu ändern. Einzelne Tage änderst du unter Heute oder in der Woche mit „Plan ändern“.">
         <Card class="plan-list">
           {WEEKDAY_LONG.map((name, i) => {

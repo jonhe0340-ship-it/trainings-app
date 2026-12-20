@@ -1,12 +1,28 @@
 import { SCHEMA_VERSION } from '../../db/migrations';
+import { loadSettings } from '../../db/repo';
+import { modeAt } from '../../domain/modes';
+import type { TrainingMode } from '../../domain/types';
+import { useQuery } from '../../hooks/useQuery';
+import { useToday } from '../../hooks/useToday';
 import { Card, LinkRow, PageHeader, Section } from '../../ui/components';
 
+/** Kurzform des aktuellen Modus für die Zeile „Trainingsmodus“. */
+const MODE_SHORT: Record<TrainingMode, string> = {
+  plan: 'Wochenplan',
+  frei: 'Ohne Plan',
+  ziele: 'Wochenziele',
+};
+
 export function Mehr() {
+  const today = useToday();
+  const { data: settings } = useQuery('settings', loadSettings);
+  const mode = settings ? MODE_SHORT[modeAt(settings.trainingModes, today)] : undefined;
   return (
     <main class="screen">
       <PageHeader title="Mehr" />
       <Section title="Training">
         <Card class="list-card">
+          <LinkRow path="mehr/modus" icon="calendarCheck" label="Trainingsmodus" detail={mode} />
           <LinkRow path="mehr/plan" icon="list" label="Wochenplan" />
           <LinkRow path="mehr/einheiten" icon="tag" label="Einheitstypen" />
         </Card>
