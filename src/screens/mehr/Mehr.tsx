@@ -8,6 +8,7 @@ export function Mehr() {
       <Section title="Training">
         <Card class="list-card">
           <LinkRow path="mehr/plan" icon="list" label="Wochenplan" />
+          <LinkRow path="mehr/einheiten" icon="tag" label="Einheitstypen" />
         </Card>
       </Section>
       <Section title="Daten">

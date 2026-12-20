@@ -33,6 +33,14 @@ const PATHS = {
   refresh: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4',
   note: 'M6 3.5h9l3.5 3.5v13.5H6zM9 11h6.5M9 14.5h6.5M9 18h4',
   calendarCheck: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM4 10h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4',
+  plus: 'M12 5v14M5 12h14',
+  trash: 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5',
+  copy: 'M9 9h10.5v10.5H9zM15 9V4.5H4.5V15H9',
+  pencil: 'M15.5 4.5l4 4L9 19l-4.5 1 1-4.5zM13.5 6.5l4 4',
+  chevronUp: 'M6 14.5l6-6 6 6',
+  chevronDown: 'M6 9.5l6 6 6-6',
+  tag: 'M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3-8.7 8.7zM8 8h.5',
+  sort: 'M8 4v16M4.5 7.5 8 4l3.5 3.5M16 20V4M12.5 16.5 16 20l3.5-3.5',
 } as const;
 
 export type IconName = keyof typeof PATHS;

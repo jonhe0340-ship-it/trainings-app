@@ -9,6 +9,7 @@ import { skipReasonLabel } from '../../domain/types';
 import type { DateKey, Entry, UnitType } from '../../domain/types';
 import { ColorDot } from '../../ui/components';
 import { Icon } from '../../ui/icons';
+import { DayPlanSheet } from './DayPlanSheet';
 import { SkipSheet } from './SkipSheet';
 
 export interface PlannedUnit {
@@ -99,33 +100,41 @@ function UnitRow({ p, date, onSkip }: { p: PlannedUnit; date: DateKey; onSkip: (
   );
 }
 
-/** Liste der Einheiten eines Tages mit Abhaken und Überspringen. */
+/** Liste der Einheiten eines Tages mit Abhaken, Überspringen und „Plan ändern“. */
 export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey; today: DateKey }) {
   const units = useMemo(() => plannedUnitsFor(core, date, today), [core, date, today]);
   const [skipFor, setSkipFor] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const skipUnit = units.find((u) => u.unit.id === skipFor);
-
-  if (units.length === 0) {
-    return (
-      <div class="rest-day">
-        <Icon name="rest" size={28} />
-        <div>
-          <strong>Ruhetag</strong>
-          <p>An diesem Tag ist nichts geplant.</p>
-        </div>
-      </div>
-    );
-  }
+  const changed = core.overrides.some((o) => o.date === date);
 
   return (
     <>
-      <ul class="unit-list">
-        {units.map((p) => (
-          <UnitRow key={p.unit.id} p={p} date={date} onSkip={() => setSkipFor(p.unit.id)} />
-        ))}
-      </ul>
-      {date > today && <p class="hint">Zukünftige Tage können erst an dem Tag abgehakt werden.</p>}
+      {units.length === 0 ? (
+        <div class="rest-day">
+          <Icon name="rest" size={28} />
+          <div>
+            <strong>Ruhetag</strong>
+            <p>An diesem Tag ist nichts geplant.</p>
+          </div>
+        </div>
+      ) : (
+        <ul class="unit-list">
+          {units.map((p) => (
+            <UnitRow key={p.unit.id} p={p} date={date} onSkip={() => setSkipFor(p.unit.id)} />
+          ))}
+        </ul>
+      )}
+      {date > today && units.length > 0 && <p class="hint">Zukünftige Tage können erst an dem Tag abgehakt werden.</p>}
+      <div class="day-footer">
+        <span class="day-note">{changed ? 'Nur für diesen Tag geändert' : ''}</span>
+        <button type="button" class="btn btn-plain day-edit" onClick={() => setEditing(true)}>
+          <Icon name="pencil" size={18} />
+          <span>Plan ändern</span>
+        </button>
+      </div>
       {skipUnit && <SkipSheet date={date} unit={skipUnit.unit} entry={skipUnit.entry} onClose={() => setSkipFor(null)} />}
+      {editing && <DayPlanSheet core={core} date={date} today={today} onClose={() => setEditing(false)} />}
     </>
   );
 }

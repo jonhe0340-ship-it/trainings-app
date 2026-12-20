@@ -9,9 +9,12 @@ import { Heute } from './screens/heute/Heute';
 import { Daten } from './screens/mehr/Daten';
 import { Darstellung } from './screens/mehr/Darstellung';
 import { Mehr } from './screens/mehr/Mehr';
+import { Einheiten } from './screens/mehr/Einheiten';
 import { Plan } from './screens/mehr/Plan';
 import { StreakSettings } from './screens/mehr/StreakSettings';
 import { Placeholder } from './screens/Placeholder';
+import { VorlageEditor } from './screens/training/VorlageEditor';
+import { Vorlagen } from './screens/training/Vorlagen';
 import { Tag } from './screens/woche/Tag';
 import { Woche } from './screens/woche/Woche';
 import { setThemePref } from './theme';
@@ -50,7 +53,7 @@ function TabBar({ active }: { active: string }) {
 }
 
 function Screen({ route }: { route: string[] }) {
-  const [first, second] = route;
+  const [first, second, third] = route;
   switch (first) {
     case undefined:
     case 'heute':
@@ -60,7 +63,8 @@ function Screen({ route }: { route: string[] }) {
     case 'tag':
       return <Tag date={second ?? ''} />;
     case 'training':
-      return <Placeholder title="Training" icon="training" text="Trainingsvorlagen kommen in Etappe 2, der Trainingsmodus in Etappe 3." />;
+      if (second === 'vorlage' && third) return <VorlageEditor id={third} />;
+      return <Vorlagen />;
     case 'analyse':
       return <Placeholder title="Analyse" icon="analyse" text="Auswertungen, Läufe und Körpergewicht kommen in Etappe 4." />;
     case 'mehr':
@@ -68,6 +72,7 @@ function Screen({ route }: { route: string[] }) {
       if (second === 'darstellung') return <Darstellung />;
       if (second === 'plan') return <Plan />;
       if (second === 'streaks') return <StreakSettings />;
+      if (second === 'einheiten') return <Einheiten />;
       return <Mehr />;
     default:
       return <Heute />;
