@@ -157,6 +157,39 @@ export interface Workout {
   updatedAt: number;
 }
 
+/** Intervalle eines Laufs: z. B. 8 × 400 m. */
+export interface RunIntervals {
+  count: number;
+  meters: number;
+}
+
+/**
+ * Ein Lauf. Gehört zu genau einer Einheit (Tag + Einheitstyp der Art „Lauf“).
+ * Pace wird nicht gespeichert, sondern immer aus Distanz und Dauer berechnet.
+ */
+export interface Run {
+  id: string;
+  date: DateKey;
+  unitTypeId: string;
+  /** Laufart beim Speichern (aus dem Einheitstyp), damit Auswertungen stabil bleiben. */
+  kind: RunKind;
+  distanceKm: number;
+  durationSec: number;
+  intervals?: RunIntervals;
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Körpergewicht an einem Tag (höchstens ein Wert pro Tag). */
+export interface BodyWeight {
+  id: string;
+  date: DateKey;
+  kg: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type ThemePref = 'system' | 'light' | 'dark';
 
 export interface Settings {
@@ -172,10 +205,4 @@ export interface Settings {
 export interface SettingRecord {
   key: keyof Settings;
   value: unknown;
-}
-
-/** Datensatz eines Stores, dessen Form erst in einer späteren Etappe festgelegt wird. */
-export interface GenericRecord {
-  id: string;
-  [key: string]: unknown;
 }

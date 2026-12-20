@@ -70,6 +70,7 @@ export type ParseResult = { ok: true; value: ParsedBackup } | { ok: false; error
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+const isPos = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const isStrArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
 type Check = (r: Record<string, unknown>) => boolean;
@@ -86,8 +87,8 @@ const RECORD_CHECKS: Record<StoreName, Check> = {
   templates: (r) => isStr(r.id) && isStr(r.unitTypeId) && typeof r.name === 'string' && Array.isArray(r.exercises),
   workouts: (r) =>
     isStr(r.id) && isDateKey(r.date) && isStr(r.unitTypeId) && (r.status === 'active' || r.status === 'done') && Array.isArray(r.exercises),
-  runs: (r) => isStr(r.id),
-  bodyWeights: (r) => isStr(r.id),
+  runs: (r) => isStr(r.id) && isDateKey(r.date) && isStr(r.unitTypeId) && isPos(r.distanceKm) && isPos(r.durationSec),
+  bodyWeights: (r) => isStr(r.id) && isDateKey(r.date) && isPos(r.kg),
 };
 
 /** Prüft Daten im aktuellen Schema. Liefert eine Fehlermeldung oder `null`. */

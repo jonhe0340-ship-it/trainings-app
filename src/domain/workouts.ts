@@ -83,7 +83,7 @@ export function exerciseBest(sets: readonly WorkoutSet[]): ExerciseBest | null {
 }
 
 /** Alle Sätze je Übungsname (eine Übung kann in einem Training doppelt vorkommen). */
-function setsByName(exercises: readonly WorkoutExercise[]): Map<string, { name: string; sets: WorkoutSet[] }> {
+export function setsByName(exercises: readonly WorkoutExercise[]): Map<string, { name: string; sets: WorkoutSet[] }> {
   const map = new Map<string, { name: string; sets: WorkoutSet[] }>();
   for (const ex of exercises) {
     const key = normName(ex.name);

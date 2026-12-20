@@ -103,6 +103,54 @@ describe('Backup-Format', () => {
     expect(r2.ok && (r2.value.dump.entries![1] as { note: string }).note).toBe('Erkältung');
   });
 
+  it('prüft Läufe: gültige werden angenommen, ungültige (z. B. 0 km) abgelehnt', () => {
+    const current = MIGRATIONS[MIGRATIONS.length - 1].version;
+    const goodRun = {
+      id: 'r1',
+      date: '2026-12-14',
+      unitTypeId: 'lauf',
+      kind: 'short',
+      distanceKm: 5.2,
+      durationSec: 1710,
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    const ok = parseBackup(backupText({ ...sampleDump(), runs: [goodRun] }, current));
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.value.counts.runs).toBe(1);
+      expect(ok.value.dump.runs).toEqual([goodRun]);
+    }
+
+    const bad = [
+      { ...goodRun, distanceKm: 0 },
+      { ...goodRun, durationSec: -5 },
+      { ...goodRun, date: '14.12.2026' },
+      { ...goodRun, unitTypeId: '' },
+    ];
+    for (const run of bad) {
+      const r = parseBackup(backupText({ ...sampleDump(), runs: [goodRun, run] }, current));
+      expect(r).toEqual({ ok: false, error: 'Ungültiger Datensatz in „Läufe“ (Nr. 2).' });
+    }
+  });
+
+  it('prüft Körpergewichte: gültige werden angenommen, ohne kg abgelehnt', () => {
+    const current = MIGRATIONS[MIGRATIONS.length - 1].version;
+    const good = { id: 'b1', date: '2026-12-14', kg: 72.4, createdAt: 1, updatedAt: 1 };
+    const ok = parseBackup(backupText({ ...sampleDump(), bodyWeights: [good] }, current));
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.value.counts.bodyWeights).toBe(1);
+      expect(ok.value.dump.bodyWeights).toEqual([good]);
+    }
+
+    const { kg: _kg, ...missingKg } = good;
+    for (const bw of [missingKg, { ...good, kg: 0 }, { ...good, kg: '72' }, { ...good, date: 'heute' }]) {
+      const r = parseBackup(backupText({ ...sampleDump(), bodyWeights: [bw] }, current));
+      expect(r).toEqual({ ok: false, error: 'Ungültiger Datensatz in „Körpergewicht“ (Nr. 1).' });
+    }
+  });
+
   it('migrateDump verändert das Original nicht', () => {
     const dump = sampleDump();
     const copy = JSON.stringify(dump);
