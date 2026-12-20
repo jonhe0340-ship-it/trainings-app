@@ -20,6 +20,16 @@ for (const scheme of ['light', 'dark'] as const) {
     const dir = 'e2e/screenshots';
     /** Wartet, bis Einblend-Animationen (z. B. Blätter) fertig sind. */
     const settled = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+    /**
+     * Ganzseiten-Aufnahme: Tab-Leiste und Hinweise sind sonst „fixed“ und liegen mitten im Bild über
+     * dem Inhalt. Für die Aufnahme kurz ans Seitenende bzw. ausblenden.
+     */
+    const full = async (path: string) => {
+      const style = await page.addStyleTag({ content: '.tabbar{position:static!important}.toast{display:none!important}' });
+      await style.evaluate((el) => (el as Element).setAttribute('data-shot', ''));
+      await page.screenshot({ path, fullPage: true });
+      await page.evaluate(() => document.querySelectorAll('style[data-shot]').forEach((s) => s.remove()));
+    };
     await openAt(page, '2026-12-17T18:00:00', '#/tag/2026-12-14');
     await check(page, 'Push');
     await check(page, 'Bauch');
@@ -30,7 +40,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/#/heute');
     await check(page, 'Push');
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-heute.png`, fullPage: true });
+    await full(`${dir}/${scheme}-heute.png`);
     await page.getByRole('button', { name: 'Beine überspringen', exact: true }).click();
     await page.getByRole('dialog').getByText('Müde', { exact: true }).click();
     await page.screenshot({ path: `${dir}/${scheme}-skip.png` });
@@ -38,15 +48,15 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/#/woche');
     await page.waitForSelector('.day-list');
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-woche.png`, fullPage: true });
+    await full(`${dir}/${scheme}-woche.png`);
     await page.goto('/#/mehr');
-    await page.screenshot({ path: `${dir}/${scheme}-mehr.png`, fullPage: true });
+    await full(`${dir}/${scheme}-mehr.png`);
     await page.goto('/#/mehr/daten');
     await page.waitForSelector('.snapshot-list');
-    await page.screenshot({ path: `${dir}/${scheme}-daten.png`, fullPage: true });
+    await full(`${dir}/${scheme}-daten.png`);
     await page.goto('/#/mehr/plan');
     await page.waitForSelector('.plan-list');
-    await page.screenshot({ path: `${dir}/${scheme}-plan.png`, fullPage: true });
+    await full(`${dir}/${scheme}-plan.png`);
 
     // Etappe 2
     await page.goto('/#/heute');
@@ -71,15 +81,15 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByLabel('Dips, Satz 1: Wiederholungen').fill('12');
     await page.getByLabel('Dips, Satz 1: Wiederholungen').blur();
     await page.waitForSelector('text=Gespeichert');
-    await page.screenshot({ path: `${dir}/${scheme}-vorlage.png`, fullPage: true });
+    await full(`${dir}/${scheme}-vorlage.png`);
     await page.getByRole('button', { name: 'Duplizieren' }).click();
     await page.getByRole('heading', { level: 1, name: 'Push A (Kopie)' }).waitFor();
     await page.getByRole('link', { name: 'Training' }).first().click();
     await page.waitForSelector('.tpl-row');
-    await page.screenshot({ path: `${dir}/${scheme}-training.png`, fullPage: true });
+    await full(`${dir}/${scheme}-training.png`);
 
     await page.goto('/#/mehr/einheiten');
-    await page.screenshot({ path: `${dir}/${scheme}-einheiten.png`, fullPage: true });
+    await full(`${dir}/${scheme}-einheiten.png`);
     await page.getByRole('button', { name: 'Neuer Einheitstyp' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Yoga');
     await settled();
@@ -90,7 +100,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/#/heute');
     await page.waitForSelector('.unit-action');
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-heute-vorlagen.png`, fullPage: true });
+    await full(`${dir}/${scheme}-heute-vorlagen.png`);
     await page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' }).click();
     await page.waitForSelector('.toast');
     await settled();
@@ -123,10 +133,10 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByText('Training gespeichert').waitFor();
     await page.getByRole('radio', { name: 'Energie 4' }).click();
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-zusammenfassung.png`, fullPage: true });
+    await full(`${dir}/${scheme}-zusammenfassung.png`);
     await page.goto('/#/training/verlauf');
     await page.waitForSelector('.history-row');
-    await page.screenshot({ path: `${dir}/${scheme}-verlauf.png`, fullPage: true });
+    await full(`${dir}/${scheme}-verlauf.png`);
     await page.goto('/#/heute');
     await page.getByRole('button', { name: 'Beine: Training starten' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Ohne Vorlage starten' }).click();
@@ -152,13 +162,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/#/analyse');
     await page.waitForSelector('.an-exercise-row');
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-analyse.png`, fullPage: true });
+    await full(`${dir}/${scheme}-analyse.png`);
     await page.getByRole('link', { name: 'Bankdrücken auswerten' }).click();
     await page.waitForSelector('.chart-point');
     await page.getByRole('radio', { name: 'Alles' }).click();
     await page.locator('.chart-point[data-index="2"]').click();
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-uebung.png`, fullPage: true });
+    await full(`${dir}/${scheme}-uebung.png`);
 
     for (const [day, unit, km, time] of [
       ['2026-12-16', 'intervalle', '6', '33:00'],
@@ -172,21 +182,21 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.getByLabel('Anzahl Intervalle').fill('8');
         await page.getByLabel('Länge je Intervall (m)').fill('400');
         await settled();
-        await page.screenshot({ path: `${dir}/${scheme}-lauf-eintragen.png`, fullPage: true });
+        await full(`${dir}/${scheme}-lauf-eintragen.png`);
       }
       await page.getByRole('button', { name: 'Lauf speichern' }).click();
       await page.waitForSelector('.stat-tile');
     }
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-lauf.png`, fullPage: true });
+    await full(`${dir}/${scheme}-lauf.png`);
     await page.goto('/#/analyse/laeufe');
     await page.getByRole('radio', { name: 'Alles' }).click();
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-analyse-laeufe.png`, fullPage: true });
+    await full(`${dir}/${scheme}-analyse-laeufe.png`);
     await page.goto('/#/training/verlauf');
     await page.waitForSelector('.run-history-row');
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-verlauf-mit-laeufen.png`, fullPage: true });
+    await full(`${dir}/${scheme}-verlauf-mit-laeufen.png`);
 
     await page.goto('/#/analyse/gewicht');
     for (const [day, kg] of [['2026-11-20', '75,0'], ['2026-11-27', '74,6'], ['2026-12-04', '74,1'], ['2026-12-11', '74,3'], ['2026-12-17', '73,6']]) {
@@ -197,7 +207,21 @@ for (const scheme of ['light', 'dark'] as const) {
     }
     await page.keyboard.press('Escape');
     await settled();
-    await page.screenshot({ path: `${dir}/${scheme}-gewicht.png`, fullPage: true });
+    await full(`${dir}/${scheme}-gewicht.png`);
+
+    // Etappe 5: Monatskalender, Wochenrückblick, Erfolge
+    await page.goto('/#/woche/monat');
+    await page.waitForSelector('.cal-cell');
+    await settled();
+    await full(`${dir}/${scheme}-monat.png`);
+    await page.goto('/#/woche/rueckblick');
+    await page.waitForSelector('.rv-quote');
+    await settled();
+    await full(`${dir}/${scheme}-rueckblick.png`);
+    await page.goto('/#/analyse/erfolge');
+    await page.waitForSelector('.bd-card');
+    await settled();
+    await full(`${dir}/${scheme}-erfolge.png`);
     await context.close();
   });
 }
