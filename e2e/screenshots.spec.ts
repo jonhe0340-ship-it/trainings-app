@@ -1,11 +1,13 @@
-import { test } from '@playwright/test';
-import { check, openAt, skip } from './helpers';
+import { expect, test } from '@playwright/test';
+import { check, openAt, seedWorkouts, skip } from './helpers';
+import type { SeedExercise } from './helpers';
 
 // Nur auf Wunsch: SCREENSHOTS=1 npx playwright test screenshots
 test.skip(!process.env.SCREENSHOTS, 'Screenshots nur mit SCREENSHOTS=1');
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`Screenshots ${scheme}`, async ({ browser }) => {
+    test.setTimeout(120_000); // viele Seiten nacheinander
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 2,
@@ -133,6 +135,69 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.waitForSelector('.resume-bar');
     await settled();
     await page.screenshot({ path: `${dir}/${scheme}-laeuft.png` });
+    await page.goto('/#/training/laufend');
+    await page.getByRole('button', { name: 'Training verwerfen' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click();
+
+    // Etappe 4: Analyse mit Verlauf über einige Wochen, Läufe, Körpergewicht
+    const bank = (kg: number, reps: number): SeedExercise => ['Bankdrücken', [[kg, reps], [kg, reps], [kg, reps]]];
+    await seedWorkouts(page, [
+      { date: '2026-10-05', exercises: [bank(37.5, 8), ['Dips', [[null, 6], [null, 6]]]] },
+      { date: '2026-10-19', exercises: [bank(40, 8), ['Dips', [[null, 8], [null, 7]]]] },
+      { date: '2026-11-02', exercises: [bank(42.5, 8), ['Dips', [[null, 9], [null, 8]]]] },
+      { date: '2026-11-16', exercises: [bank(45, 10), ['Dips', [[null, 10], [null, 10]]]] },
+      { date: '2026-11-30', exercises: [bank(45, 11), ['Dips', [[null, 10], [null, 10]]]] },
+      { date: '2026-12-07', exercises: [bank(45, 12), ['Dips', [[null, 10], [null, 10]]]] },
+    ]);
+    await page.goto('/#/analyse');
+    await page.waitForSelector('.an-exercise-row');
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-analyse.png`, fullPage: true });
+    await page.getByRole('link', { name: 'Bankdrücken auswerten' }).click();
+    await page.waitForSelector('.chart-point');
+    await page.getByRole('radio', { name: 'Alles' }).click();
+    await page.locator('.chart-point[data-index="2"]').click();
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-uebung.png`, fullPage: true });
+
+    for (const [day, unit, km, time] of [
+      ['2026-12-16', 'intervalle', '6', '33:00'],
+      ['2026-12-11', 'shortrun', '5,2', '28:30'],
+      ['2026-12-13', 'longrun', '12', '1:08:00'],
+    ] as const) {
+      await page.goto(`/#/training/lauf-neu/${day}/${unit}`);
+      await page.getByLabel('Distanz (km)').fill(km);
+      await page.getByLabel('Zeit', { exact: true }).fill(time);
+      if (unit === 'intervalle') {
+        await page.getByLabel('Anzahl Intervalle').fill('8');
+        await page.getByLabel('Länge je Intervall (m)').fill('400');
+        await settled();
+        await page.screenshot({ path: `${dir}/${scheme}-lauf-eintragen.png`, fullPage: true });
+      }
+      await page.getByRole('button', { name: 'Lauf speichern' }).click();
+      await page.waitForSelector('.stat-tile');
+    }
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-lauf.png`, fullPage: true });
+    await page.goto('/#/analyse/laeufe');
+    await page.getByRole('radio', { name: 'Alles' }).click();
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-analyse-laeufe.png`, fullPage: true });
+    await page.goto('/#/training/verlauf');
+    await page.waitForSelector('.run-history-row');
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-verlauf-mit-laeufen.png`, fullPage: true });
+
+    await page.goto('/#/analyse/gewicht');
+    for (const [day, kg] of [['2026-11-20', '75,0'], ['2026-11-27', '74,6'], ['2026-12-04', '74,1'], ['2026-12-11', '74,3'], ['2026-12-17', '73,6']]) {
+      await page.getByLabel('Tag').fill(day);
+      await page.getByLabel('Gewicht (kg)').fill(kg);
+      await page.getByRole('button', { name: 'Gewicht speichern' }).click();
+      await expect(page.getByLabel('Gewicht (kg)')).toHaveValue('');
+    }
+    await page.keyboard.press('Escape');
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-gewicht.png`, fullPage: true });
     await context.close();
   });
 }

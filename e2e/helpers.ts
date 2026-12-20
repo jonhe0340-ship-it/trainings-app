@@ -55,6 +55,64 @@ export async function touchProblems(page: Page): Promise<string[]> {
   });
 }
 
+/** Übung für `seedWorkouts`: Name und Sätze als [kg, Wdh] (kg `null` = Körpergewicht). */
+export type SeedExercise = [string, Array<[number | null, number]>];
+
+/**
+ * Legt abgeschlossene Trainings direkt in der Datenbank an (die App muss schon offen sein)
+ * und lädt neu. Für Analyse-Tests mit Verlauf über viele Wochen.
+ */
+export async function seedWorkouts(page: Page, workouts: Array<{ date: string; unit?: string; title?: string; exercises: SeedExercise[] }>): Promise<void> {
+  await page.evaluate(async (list) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('trainings-app');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const tx = db.transaction(['workouts', 'entries'], 'readwrite');
+    list.forEach((w, i) => {
+      const startedAt = new Date(`${w.date}T18:00:00+01:00`).getTime();
+      const id = `seed-${i}-${w.date}`;
+      const unit = w.unit ?? 'push';
+      tx.objectStore('workouts').put({
+        id,
+        date: w.date,
+        unitTypeId: unit,
+        templateId: null,
+        title: w.title ?? 'Push A',
+        status: 'done',
+        startedAt,
+        endedAt: startedAt + 50 * 60_000,
+        rest: null,
+        exercises: w.exercises.map(([name, sets], j) => ({
+          id: `${id}-${j}`,
+          name,
+          sets: sets.map(([kg, reps]) => ({ kg, reps, warmup: false, done: true })),
+        })),
+        createdAt: startedAt,
+        updatedAt: startedAt,
+      });
+      tx.objectStore('entries').put({
+        id: `entry-${id}`,
+        date: w.date,
+        unitTypeId: unit,
+        status: 'done',
+        at: startedAt + 50 * 60_000,
+        createdAt: startedAt,
+        updatedAt: startedAt,
+        workoutId: id,
+      });
+    });
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, workouts);
+  await page.reload();
+  await expect(page.locator('main.screen')).toBeVisible();
+}
+
 /** Klickt in einer Auswahlliste (Plan ändern) auf einen Einheitstyp. */
 export async function togglePick(page: Page, name: string): Promise<void> {
   await page.getByRole('dialog').locator('label.pick-row', { has: page.getByText(name, { exact: true }) }).click();
