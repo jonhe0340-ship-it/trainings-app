@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { newId } from '../../db/ids';
 import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { deleteTemplate, duplicateTemplateById, loadTemplates, saveTemplate } from '../../db/templateRepo';
 import {
   exerciseVolume,
-  formatKg,
-  formatReps,
   formatVolume,
   moveItem,
   newExercise,
-  parseKg,
-  parseReps,
+  setLabels,
+  toggleTemplateWarmup,
   withAddedSet,
 } from '../../domain/templates';
 import type { Template, TemplateExercise, TemplateSet } from '../../domain/types';
@@ -22,6 +20,7 @@ import { navigate } from '../../router';
 import { Button, Card, IconButton, Loading, PageHeader, Section } from '../../ui/components';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { Icon } from '../../ui/icons';
+import { NumberField, SetNumberButton } from '../../ui/NumberField';
 import { showUndo } from '../../ui/toast';
 
 const BACK = { path: 'training', label: 'Training' };
@@ -33,59 +32,6 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   saved: 'Gespeichert',
   error: 'Nicht gespeichert – siehe Meldung oben',
 };
-
-/**
- * Zahlenfeld für kg bzw. Wiederholungen. Hält den getippten Text selbst, damit „62,“ beim Tippen
- * stehen bleibt; gespeichert wird nur ein gültiger Wert. Ungültiges wird beim Verlassen verworfen.
- */
-function NumberField({
-  value,
-  kind,
-  label,
-  onCommit,
-}: {
-  value: number | null;
-  kind: 'kg' | 'reps';
-  label: string;
-  onCommit: (value: number | null) => void;
-}) {
-  const format = kind === 'kg' ? formatKg : formatReps;
-  const parse = kind === 'kg' ? parseKg : parseReps;
-  const [text, setText] = useState(() => format(value));
-  const focused = useRef(false);
-  const invalid = parse(text) === undefined;
-
-  // Wert von außen geändert (z. B. Satz darüber entfernt): anzeigen, solange hier niemand tippt.
-  useEffect(() => {
-    if (!focused.current && parse(text) !== value) setText(format(value));
-  }, [value]);
-
-  return (
-    <input
-      type="text"
-      inputMode={kind === 'kg' ? 'decimal' : 'numeric'}
-      class={`num-input${invalid ? ' invalid' : ''}`}
-      aria-label={label}
-      aria-invalid={invalid ? 'true' : undefined}
-      autocomplete="off"
-      placeholder="–"
-      value={text}
-      onFocus={() => {
-        focused.current = true;
-      }}
-      onInput={(e) => {
-        const t = e.currentTarget.value;
-        setText(t);
-        const parsed = parse(t);
-        if (parsed !== undefined && parsed !== value) onCommit(parsed);
-      }}
-      onBlur={() => {
-        focused.current = false;
-        if (parse(text) === undefined) setText(format(value));
-      }}
-    />
-  );
-}
 
 function isEmptyExercise(e: TemplateExercise): boolean {
   return !e.name.trim() && !e.note && e.sets.every((s) => s.kg === null && s.reps === null);
@@ -108,6 +54,7 @@ function ExerciseCard({
 }) {
   const volume = exerciseVolume(ex);
   const label = ex.name.trim() || `Übung ${index + 1}`;
+  const numbers = setLabels(ex.sets);
   const setSet = (i: number, patch: Partial<TemplateSet>) =>
     onChange({ ...ex, sets: ex.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
 
@@ -150,9 +97,14 @@ function ExerciseCard({
         <span class="set-h">Wdh</span>
         <span />
         {ex.sets.map((s, i) => [
-          <span class="set-no" key={`n${i}`}>
-            {i + 1}
-          </span>,
+          <SetNumberButton
+            key={`n${i}`}
+            label={numbers[i]}
+            position={i + 1}
+            warmup={!!s.warmup}
+            exerciseLabel={label}
+            onToggle={() => onChange(toggleTemplateWarmup(ex, i))}
+          />,
           <NumberField key={`kg${i}`} kind="kg" value={s.kg} label={`${label}, Satz ${i + 1}: kg`} onCommit={(kg) => setSet(i, { kg })} />,
           <NumberField
             key={`r${i}`}
@@ -269,7 +221,10 @@ function Editor({ initial, core, exerciseNames }: { initial: Template; core: Cor
         </Card>
       </Section>
 
-      <Section title="Übungen" footer="kg leer lassen = Körpergewicht; dann zählen die Wiederholungen.">
+      <Section
+        title="Übungen"
+        footer="kg leer lassen = Körpergewicht; dann zählen die Wiederholungen. Satznummer antippen = Aufwärmsatz (A), zählt nicht fürs Volumen."
+      >
         <div class="stack">
           {draft.exercises.map((ex, i) => (
             <ExerciseCard

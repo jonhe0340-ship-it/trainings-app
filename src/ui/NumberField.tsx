@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { formatKg, formatReps, parseKg, parseReps } from '../domain/templates';
+
+/**
+ * Zahlenfeld für kg bzw. Wiederholungen. Hält den getippten Text selbst, damit „62,“ beim Tippen
+ * stehen bleibt; gespeichert wird nur ein gültiger Wert. Ungültiges wird beim Verlassen verworfen.
+ */
+export function NumberField({
+  value,
+  kind,
+  label,
+  onCommit,
+}: {
+  value: number | null;
+  kind: 'kg' | 'reps';
+  label: string;
+  onCommit: (value: number | null) => void;
+}) {
+  const format = kind === 'kg' ? formatKg : formatReps;
+  const parse = kind === 'kg' ? parseKg : parseReps;
+  const [text, setText] = useState(() => format(value));
+  const focused = useRef(false);
+  const invalid = parse(text) === undefined;
+
+  // Wert von außen geändert (z. B. Satz darüber entfernt): anzeigen, solange hier niemand tippt.
+  useEffect(() => {
+    if (!focused.current && parse(text) !== value) setText(format(value));
+  }, [value]);
+
+  return (
+    <input
+      type="text"
+      inputMode={kind === 'kg' ? 'decimal' : 'numeric'}
+      class={`num-input${invalid ? ' invalid' : ''}`}
+      aria-label={label}
+      aria-invalid={invalid ? 'true' : undefined}
+      autocomplete="off"
+      placeholder="–"
+      value={text}
+      onFocus={(e) => {
+        focused.current = true;
+        // Antippen markiert den Wert: neue Zahl tippen ersetzt ihn direkt.
+        e.currentTarget.select();
+      }}
+      onInput={(e) => {
+        const t = e.currentTarget.value;
+        setText(t);
+        const parsed = parse(t);
+        if (parsed !== undefined && parsed !== value) onCommit(parsed);
+      }}
+      onBlur={() => {
+        focused.current = false;
+        if (parse(text) === undefined) setText(format(value));
+      }}
+    />
+  );
+}
+
+/** Satznummer als Knopf: Antippen macht daraus einen Aufwärmsatz („A“) und zurück. */
+export function SetNumberButton({
+  label,
+  position,
+  warmup,
+  exerciseLabel,
+  onToggle,
+}: {
+  /** Sichtbar: „A“ oder die Nummer unter den Arbeitssätzen. */
+  label: string;
+  /** Position in der Liste (1, 2, …) – wie in den Beschriftungen der Eingabefelder. */
+  position: number;
+  warmup: boolean;
+  exerciseLabel: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      class={`set-no-btn${warmup ? ' is-warmup' : ''}`}
+      aria-pressed={warmup}
+      aria-label={`${exerciseLabel}, Satz ${position}: Aufwärmsatz`}
+      title={warmup ? 'Aufwärmsatz – antippen für Arbeitssatz' : 'Antippen für Aufwärmsatz'}
+      onClick={onToggle}
+    >
+      {label}
+    </button>
+  );
+}

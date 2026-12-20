@@ -2,7 +2,11 @@ import { useMemo, useState } from 'preact/hooks';
 import { clearEntry, markDone, restoreEntry } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { loadTemplates } from '../../db/templateRepo';
-import type { Template } from '../../domain/types';
+import { loadWorkouts } from '../../db/workoutRepo';
+import { formatVolume } from '../../domain/templates';
+import type { Template, Workout } from '../../domain/types';
+import { formatDuration, workoutDuration, workoutVolume } from '../../domain/workouts';
+import { StartSheet } from '../training/StartSheet';
 import { useQuery } from '../../hooks/useQuery';
 import { href } from '../../router';
 import { showUndo } from '../../ui/toast';
@@ -51,16 +55,89 @@ function statusText(p: PlannedUnit, date: DateKey): string {
   return 'Nicht eingetragen';
 }
 
-function UnitRow({
+/**
+ * Zeile unter einer Einheit: laufendes Training fortsetzen, gespeichertes Training ansehen,
+ * heute ein Krafttraining starten – oder die Vorlagen dieser Einheit ansehen.
+ */
+function UnitActions({
   p,
   date,
+  today,
   templates,
-  onSkip,
+  workouts,
+  onStart,
 }: {
   p: PlannedUnit;
   date: DateKey;
+  today: DateKey;
   templates: readonly Template[];
+  workouts: readonly Workout[];
+  onStart: () => void;
+}) {
+  const running = workouts.find((w) => w.status === 'active' && w.date === date && w.unitTypeId === p.unit.id);
+  const linked = p.entry?.workoutId ? workouts.find((w) => w.id === p.entry?.workoutId) : undefined;
+  if (running) {
+    return (
+      <div class="unit-actions">
+        <a class="unit-action is-primary" href={href('training/laufend')}>
+          <Icon name="play" size={16} />
+          <span>Training fortsetzen</span>
+        </a>
+      </div>
+    );
+  }
+  if (linked) {
+    return (
+      <div class="unit-actions">
+        <a class="unit-action" href={href(`training/verlauf/${linked.id}`)} aria-label={`${p.unit.name}: Training ansehen`}>
+          <Icon name="training" size={16} />
+          <span>Training ansehen</span>
+          <span class="unit-action-meta">
+            {formatDuration(workoutDuration(linked, Date.now()))} · {formatVolume(workoutVolume(linked))} kg
+          </span>
+        </a>
+      </div>
+    );
+  }
+  if (p.unit.kind === 'kraft' && date === today && p.entry?.status !== 'skipped') {
+    return (
+      <div class="unit-actions">
+        <button type="button" class="unit-action is-primary" aria-label={`${p.unit.name}: Training starten`} onClick={onStart}>
+          <Icon name="play" size={16} />
+          <span>Training starten</span>
+        </button>
+      </div>
+    );
+  }
+  if (templates.length === 0) return null;
+  return (
+    <div class="unit-actions">
+      {templates.map((t) => (
+        <a class="tpl-link" key={t.id} href={href(`training/vorlage/${t.id}`)} aria-label={`Vorlage ${t.name.trim() || 'ohne Namen'} ansehen`}>
+          <Icon name="note" size={15} />
+          <span>{t.name.trim() || 'Ohne Namen'}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function UnitRow({
+  p,
+  date,
+  today,
+  templates,
+  workouts,
+  onSkip,
+  onStart,
+}: {
+  p: PlannedUnit;
+  date: DateKey;
+  today: DateKey;
+  templates: readonly Template[];
+  workouts: readonly Workout[];
   onSkip: () => void;
+  onStart: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const future = p.outcome === 'future';
@@ -108,16 +185,7 @@ function UnitRow({
           <span>{p.unit.name}</span>
         </div>
         <div class="unit-status">{statusText(p, date)}</div>
-        {templates.length > 0 && (
-          <div class="unit-templates">
-            {templates.map((t) => (
-              <a class="tpl-link" key={t.id} href={href(`training/vorlage/${t.id}`)} aria-label={`Vorlage ${t.name.trim() || 'ohne Namen'} ansehen`}>
-                <Icon name="note" size={15} />
-                <span>{t.name.trim() || 'Ohne Namen'}</span>
-              </a>
-            ))}
-          </div>
-        )}
+        <UnitActions p={p} date={date} today={today} templates={templates} workouts={workouts} onStart={onStart} />
       </div>
       <button
         type="button"
@@ -137,9 +205,12 @@ function UnitRow({
 export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey; today: DateKey }) {
   const units = useMemo(() => plannedUnitsFor(core, date, today), [core, date, today]);
   const { data: templates } = useQuery('templates', loadTemplates);
+  const { data: workouts } = useQuery('workouts', loadWorkouts);
   const [skipFor, setSkipFor] = useState<string | null>(null);
+  const [startFor, setStartFor] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const skipUnit = units.find((u) => u.unit.id === skipFor);
+  const startUnit = units.find((u) => u.unit.id === startFor);
   const changed = core.overrides.some((o) => o.date === date);
 
   return (
@@ -161,8 +232,11 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
               key={p.unit.id}
               p={p}
               date={date}
+              today={today}
               templates={(templates ?? []).filter((t) => t.unitTypeId === p.unit.id)}
+              workouts={workouts ?? []}
               onSkip={() => setSkipFor(p.unit.id)}
+              onStart={() => setStartFor(p.unit.id)}
             />
           ))}
         </ul>
@@ -176,6 +250,15 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
         </button>
       </div>
       {skipUnit && <SkipSheet date={date} unit={skipUnit.unit} entry={skipUnit.entry} onClose={() => setSkipFor(null)} />}
+      {startUnit && (
+        <StartSheet
+          unit={startUnit.unit}
+          date={date}
+          templates={templates ?? []}
+          workouts={workouts ?? []}
+          onClose={() => setStartFor(null)}
+        />
+      )}
       {editing && <DayPlanSheet core={core} date={date} today={today} onClose={() => setEditing(false)} />}
     </>
   );

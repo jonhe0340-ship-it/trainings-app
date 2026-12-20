@@ -7,6 +7,7 @@ import { useQuery } from '../../hooks/useQuery';
 import { href, navigate } from '../../router';
 import { Button, Card, ColorDot, IconButton, Loading, PageHeader, Section } from '../../ui/components';
 import { Icon } from '../../ui/icons';
+import { TrainingNav } from './TrainingNav';
 
 function TemplateRow({ t }: { t: Template }) {
   const names = t.exercises.map((e) => e.name.trim()).filter(Boolean);
@@ -34,7 +35,7 @@ function SortRow({ t, first, last }: { t: Template; first: boolean; last: boolea
   );
 }
 
-/** Training-Tab: Vorlagen je Kraft-Einheit. Der Trainingsmodus folgt in Etappe 3. */
+/** Training-Tab: Vorlagen je Kraft-Einheit. */
 export function Vorlagen() {
   const { data: core } = useQuery('core', loadCore);
   const { data: templates } = useQuery('templates', loadTemplates);
@@ -61,7 +62,6 @@ export function Vorlagen() {
     <main class="screen">
       <PageHeader
         title="Training"
-        subtitle="Vorlagen"
         actions={
           canSort && (
             <Button variant="plain" icon={sorting ? 'check' : 'sort'} onClick={() => setSorting(!sorting)}>
@@ -70,6 +70,7 @@ export function Vorlagen() {
           )
         }
       />
+      <TrainingNav active="vorlagen" />
       {shown.length === 0 && (
         <p class="hint">Es gibt noch keine Kraft-Einheit. Lege eine unter Mehr › Einheitstypen an.</p>
       )}
@@ -106,7 +107,7 @@ export function Vorlagen() {
           </Section>
         );
       })}
-      <p class="app-info">Training starten, Pausen-Timer und Verlauf kommen in Etappe 3.</p>
+      <p class="app-info">Ein Training startest du unter „Heute“ direkt an der Kraft-Einheit.</p>
     </main>
   );
 }

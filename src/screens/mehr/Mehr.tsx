@@ -19,6 +19,7 @@ export function Mehr() {
       <Section title="Einstellungen">
         <Card class="list-card">
           <LinkRow path="mehr/darstellung" icon="contrast" label="Darstellung" />
+          <LinkRow path="mehr/timer" icon="timer" label="Pausen-Timer" />
           <LinkRow path="mehr/streaks" icon="flame" label="Streaks" />
         </Card>
       </Section>

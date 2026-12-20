@@ -12,9 +12,16 @@ import { Mehr } from './screens/mehr/Mehr';
 import { Einheiten } from './screens/mehr/Einheiten';
 import { Plan } from './screens/mehr/Plan';
 import { StreakSettings } from './screens/mehr/StreakSettings';
+import { TimerSettings } from './screens/mehr/TimerSettings';
 import { Placeholder } from './screens/Placeholder';
+import { RestBeeper } from './screens/training/RestTimer';
+import { Training } from './screens/training/Training';
+import { Verlauf } from './screens/training/Verlauf';
 import { VorlageEditor } from './screens/training/VorlageEditor';
 import { Vorlagen } from './screens/training/Vorlagen';
+import { WorkoutDetail } from './screens/training/WorkoutDetail';
+import { loadWorkouts } from './db/workoutRepo';
+import { useQuery } from './hooks/useQuery';
 import { Tag } from './screens/woche/Tag';
 import { Woche } from './screens/woche/Woche';
 import { setThemePref } from './theme';
@@ -73,6 +80,9 @@ function Screen({ route }: { route: string[] }) {
       return <Tag date={second ?? ''} />;
     case 'training':
       if (second === 'vorlage' && third) return <VorlageEditor id={third} />;
+      if (second === 'laufend') return <Training />;
+      if (second === 'verlauf' && third) return <WorkoutDetail id={third} />;
+      if (second === 'verlauf') return <Verlauf />;
       return <Vorlagen />;
     case 'analyse':
       return <Placeholder title="Analyse" icon="analyse" text="Auswertungen, Läufe und Körpergewicht kommen in Etappe 4." />;
@@ -81,6 +91,7 @@ function Screen({ route }: { route: string[] }) {
       if (second === 'darstellung') return <Darstellung />;
       if (second === 'plan') return <Plan />;
       if (second === 'streaks') return <StreakSettings />;
+      if (second === 'timer') return <TimerSettings />;
       if (second === 'einheiten') return <Einheiten />;
       return <Mehr />;
     default:
@@ -139,12 +150,22 @@ export function App() {
   if (status === 'loading') return <div class="splash" aria-busy="true" />;
   if (status !== 'ready') return <FatalScreen error={status.error} />;
 
+  return <ReadyApp route={route} />;
+}
+
+/** Läuft ein Training, ist es von überall erreichbar; der Trainingsmodus selbst hat keine Tab-Leiste. */
+function ReadyApp({ route }: { route: string[] }) {
+  const { data: workouts } = useQuery('workouts', loadWorkouts);
+  const active = workouts?.find((w) => w.status === 'active');
+  const trainingMode = route[0] === 'training' && route[1] === 'laufend';
+
   return (
     <>
       <ErrorBanners />
       <Screen route={route} />
-      <BottomStack />
-      <TabBar active={activeTab(route)} route={route} />
+      <RestBeeper rest={active?.rest ?? null} />
+      <BottomStack overRestBar={trainingMode && !!active} resume={!trainingMode ? active : undefined} />
+      {!trainingMode && <TabBar active={activeTab(route)} route={route} />}
     </>
   );
 }
