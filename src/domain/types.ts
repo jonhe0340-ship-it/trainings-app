@@ -86,6 +86,8 @@ export interface Entry {
 export interface TemplateSet {
   kg: number | null;
   reps: number | null;
+  /** Aufwärmsatz: zählt nicht für Volumen, Rekorde und 1RM. Nur gespeichert, wenn `true`. */
+  warmup?: boolean;
 }
 
 export interface TemplateExercise {
@@ -103,6 +105,54 @@ export interface Template {
   /** Reihenfolge innerhalb des Einheitstyps (0 = oben). */
   order: number;
   exercises: TemplateExercise[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Ein Satz im Training. Zählt nur, wenn er abgehakt ist (`done`). */
+export interface WorkoutSet {
+  kg: number | null;
+  reps: number | null;
+  warmup: boolean;
+  done: boolean;
+}
+
+export interface WorkoutExercise {
+  id: string;
+  name: string;
+  /** Notiz aus der Vorlage (z. B. Technik-Hinweis). */
+  note?: string;
+  sets: WorkoutSet[];
+}
+
+/** Laufende Pause: Ende als Zeitpunkt, damit sie auch bei gesperrtem Bildschirm richtig weiterläuft. */
+export interface RestState {
+  endsAt: number;
+  /** Gesamtlänge in Sekunden (für die Fortschrittsanzeige). */
+  seconds: number;
+}
+
+/**
+ * Ein Krafttraining. Gehört zu genau einer Einheit (Tag + Einheitstyp).
+ * `active` = läuft gerade (höchstens eines), `done` = abgeschlossen und im Verlauf.
+ */
+export interface Workout {
+  id: string;
+  date: DateKey;
+  unitTypeId: string;
+  templateId: string | null;
+  /** Name beim Start, z. B. „Push A“. Bleibt, auch wenn die Vorlage später umbenannt wird. */
+  title: string;
+  status: 'active' | 'done';
+  startedAt: number;
+  endedAt: number | null;
+  exercises: WorkoutExercise[];
+  rest: RestState | null;
+  note?: string;
+  /** Schlaf der letzten Nacht in Stunden. */
+  sleepHours?: number;
+  /** Energie 1–5. */
+  energy?: number;
   createdAt: number;
   updatedAt: number;
 }

@@ -11,6 +11,8 @@ import {
   normalizeTemplate,
   parseKg,
   parseReps,
+  setLabels,
+  toggleTemplateWarmup,
   withAddedSet,
 } from './templates';
 import type { Template } from './types';
@@ -64,6 +66,11 @@ describe('Volumen', () => {
     expect(exerciseVolume({ id: 'x', name: '', sets: [] })).toBe(0);
   });
 
+  it('Aufwärmsätze zählen nicht', () => {
+    const ex = { id: 'e', name: 'B', sets: [{ kg: 20, reps: 10, warmup: true }, { kg: 40, reps: 8 }] };
+    expect(exerciseVolume(ex)).toBe(320);
+  });
+
   it('deutsch formatiert', () => {
     expect(formatVolume(1500)).toBe('1.500');
     expect(formatVolume(62.5)).toBe('62,5');
@@ -115,6 +122,20 @@ describe('Vorlagen', () => {
     const e = withAddedSet(tpl.exercises[0]);
     expect(e.sets).toEqual([{ kg: 60, reps: 10 }, { kg: 62.5, reps: 8 }, { kg: 62.5, reps: 8 }]);
     expect(withAddedSet({ id: 'x', name: '', sets: [] }).sets).toEqual([{ kg: null, reps: null }]);
+    // Nach einem Aufwärmsatz kommt ein Arbeitssatz
+    expect(withAddedSet({ id: 'x', name: '', sets: [{ kg: 20, reps: 10, warmup: true }] }).sets[1]).toEqual({ kg: 20, reps: 10 });
+  });
+
+  it('Aufwärmsatz markieren und Satznummern', () => {
+    const ex = { id: 'x', name: '', sets: [{ kg: 20, reps: 10 }, { kg: 40, reps: 8 }, { kg: 40, reps: 8 }] };
+    const marked = toggleTemplateWarmup(ex, 0);
+    expect(marked.sets[0]).toEqual({ kg: 20, reps: 10, warmup: true });
+    expect(setLabels(marked.sets)).toEqual(['A', '1', '2']);
+    expect(toggleTemplateWarmup(marked, 0).sets[0]).toEqual({ kg: 20, reps: 10 });
+    expect(normalizeTemplate({ id: 't', unitTypeId: 'push', exercises: [{ id: 'e', sets: [{ kg: 20, reps: 10, warmup: true }, { kg: 1, reps: 1, warmup: 1 }] }] })?.exercises[0].sets).toEqual([
+      { kg: 20, reps: 10, warmup: true },
+      { kg: 1, reps: 1 },
+    ]);
   });
 
   it('Verschieben', () => {

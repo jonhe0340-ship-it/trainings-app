@@ -36,9 +36,9 @@ export function formatReps(reps: number | null): string {
   return reps === null ? '' : String(reps);
 }
 
-/** Geplantes Volumen einer Übung: Summe kg × Wiederholungen (Sätze ohne kg zählen nicht). */
+/** Geplantes Volumen einer Übung: Summe kg × Wiederholungen. Aufwärmsätze und Sätze ohne kg zählen nicht. */
 export function exerciseVolume(ex: TemplateExercise): number {
-  const sum = ex.sets.reduce((total, s) => total + (s.kg ?? 0) * (s.reps ?? 0), 0);
+  const sum = ex.sets.reduce((total, s) => (s.warmup ? total : total + (s.kg ?? 0) * (s.reps ?? 0)), 0);
   return Math.round(sum * 10) / 10;
 }
 
@@ -100,11 +100,28 @@ export function newExercise(id: string): TemplateExercise {
   return { id, name: '', sets: [{ kg: null, reps: null }] };
 }
 
-/** Neuer Satz übernimmt die Werte des letzten Satzes – meist sind alle Sätze gleich. */
+/** Neuer Satz übernimmt die Werte des letzten Satzes – meist sind alle Sätze gleich. Er ist ein Arbeitssatz. */
 export function withAddedSet(exercise: TemplateExercise): TemplateExercise {
   const last = exercise.sets[exercise.sets.length - 1];
-  const set: TemplateSet = last ? { ...last } : { kg: null, reps: null };
+  const set: TemplateSet = last ? { kg: last.kg, reps: last.reps } : { kg: null, reps: null };
   return { ...exercise, sets: [...exercise.sets, set] };
+}
+
+/** Aufwärmsatz an/aus. `warmup` wird nur gespeichert, wenn es zutrifft. */
+export function toggleTemplateWarmup(exercise: TemplateExercise, index: number): TemplateExercise {
+  return {
+    ...exercise,
+    sets: exercise.sets.map((s, i) => (i === index ? (s.warmup ? { kg: s.kg, reps: s.reps } : { ...s, warmup: true }) : s)),
+  };
+}
+
+/**
+ * Beschriftung der Satznummern: Aufwärmsätze heißen „A“, Arbeitssätze werden durchgezählt.
+ * [A, A, 1, 2, 3] statt [1, 2, 3, 4, 5].
+ */
+export function setLabels(sets: ReadonlyArray<{ warmup?: boolean }>): string[] {
+  let n = 0;
+  return sets.map((s) => (s.warmup ? 'A' : String(++n)));
 }
 
 export function templateStats(t: Template): { exercises: number; sets: number } {
@@ -148,7 +165,9 @@ export function normalizeTemplate(raw: unknown): Template | null {
         sets: sets.map((s) => {
           const o = (typeof s === 'object' && s !== null ? s : {}) as Record<string, unknown>;
           const reps = num(o.reps, MAX_REPS);
-          return { kg: num(o.kg, MAX_KG), reps: reps === null ? null : Math.round(reps) };
+          const set: TemplateSet = { kg: num(o.kg, MAX_KG), reps: reps === null ? null : Math.round(reps) };
+          if (o.warmup === true) set.warmup = true;
+          return set;
         }),
       };
       if (typeof x.note === 'string' && x.note) exercise.note = x.note;

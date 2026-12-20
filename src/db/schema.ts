@@ -1,5 +1,5 @@
 import type { DBSchema } from 'idb';
-import type { DayOverride, Entry, GenericRecord, PlanVersion, SettingRecord, Template, UnitType } from '../domain/types';
+import type { DayOverride, Entry, GenericRecord, PlanVersion, SettingRecord, Template, UnitType, Workout } from '../domain/types';
 
 export const DB_NAME = 'trainings-app';
 /** Getrennte Datenbank für automatische Sicherheitskopien (vor Migration und Import). */
@@ -31,8 +31,8 @@ export interface AppDB extends DBSchema {
     indexes: { date: string; dateUnit: [string, string]; unitTypeId: string };
   };
   templates: { key: string; value: Template; indexes: { unitTypeId: string } };
+  workouts: { key: string; value: Workout; indexes: { date: string; status: string } };
   // Die folgenden Stores werden in späteren Etappen mit Leben gefüllt.
-  workouts: { key: string; value: GenericRecord; indexes: { date: string; status: string } };
   runs: { key: string; value: GenericRecord; indexes: { date: string } };
   bodyWeights: { key: string; value: GenericRecord; indexes: { date: string } };
 }
