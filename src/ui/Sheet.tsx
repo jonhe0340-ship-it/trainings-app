@@ -32,7 +32,8 @@ export function Sheet({
     };
     document.addEventListener('keydown', onKey);
     document.body.classList.add('sheet-open');
-    panel.current?.focus();
+    // Fokus ins Blatt – aber nie einem Feld wegnehmen, in das schon getippt wird.
+    if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus();
     return () => {
       vv?.removeEventListener('resize', update);
       vv?.removeEventListener('scroll', update);
