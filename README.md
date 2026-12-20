@@ -4,8 +4,22 @@ Wochenplan, Abhaken, Streaks und (in späteren Etappen) Trainingsmodus, Läufe u
 Läuft komplett offline als Web-App vom Home-Bildschirm. Kein Login, kein Server, keine Tracker –
 alle Daten bleiben in IndexedDB auf dem Gerät.
 
-**Stand: Etappe 1** – Gerüst, PWA, Datenbank mit Migrationen, Backup/Import, Wochenplan (Anzeige),
-Abhaken/Überspringen, Streaks.
+**Stand: Etappe 2**
+
+- Etappe 1: Gerüst, PWA, Datenbank mit Migrationen, Backup/Import, Wochenplan, Abhaken/Überspringen, Streaks.
+- Etappe 2: Plan ändern („nur dieser Tag“ oder „dauerhaft“, frühere Wochen behalten ihren Plan),
+  eigene Einheitstypen (Name, Farbe, Art), Trainingsvorlagen mit Übungen, Notizen und Sätzen
+  (kg mit Komma, Wdh) – sortieren, duplizieren, löschen, mehrere pro Typ.
+
+## Bedienung (Kurzfassung)
+
+| Was | Wo |
+|---|---|
+| Einheit abhaken / überspringen | *Heute* oder *Woche → Tag* |
+| Einen Tag anders planen | *Plan ändern* unter den Einheiten → „Nur dieser Tag“ oder „Dauerhaft“ |
+| Wochentag dauerhaft ändern | *Mehr → Wochenplan* → Tag antippen (gilt ab heute) |
+| Eigene Einheitstypen | *Mehr → Einheitstypen* (benutzte Typen werden archiviert statt gelöscht) |
+| Trainingsvorlagen | Tab *Training* → *Neue Vorlage*; speichert automatisch |
 
 ## Technik
 
