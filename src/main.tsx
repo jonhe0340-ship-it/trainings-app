@@ -1,0 +1,19 @@
+import { render } from 'preact';
+import { App } from './app';
+import { reportError, wasReported } from './db/errors';
+import { initPwa } from './pwa';
+import { initTheme } from './theme';
+import './styles/tokens.css';
+import './styles/base.css';
+
+// Unerwartete Fehler nie verschlucken, sondern anzeigen (bereits gemeldete nicht doppelt).
+window.addEventListener('error', (e) => {
+  if (!wasReported(e.error)) reportError('Unerwarteter Fehler', e.error ?? e.message);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  if (!wasReported(e.reason)) reportError('Unerwarteter Fehler', e.reason);
+});
+
+initTheme();
+initPwa();
+render(<App />, document.getElementById('app')!);

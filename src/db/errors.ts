@@ -34,10 +34,18 @@ export function describeError(err: unknown): string {
   return name && name !== 'Error' ? `${name}: ${message}` : message;
 }
 
+const reported = new WeakSet<object>();
+
 export function reportError(message: string, err?: unknown): void {
   console.error(message, err);
+  if (typeof err === 'object' && err !== null) reported.add(err);
   errors = [...errors, { id: nextId++, message, detail: describeError(err), at: Date.now() }];
   emit();
+}
+
+/** Wurde dieser Fehler schon angezeigt? Verhindert doppelte Meldungen. */
+export function wasReported(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && reported.has(err);
 }
 
 export function dismissError(id: number): void {

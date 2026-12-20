@@ -1,0 +1,107 @@
+import { useMemo } from 'preact/hooks';
+import { loadCore } from '../../db/repo';
+import { addDays, eachDay, formatWeekRange, isDateKey, startOfWeek, weekdayShort } from '../../domain/dates';
+import type { DateKey } from '../../domain/types';
+import { useQuery } from '../../hooks/useQuery';
+import { useToday } from '../../hooks/useToday';
+import { href } from '../../router';
+import { Card, ColorDot, Loading, PageHeader, Section } from '../../ui/components';
+import { Icon } from '../../ui/icons';
+import { plannedUnitsFor } from '../shared/DayUnits';
+import type { PlannedUnit } from '../shared/DayUnits';
+
+const STATE_LABEL: Record<string, string> = {
+  done: 'erledigt',
+  skipped: 'übersprungen',
+  missed: 'verpasst',
+  open: 'offen',
+  future: 'geplant',
+};
+
+function UnitChip({ p }: { p: PlannedUnit }) {
+  const state = p.entry?.status === 'skipped' ? 'skipped' : p.outcome;
+  return (
+    <span class={`chip chip-${state}`}>
+      <ColorDot color={p.unit.color} />
+      <span>{p.unit.name}</span>
+      {state === 'done' && <Icon name="check" size={16} />}
+      {state === 'skipped' && <Icon name="skip" size={16} />}
+      <span class="visually-hidden">({STATE_LABEL[state] ?? ''})</span>
+    </span>
+  );
+}
+
+export function Woche({ week }: { week?: string }) {
+  const today = useToday();
+  const monday = startOfWeek(week && isDateKey(week) ? week : today);
+  const currentMonday = startOfWeek(today);
+  const { data: core } = useQuery('core', loadCore);
+
+  const days = useMemo(() => {
+    if (!core) return [];
+    return eachDay(monday, addDays(monday, 6)).map((date: DateKey) => ({
+      date,
+      // „An anderem Tag gemacht“ taucht in der Wochenübersicht nicht auf.
+      units: plannedUnitsFor(core, date, today).filter((p) => p.outcome !== 'ignored'),
+    }));
+  }, [core, monday, today]);
+
+  if (!core) return <Loading />;
+
+  const all = days.flatMap((d) => d.units);
+  const doneCount = all.filter((p) => p.outcome === 'done').length;
+  const percent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+
+  return (
+    <main class="screen">
+      <PageHeader
+        title="Woche"
+        subtitle={formatWeekRange(monday)}
+        actions={
+          <>
+            <a class="icon-btn" href={href(`woche/${addDays(monday, -7)}`)} aria-label="Vorherige Woche">
+              <Icon name="chevronLeft" />
+            </a>
+            <a class="icon-btn" href={href(`woche/${addDays(monday, 7)}`)} aria-label="Nächste Woche">
+              <Icon name="chevronRight" />
+            </a>
+          </>
+        }
+      />
+      {monday !== currentMonday && (
+        <a class="text-link" href={href('woche')}>
+          Zur aktuellen Woche
+        </a>
+      )}
+      <Section>
+        <Card class="progress-card">
+          <div class="progress-label">
+            <strong>
+              {doneCount} von {all.length}
+            </strong>{' '}
+            Einheiten erledigt
+          </div>
+          <div class="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+            <div class="progress-bar" style={{ width: `${percent}%` }} />
+          </div>
+        </Card>
+      </Section>
+      <Section>
+        <Card class="day-list">
+          {days.map(({ date, units }) => (
+            <a class={`day-row ${date === today ? 'is-today' : ''}`} href={href(`tag/${date}`)} key={date}>
+              <span class="day-label">
+                <span class="day-weekday">{weekdayShort(date)}</span>
+                <span class="day-number">{Number(date.slice(8))}</span>
+              </span>
+              <span class="day-units">
+                {units.length === 0 ? <span class="day-rest">Ruhetag</span> : units.map((p) => <UnitChip p={p} key={p.unit.id} />)}
+              </span>
+              <Icon name="chevronRight" size={20} class="day-chevron" />
+            </a>
+          ))}
+        </Card>
+      </Section>
+    </main>
+  );
+}

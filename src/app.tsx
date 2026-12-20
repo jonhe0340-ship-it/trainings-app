@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'preact/hooks';
+import { getDb } from './db/db';
+import { ensurePersistence } from './db/persist';
+import { loadSettings } from './db/repo';
+import { AppDbError } from './db/open';
+import { describeError } from './db/errors';
+import { href, useRoute } from './router';
+import { Heute } from './screens/heute/Heute';
+import { Daten } from './screens/mehr/Daten';
+import { Darstellung } from './screens/mehr/Darstellung';
+import { Mehr } from './screens/mehr/Mehr';
+import { Plan } from './screens/mehr/Plan';
+import { StreakSettings } from './screens/mehr/StreakSettings';
+import { Placeholder } from './screens/Placeholder';
+import { Tag } from './screens/woche/Tag';
+import { Woche } from './screens/woche/Woche';
+import { setThemePref } from './theme';
+import { ErrorBanners, UpdateBanner } from './ui/Banners';
+import { Button } from './ui/components';
+import { Icon } from './ui/icons';
+import type { IconName } from './ui/icons';
+import { downloadFile } from './ui/files';
+import { backupFileName } from './db/backup';
+
+const TABS: ReadonlyArray<{ id: string; path: string; label: string; icon: IconName }> = [
+  { id: 'heute', path: 'heute', label: 'Heute', icon: 'heute' },
+  { id: 'woche', path: 'woche', label: 'Woche', icon: 'woche' },
+  { id: 'training', path: 'training', label: 'Training', icon: 'training' },
+  { id: 'analyse', path: 'analyse', label: 'Analyse', icon: 'analyse' },
+  { id: 'mehr', path: 'mehr', label: 'Mehr', icon: 'mehr' },
+];
+
+function activeTab(route: string[]): string {
+  const first = route[0] ?? 'heute';
+  if (first === 'tag') return 'woche';
+  return first;
+}
+
+function TabBar({ active }: { active: string }) {
+  return (
+    <nav class="tabbar" aria-label="Hauptnavigation">
+      {TABS.map((t) => (
+        <a key={t.id} href={href(t.path)} aria-current={t.id === active ? 'page' : undefined}>
+          <Icon name={t.icon} size={24} />
+          <span>{t.label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function Screen({ route }: { route: string[] }) {
+  const [first, second] = route;
+  switch (first) {
+    case undefined:
+    case 'heute':
+      return <Heute />;
+    case 'woche':
+      return <Woche week={second} />;
+    case 'tag':
+      return <Tag date={second ?? ''} />;
+    case 'training':
+      return <Placeholder title="Training" icon="training" text="Trainingsvorlagen kommen in Etappe 2, der Trainingsmodus in Etappe 3." />;
+    case 'analyse':
+      return <Placeholder title="Analyse" icon="analyse" text="Auswertungen, Läufe und Körpergewicht kommen in Etappe 4." />;
+    case 'mehr':
+      if (second === 'daten') return <Daten />;
+      if (second === 'darstellung') return <Darstellung />;
+      if (second === 'plan') return <Plan />;
+      if (second === 'streaks') return <StreakSettings />;
+      return <Mehr />;
+    default:
+      return <Heute />;
+  }
+}
+
+function FatalScreen({ error }: { error: unknown }) {
+  const dbError = error instanceof AppDbError ? error : undefined;
+  const rescue = dbError?.rescue;
+  return (
+    <main class="screen fatal">
+      <Icon name="alert" size={40} />
+      <h1>Die Daten konnten nicht geöffnet werden</h1>
+      <p>{dbError ? dbError.message : describeError(error)}</p>
+      {dbError?.cause !== undefined && <p class="hint">Technisch: {describeError(dbError.cause)}</p>}
+      <div class="stack">
+        {rescue && (
+          <Button
+            variant="primary"
+            icon="download"
+            block
+            onClick={() =>
+              downloadFile(new File([JSON.stringify(rescue, null, 1)], backupFileName(), { type: 'application/json' }))
+            }
+          >
+            Daten als Datei sichern
+          </Button>
+        )}
+        <Button block icon="refresh" onClick={() => location.reload()}>
+          Erneut versuchen
+        </Button>
+      </div>
+    </main>
+  );
+}
+
+export function App() {
+  const [status, setStatus] = useState<'loading' | 'ready' | { error: unknown }>('loading');
+  const route = useRoute();
+
+  useEffect(() => {
+    getDb().then(
+      () => {
+        setStatus('ready');
+        // Fehler hierbei meldet die Datenbankschicht bereits; die App bleibt benutzbar.
+        loadSettings()
+          .then((s) => setThemePref(s.theme))
+          .catch(() => undefined);
+        void ensurePersistence();
+      },
+      (error: unknown) => setStatus({ error }),
+    );
+  }, []);
+
+  if (status === 'loading') return <div class="splash" aria-busy="true" />;
+  if (status !== 'ready') return <FatalScreen error={status.error} />;
+
+  return (
+    <>
+      <ErrorBanners />
+      <UpdateBanner />
+      <Screen route={route} />
+      <TabBar active={activeTab(route)} />
+    </>
+  );
+}

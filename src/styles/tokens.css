@@ -1,0 +1,57 @@
+/*
+ * Gestaltungs-Grundwerte. Ein Akzentton (Petrol), sonst Grautöne.
+ * Dunkel: reines Schwarz als Hintergrund (OLED).
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f3f5;
+  --surface: #ffffff;
+  --surface-2: #eef0f2;
+  --text: #121417;
+  --text-2: #565e66;
+  --text-3: #858c93;
+  --line: #e1e4e7;
+  --line-strong: #c5cbd1;
+  --accent: #0b7480;
+  --accent-soft: #dceff0;
+  --on-accent: #ffffff;
+  --danger: #c0352a;
+  --danger-soft: #fbe7e5;
+  --warn: #8a5700;
+  --warn-soft: #fbf0db;
+  --backdrop: rgba(10, 12, 14, 0.35);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #111214;
+  --surface-2: #1c1e21;
+  --text: #f1f3f4;
+  --text-2: #a2a9b0;
+  --text-3: #737b82;
+  --line: #24272b;
+  --line-strong: #3a3f45;
+  --accent: #3cb4bf;
+  --accent-soft: #0d2a2d;
+  --on-accent: #001a1d;
+  --danger: #ff6f63;
+  --danger-soft: #2c1210;
+  --warn: #f0b44c;
+  --warn-soft: #2a1f0b;
+  --backdrop: rgba(0, 0, 0, 0.6);
+}
+
+:root {
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap: 44px;
+  --tabbar-h: 56px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
