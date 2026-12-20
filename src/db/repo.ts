@@ -100,6 +100,19 @@ export function clearEntry(date: DateKey, unitTypeId: string): Promise<void> {
   });
 }
 
+/**
+ * Stellt den vorherigen Zustand einer Einheit exakt wieder her (für „Rückgängig“),
+ * inklusive ursprünglicher Uhrzeit. `previous` leer = Einheit wieder offen.
+ */
+export function restoreEntry(date: DateKey, unitTypeId: string, previous: Entry | undefined): Promise<void> {
+  return write('Rückgängig', ['entries'], async (tx) => {
+    const store = tx.objectStore('entries');
+    const key = await store.index('dateUnit').getKey([date, unitTypeId]);
+    if (key !== undefined) await store.delete(key);
+    if (previous) await store.put(structuredClone(previous));
+  });
+}
+
 // --- Export / Import ---------------------------------------------------------
 
 export function exportDump(): Promise<Dump> {

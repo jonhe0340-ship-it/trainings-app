@@ -8,7 +8,7 @@ import { dismissError, getErrors } from './errors';
 import { MIGRATIONS } from './migrations';
 import type { MigrationStep } from './migrations';
 import { AppDbError, getExistingVersion } from './open';
-import { clearEntry, exportDump, loadCore, markDone, markSkipped, replaceAllData } from './repo';
+import { clearEntry, exportDump, loadCore, markDone, markSkipped, replaceAllData, restoreEntry } from './repo';
 import { listSnapshots, saveSnapshot } from './snapshots';
 import { makeBackup } from './backup';
 
@@ -140,6 +140,27 @@ describe('Abhaken und Überspringen', () => {
     await clearEntry('2026-12-14', 'push');
     core = await loadCore();
     expect(core.entries).toHaveLength(0);
+  });
+
+  it('Rückgängig stellt den vorherigen Eintrag exakt wieder her', async () => {
+    const original = await markDone('2026-12-14', 'push', 1000);
+    // Abhaken zurückgenommen → Rückgängig
+    await clearEntry('2026-12-14', 'push');
+    await restoreEntry('2026-12-14', 'push', original);
+    let core = await loadCore();
+    expect(core.entries).toEqual([original]);
+
+    // Überspringen → Rückgängig (vorher erledigt)
+    await markSkipped('2026-12-14', 'push', 'muede', '', 5000);
+    await restoreEntry('2026-12-14', 'push', original);
+    core = await loadCore();
+    expect(core.entries).toEqual([original]);
+
+    // vorher offen → Rückgängig entfernt den Eintrag
+    await markDone('2026-12-15', 'pull', 6000);
+    await restoreEntry('2026-12-15', 'pull', undefined);
+    core = await loadCore();
+    expect(core.entries.map((e) => e.date)).toEqual(['2026-12-14']);
   });
 
   it('meldet Speicherfehler sichtbar und lässt den alten Stand unverändert', async () => {

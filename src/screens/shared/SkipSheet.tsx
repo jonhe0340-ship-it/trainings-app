@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { clearEntry, markSkipped } from '../../db/repo';
+import { clearEntry, markSkipped, restoreEntry } from '../../db/repo';
+import { showUndo } from '../../ui/toast';
 import { SKIP_REASONS } from '../../domain/types';
 import type { DateKey, Entry, SkipReason, UnitType } from '../../domain/types';
 import { Button } from '../../ui/components';
@@ -28,6 +29,7 @@ export function SkipSheet({
     try {
       await markSkipped(date, unit.id, reason, note);
       onClose();
+      showUndo(`${unit.name} übersprungen`, () => restoreEntry(date, unit.id, entry));
     } catch {
       setBusy(false); // Fehler wird oben angezeigt; Eingaben bleiben erhalten.
     }
@@ -38,6 +40,7 @@ export function SkipSheet({
     try {
       await clearEntry(date, unit.id);
       onClose();
+      showUndo(`${unit.name}: Eintrag entfernt`, () => restoreEntry(date, unit.id, entry));
     } catch {
       setBusy(false);
     }
