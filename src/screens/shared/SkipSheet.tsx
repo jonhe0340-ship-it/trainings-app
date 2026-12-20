@@ -60,7 +60,7 @@ export function SkipSheet({
       {reason === 'andererTag' && (
         <p class="hint">Diese Einheit zählt dann nirgends – nicht in Statistik, Wochenübersicht, Kalender oder Streaks.</p>
       )}
-      {(reason === 'krank' || reason === 'verletzt') && <p class="hint">Krank und Verletzt unterbrechen keine Streak.</p>}
+      {(reason === 'krank' || reason === 'verletzt') && <p class="hint">Krank und Verletzt zählen bei der Streak nicht als Pause.</p>}
       <label class="field">
         <span class="field-label">Notiz (optional)</span>
         <textarea rows={3} value={note} onInput={(e) => setNote(e.currentTarget.value)} maxLength={500} />

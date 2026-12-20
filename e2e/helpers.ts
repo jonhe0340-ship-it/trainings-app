@@ -118,7 +118,7 @@ export async function togglePick(page: Page, name: string): Promise<void> {
   await page.getByRole('dialog').locator('label.pick-row', { has: page.getByText(name, { exact: true }) }).click();
 }
 
-/** Streak-Kachel lesen, z. B. „Alles erledigt“ → „2 Tage“. */
-export function streakValue(page: Page, title: string) {
-  return page.locator('.streak-tile', { hasText: title }).locator('.streak-value');
+/** Wert der Streak-Kachel lesen, z. B. „2 Tage“. */
+export function streakValue(page: Page) {
+  return page.locator('.streak-main .streak-value');
 }

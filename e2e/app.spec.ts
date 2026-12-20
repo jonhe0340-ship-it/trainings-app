@@ -15,8 +15,8 @@ test.describe('Startseite', () => {
     await expect(unitRow(page, 'push')).toContainText('Push');
     await expect(unitRow(page, 'bauch')).toContainText('Bauch');
     await expect(page.locator('li.unit-row')).toHaveCount(2);
-    await expect(streakValue(page, 'Alles erledigt')).toHaveText('0 Tage');
-    await expect(page.locator('.streak-tile', { hasText: 'Alles erledigt' })).toContainText('Heute noch offen');
+    await expect(streakValue(page)).toHaveText('0 Tage');
+    await expect(page.locator('.streak-main')).toContainText('Trainiere heute, um eine Streak zu starten');
   });
 
   test('Samstag ist Ruhetag', async ({ page }) => {
@@ -31,28 +31,29 @@ test.describe('Abhaken und Überspringen', () => {
     await openAt(page, MONDAY);
     await check(page, 'Push');
     await expect(unitRow(page, 'push')).toContainText('Erledigt · 09:00');
-    await expect(streakValue(page, 'Mindestens eine')).toHaveText('1 Tag');
-    await expect(streakValue(page, 'Alles erledigt')).toHaveText('0 Tage');
+    await expect(streakValue(page)).toHaveText('1 Tag');
+    await expect(page.locator('.streak-main')).toContainText('Heute trainiert');
 
     await page.reload();
     await expect(page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' })).toHaveAttribute('aria-pressed', 'true');
 
     await check(page, 'Bauch');
-    await expect(streakValue(page, 'Alles erledigt')).toHaveText('1 Tag');
-    await expect(page.locator('.streak-tile', { hasText: 'Alles erledigt' })).toContainText('Heute geschafft');
+    await expect(streakValue(page)).toHaveText('1 Tag');
 
     // Zurücknehmen
     await page.getByRole('button', { name: 'Bauch: Abhaken zurücknehmen' }).click();
     await expect(page.getByRole('button', { name: 'Bauch abhaken', exact: true })).toBeVisible();
-    await expect(streakValue(page, 'Alles erledigt')).toHaveText('0 Tage');
+    await expect(streakValue(page)).toHaveText('1 Tag'); // Push zählt weiter
+    await page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' }).click();
+    await expect(streakValue(page)).toHaveText('0 Tage');
   });
 
-  test('Überspringen mit Grund und Notiz, Krank unterbricht nicht', async ({ page }) => {
+  test('Überspringen mit Grund und Notiz', async ({ page }) => {
     await openAt(page, MONDAY);
     await check(page, 'Push');
     await skip(page, 'Bauch', 'Krank', 'Erkältung');
     await expect(unitRow(page, 'bauch')).toContainText('Übersprungen: Krank · Erkältung');
-    await expect(streakValue(page, 'Alles erledigt')).toHaveText('1 Tag');
+    await expect(streakValue(page)).toHaveText('1 Tag');
 
     await page.reload();
     await expect(unitRow(page, 'bauch')).toContainText('Übersprungen: Krank · Erkältung');
@@ -64,8 +65,7 @@ test.describe('Abhaken und Überspringen', () => {
     await dialog.getByText('Keine Zeit', { exact: true }).click();
     await dialog.getByRole('button', { name: 'Speichern' }).click();
     await expect(unitRow(page, 'bauch')).toContainText('Übersprungen: Keine Zeit');
-    await expect(streakValue(page, 'Alles erledigt')).toHaveText('0 Tage');
-    await expect(streakValue(page, 'Mindestens eine')).toHaveText('1 Tag');
+    await expect(streakValue(page)).toHaveText('1 Tag');
   });
 
   test('vergangene Tage lassen sich in der Woche nachtragen', async ({ page }) => {
@@ -93,8 +93,9 @@ test.describe('Abhaken und Überspringen', () => {
     await check(page, 'Pull');
 
     await page.getByRole('link', { name: 'Heute' }).click();
-    await expect(streakValue(page, 'Alles erledigt')).toHaveText('2 Tage');
-    await expect(page.locator('.type-streaks li', { hasText: 'Push' })).toContainText('1× in Folge');
+    await expect(streakValue(page)).toHaveText('2 Tage');
+    // Mittwoch ohne Training: eingefroren, nicht kaputt
+    await expect(page.locator('.streak-main')).toContainText('Heute noch offen · bis zu 3 Tage Pause möglich');
   });
 
   test('zukünftige Tage sind nur ansehbar', async ({ page }) => {

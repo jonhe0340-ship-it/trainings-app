@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { check, openAt, togglePick, touchProblems, unitRow } from './helpers';
+import { check, openAt, streakValue, togglePick, touchProblems, unitRow } from './helpers';
 
 // Donnerstag, 17.12.2026 – die Woche läuft seit Montag, 14.12.
 const THURSDAY = '2026-12-17T09:00:00';
@@ -22,7 +22,7 @@ async function addUnit(page: Page, name: string): Promise<void> {
 }
 
 test.describe('Trainingsmodus', () => {
-  test('Ohne Plan: frei eintragen, Wochen-Streak, Tages-Streaks pausieren, zurück zum Plan', async ({ page }) => {
+  test('Ohne Plan: frei eintragen, Streak, zurück zum Plan', async ({ page }) => {
     await openAt(page, THURSDAY, '#/heute');
     // Laut Plan heute: Push, Beine, Bauch
     await expect(unitRow(page, 'push')).toBeVisible();
@@ -36,16 +36,10 @@ test.describe('Trainingsmodus', () => {
     await expect(unitRow(page, 'push')).toHaveCount(0);
     await addUnit(page, 'Pull');
     await expect(unitRow(page, 'pull')).toBeVisible();
-    // Ohne Plan gibt es nichts zu überspringen
-    await expect(page.getByRole('button', { name: 'Pull überspringen' })).toHaveCount(0);
     await check(page, 'Pull');
 
-    const tile = page.locator('.gl-week-streak');
-    await expect(tile).toContainText('Wochen-Streak');
-    await expect(tile).toContainText('Wochen mit mindestens einem Training');
-    await expect(tile).toContainText('1 Woche');
-    await expect(tile).toContainText('Diese Woche geschafft');
-    await expect(page.getByText(/Tages-Streaks pausieren/)).toBeVisible();
+    await expect(streakValue(page)).toHaveText('1 Tag');
+    await expect(page.locator('.streak-main')).toContainText('Heute trainiert');
     await expect(page.locator('.gl-done-text')).toHaveText('1 Einheit erledigt');
     expect(await touchProblems(page)).toEqual([]);
 
@@ -62,7 +56,7 @@ test.describe('Trainingsmodus', () => {
     await chooseMode(page, 'plan');
     await page.goto('/#/heute');
     await expect(unitRow(page, 'push')).toBeVisible();
-    await expect(page.locator('.gl-week-streak')).toHaveCount(0);
+    await expect(streakValue(page)).toHaveText('1 Tag');
   });
 
   test('Ohne Plan mit Wochenzielen: Standardziele, Fortschritt, eigenes Ziel', async ({ page }) => {
@@ -98,8 +92,6 @@ test.describe('Trainingsmodus', () => {
     await expect(goals.getByRole('progressbar', { name: 'Cardio: 0 von 3 diese Woche' })).toBeVisible();
     await expect(goals.getByRole('progressbar', { name: 'Oberkörper: 1 von 1 diese Woche' })).toBeVisible();
     await expect(goals.locator('.gl-summary')).toHaveText('1 von 3 Zielen erreicht');
-    await expect(page.locator('.gl-week-streak')).toContainText('Wochen mit allen Zielen');
-    await expect(page.locator('.gl-week-streak')).toContainText('Diese Woche noch offen');
 
     // Woche zeigt die Ziele statt der Plan-Quote
     await page.goto('/#/woche');

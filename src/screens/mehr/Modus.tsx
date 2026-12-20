@@ -12,9 +12,9 @@ import { showUndo } from '../../ui/toast';
 import { pickableTypes, UnitPicker } from '../shared/UnitPicker';
 
 const MODE_TEXTS: Record<TrainingMode, string> = {
-  plan: 'Einheiten nach deinem Wochenplan; Tages-Streaks.',
-  frei: 'Du trägst einfach ein, was du trainierst. Nichts wird als verpasst gezählt. Wochen-Streak: Wochen mit mindestens einem Training.',
-  ziele: 'Wie ohne Plan, dazu Ziele pro Woche. Wochen-Streak: Wochen, in denen alle Ziele erreicht sind.',
+  plan: 'Einheiten nach deinem Wochenplan.',
+  frei: 'Du trägst einfach ein, was du trainierst. Nichts wird als verpasst gezählt.',
+  ziele: 'Wie ohne Plan, dazu Ziele pro Woche.',
 };
 
 const MODE_ORDER: readonly TrainingMode[] = ['plan', 'frei', 'ziele'];

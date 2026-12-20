@@ -1,7 +1,7 @@
 import { addDays, diffDays, formatDayMonth, WEEKDAY_LONG, isoWeekday } from './dates';
 import type { Outcome } from './outcomes';
 import type { PlanResolver } from './plan';
-import type { StreakSummary } from './streaks';
+
 import type { DateKey } from './types';
 
 /*
@@ -62,7 +62,7 @@ function days(n: number): string {
 }
 
 /** Motivation unter einer Streak: wie weit ist der Rekord entfernt? */
-export function streakHint(s: StreakSummary): string | null {
+export function streakHint(s: { current: number; record: number }): string | null {
   if (s.record === 0) return null;
   if (s.current >= s.record) return s.current >= 2 ? 'Persönlicher Rekord' : null;
   if (s.current === 0) return null;

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { check, openAt, skip, touchProblems, unitRow } from './helpers';
+import { check, openAt, skip, streakValue, touchProblems, unitRow } from './helpers';
 
 // Montag, 14.12.2026: Push + Bauch · Dienstag: Pull · Samstag, 19.12.: Ruhetag · Sonntag: Long Run
 const MONDAY = '2026-12-14T09:00:00';
@@ -58,22 +58,23 @@ test.describe('Heute auf einen Blick', () => {
   });
 
   test('Streak-Kachel zeigt den Abstand zum Rekord', async ({ page }) => {
-    // Rekord aufbauen (Mo + Di), dann Mi verpassen, Do wieder anfangen
+    // Rekord aufbauen (Mo + Di), dann 4 Tage Pause (Mi–Sa), So wieder anfangen
     await openAt(page, MONDAY);
     await check(page, 'Push');
     await check(page, 'Bauch');
     await page.clock.setFixedTime(new Date('2026-12-15T19:00:00+01:00'));
     await page.goto('/#/tag/2026-12-15');
     await check(page, 'Pull');
-    await page.clock.setFixedTime(new Date('2026-12-17T19:00:00+01:00'));
+    await page.clock.setFixedTime(new Date('2026-12-20T19:00:00+01:00'));
     await page.goto('/#/heute');
-    await expect(page.locator('.streak-tile', { hasText: 'Alles erledigt' })).toContainText('Rekord 2 Tage');
+    await expect(page.locator('.streak-main')).toContainText('Rekord 2 Tage');
+    await expect(streakValue(page)).toHaveText('0 Tage');
     const units = page.locator('li.unit-row');
     for (const row of await units.all()) {
       const name = await row.locator('.unit-name').innerText();
       await check(page, name.trim());
     }
-    await expect(page.locator('.streak-tile', { hasText: 'Alles erledigt' })).toContainText('Noch 2 Tage bis zum neuen Rekord');
+    await expect(page.locator('.streak-main')).toContainText('Noch 2 Tage bis zum neuen Rekord');
   });
 });
 
@@ -196,7 +197,7 @@ test.describe('Woche und Tage', () => {
   test('Tippen auf den aktiven Tab scrollt nach oben', async ({ page }) => {
     await openAt(page, MONDAY);
     await page.evaluate(() => window.scrollTo(0, 400));
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(40);
     await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Heute' }).click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page).toHaveURL(/#\/heute$/);

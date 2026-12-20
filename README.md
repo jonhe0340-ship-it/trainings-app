@@ -35,8 +35,9 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
   alles aus den Daten berechnet, nichts zusätzlich gespeichert. Feinschliff an Diagrammen und Kontrasten.
 - Trainingsmodus: *Mit Wochenplan*, *Ohne Plan* (Einheiten frei eintragen, nichts gilt als verpasst) oder
   *Ohne Plan, mit Wochenzielen* (Standard 4× Kraft, 3× Cardio; eigene Ziele nach Art oder Einheiten).
-  Wochen-Streak statt Tages-Streaks; die Tages-Streaks pausieren und laufen nach der Rückkehr zum Plan weiter.
   Ein Wechsel gilt ab heute, frühere Tage bleiben unverändert.
+- Eine Streak für alle Modi: Trainingstage in Folge (mind. eine Einheit abgehakt). Bis zu 3 Tage Pause frieren
+  sie nur ein, der 4. Tag ohne Training beendet sie. Krank/Verletzt zählt nicht als Pause.
 
 ## Bedienung (Kurzfassung)
 

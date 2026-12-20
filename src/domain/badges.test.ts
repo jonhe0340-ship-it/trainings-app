@@ -11,12 +11,7 @@ import {
 } from './badges';
 import type { BadgeCategory, BadgeReport } from './badges';
 import { addDays, eachDay } from './dates';
-import { makePlanResolver } from './plan';
-import type { DateKey, Entry, PlanVersion, SkipReason, Workout } from './types';
-
-// Einfacher Plan: jeden Tag genau eine Einheit „a“.
-const daily: PlanVersion = { id: 'p', validFrom: '2000-01-01', days: [['a'], ['a'], ['a'], ['a'], ['a'], ['a'], ['a']], createdAt: 0 };
-const planned = makePlanResolver([daily], []);
+import type { DateKey, Entry, SkipReason, Workout } from './types';
 
 let seq = 0;
 function done(date: DateKey, unitTypeId = 'a'): Entry {
@@ -49,7 +44,7 @@ function workout(date: DateKey, kg: number, reps = 1, status: Workout['status'] 
 const TODAY = '2026-12-19';
 
 function badges(entries: Entry[], workouts: Workout[] = [], streakStart = '2026-01-01'): BadgeReport {
-  return computeBadges({ today: TODAY, streakStart, planned, entries, workouts });
+  return computeBadges({ today: TODAY, streakStart, entries, workouts });
 }
 function track(r: BadgeReport, c: BadgeCategory) {
   const t = r.tracks.find((x) => x.category === c);
@@ -125,8 +120,8 @@ describe('Einheiten', () => {
 
 describe('Streaks', () => {
   it('Datum = Tag, an dem der Rekord die Schwelle erreichte', () => {
-    // 1.–7.12. alles erledigt, 8.12. verpasst, danach wieder 3 Tage
-    const entries = [...eachDay('2026-12-01', '2026-12-07').map((d) => done(d)), ...eachDay('2026-12-09', '2026-12-11').map((d) => done(d))];
+    // 1.–7.12. trainiert, 8.–11.12. vier Tage Pause (Streak endet), danach wieder 3 Tage
+    const entries = [...eachDay('2026-12-01', '2026-12-07').map((d) => done(d)), ...eachDay('2026-12-12', '2026-12-14').map((d) => done(d))];
     const r = badges(entries, [], '2026-12-01');
     const t = track(r, 'streak');
     expect(t.value).toBe(7);
@@ -136,7 +131,7 @@ describe('Streaks', () => {
     expect(progressText(t)).toBe('noch 7 bis 14');
   });
 
-  it('„An anderem Tag gemacht“ ist neutral: zählt nicht, unterbricht nicht', () => {
+  it('„An anderem Tag gemacht“ ist ein Pausentag: zählt nicht, unterbricht nicht', () => {
     const entries = [done('2026-12-01'), skip('2026-12-02', 'andererTag'), done('2026-12-03'), done('2026-12-04')];
     const r = badges(entries, [], '2026-12-01');
     expect(track(r, 'streak').value).toBe(3);
@@ -201,7 +196,7 @@ describe('Texte', () => {
     expect(tierAriaLabel('einheiten', { threshold: 25, reachedOn: '2026-12-17' })).toBe('25 Einheiten – erreicht am 17. Dezember 2026');
     expect(tierAriaLabel('einheiten', { threshold: 50, reachedOn: null })).toBe('50 Einheiten – noch nicht erreicht');
     expect(tierAriaLabel('volumen', { threshold: 10000, reachedOn: null })).toBe('10 t Gesamtvolumen – noch nicht erreicht');
-    expect(tierAriaLabel('streak', { threshold: 7, reachedOn: '2026-03-29' })).toBe('7 Tage alles erledigt – erreicht am 29. März 2026');
+    expect(tierAriaLabel('streak', { threshold: 7, reachedOn: '2026-03-29' })).toBe('7 Tage Streak – erreicht am 29. März 2026');
     expect(tierAriaLabel('trainings', { threshold: 1, reachedOn: null })).toBe('1 Training – noch nicht erreicht');
   });
 

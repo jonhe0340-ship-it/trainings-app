@@ -1,4 +1,4 @@
-import { addDays, isDateKey, minKey, startOfWeek } from './dates';
+import { addDays, isDateKey } from './dates';
 import { makePlanResolver } from './plan';
 import type { PlanResolver } from './plan';
 import type { DateKey, DayOverride, Entry, GoalMatch, ModeChange, PlanVersion, TrainingMode, UnitKind, UnitType, WeeklyGoal } from './types';
@@ -130,60 +130,6 @@ export function weekGoalProgress(
 export function weekDoneCount(entries: readonly Entry[], monday: DateKey): number {
   const sunday = addDays(monday, 6);
   return entries.filter((e) => e.status === 'done' && e.date >= monday && e.date <= sunday).length;
-}
-
-/* ---------- Wochen-Streak ---------- */
-
-export interface WeekStreak {
-  current: number;
-  record: number;
-  /** Stand der laufenden Woche: geschafft, noch offen oder (Wochenplan) nicht gezählt. */
-  thisWeek: 'met' | 'pending' | 'neutral';
-}
-
-/**
- * Wochen in Folge, in denen der Modus ohne Plan galt und die Woche „geschafft“ war:
- * ohne Ziele = mindestens eine erledigte Einheit, mit Zielen = alle Ziele erreicht.
- * Maßgeblich ist der Modus am Wochenende (bzw. heute). Wochen mit Wochenplan zählen nicht und
- * unterbrechen nicht. Die laufende Woche unterbricht nie, sie zählt erst, wenn sie geschafft ist.
- */
-export function computeWeekStreak(input: {
-  today: DateKey;
-  start: DateKey;
-  modes: readonly ModeChange[];
-  goals: readonly WeeklyGoal[];
-  entries: readonly Entry[];
-  unitTypes: readonly UnitType[];
-}): WeekStreak {
-  const { today, start, modes, goals, unitTypes } = input;
-  const entries = input.entries.filter((e) => e.date >= start && e.date <= today);
-  const thisMonday = startOfWeek(today);
-  let current = 0;
-  let record = 0;
-  let thisWeek: WeekStreak['thisWeek'] = 'neutral';
-
-  for (let monday = startOfWeek(start); monday <= thisMonday; monday = addDays(monday, 7)) {
-    const mode = modeAt(modes, minKey(addDays(monday, 6), today));
-    const isCurrent = monday === thisMonday;
-    if (!isFreeMode(mode)) {
-      if (isCurrent) thisWeek = 'neutral';
-      continue;
-    }
-    const met =
-      mode === 'ziele' && goals.length > 0
-        ? weekGoalProgress(goals, entries, unitTypes, monday).every((g) => g.met)
-        : weekDoneCount(entries, monday) > 0;
-    if (met) {
-      current += 1;
-      record = Math.max(record, current);
-      if (isCurrent) thisWeek = 'met';
-    } else if (isCurrent) {
-      thisWeek = 'pending';
-    } else {
-      current = 0;
-    }
-  }
-  return { current, record, thisWeek };
 }
 
 /* ---------- Einlesen (Datenbank, Backup) ---------- */

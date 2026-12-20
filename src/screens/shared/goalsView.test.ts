@@ -4,12 +4,8 @@ import {
   goalAriaLabel,
   goalPercent,
   goalsSummary,
-  pausedDayStreaksText,
   unitsLabel,
   weekMode,
-  weekStreakStatus,
-  weekStreakSubtitle,
-  weeksLabel,
 } from './goalsView';
 
 function progress(name: string, done: number, perWeek: number): GoalProgress {
@@ -20,8 +16,6 @@ describe('goalsView', () => {
   it('Einzahl und Mehrzahl', () => {
     expect(unitsLabel(1)).toBe('1 Einheit');
     expect(unitsLabel(0)).toBe('0 Einheiten');
-    expect(weeksLabel(1)).toBe('1 Woche');
-    expect(weeksLabel(3)).toBe('3 Wochen');
   });
 
   it('Modus der Woche: Sonntag, in der laufenden Woche heute', () => {
@@ -48,16 +42,4 @@ describe('goalsView', () => {
     expect(goalsSummary([progress('Kraft', 0, 4)])).toBe('0 von 1 Ziel erreicht');
   });
 
-  it('Wochen-Streak: Untertitel und Status', () => {
-    expect(weekStreakSubtitle('frei', true)).toBe('Wochen mit mindestens einem Training');
-    expect(weekStreakSubtitle('ziele', true)).toBe('Wochen mit allen Zielen');
-    expect(weekStreakSubtitle('ziele', false)).toBe('Wochen mit mindestens einem Training');
-    expect(weekStreakStatus('met')).toBe('Diese Woche geschafft');
-    expect(weekStreakStatus('pending')).toBe('Diese Woche noch offen');
-    expect(weekStreakStatus('neutral')).toBeNull();
-  });
-
-  it('Hinweis zu pausierten Tages-Streaks', () => {
-    expect(pausedDayStreaksText(4, 1)).toBe('Tages-Streaks pausieren: Alles erledigt 4 Tage, Mindestens eine 1 Tag');
-  });
 });

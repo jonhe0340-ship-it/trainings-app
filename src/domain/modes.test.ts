@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeWeekStreak,
   defaultGoals,
   makeDayResolver,
   modeAt,
@@ -9,8 +8,6 @@ import {
   weekGoalProgress,
   withModeChange,
 } from './modes';
-import { computeStreaks } from './streaks';
-import { makeEntryLookup } from './outcomes';
 import { DEFAULT_PLAN_DAYS } from './defaults';
 import type { Entry, ModeChange, PlanVersion, UnitType, WeeklyGoal } from './types';
 
@@ -83,19 +80,6 @@ describe('Was an einem Tag dran ist', () => {
     expect(free('2026-12-15')).toEqual([]); // Planänderungen gelten ohne Plan nicht
   });
 
-  it('Tages-Streaks pausieren an Tagen ohne Plan (kein Bruch, kein Zählen)', () => {
-    const entries = [done('2026-12-14', 'push'), done('2026-12-14', 'bauch'), done('2026-12-15', 'pull'), done('2026-12-18', 'beine')];
-    const resolve = makeDayResolver({ planVersions: PLAN, overrides: [], entries, modes });
-    const report = computeStreaks({
-      today: '2026-12-20',
-      start: '2026-12-14',
-      planned: resolve,
-      paused: (d) => modeAt(modes, d) !== 'plan',
-      entry: makeEntryLookup(entries),
-    });
-    expect(report.all.current).toBe(2);
-    expect(report.any.current).toBe(2);
-  });
 });
 
 describe('Wochenziele', () => {
@@ -124,54 +108,6 @@ describe('Wochenziele', () => {
       ['Kraft', 4, { kind: 'art', art: 'kraft' }],
       ['Cardio', 3, { kind: 'art', art: 'lauf' }],
     ]);
-  });
-});
-
-describe('Wochen-Streak', () => {
-  const base = { start: '2026-11-30', goals: GOALS, unitTypes: TYPES };
-
-  it('ohne Plan: Wochen mit mindestens einem Training; laufende Woche bricht nicht', () => {
-    const modes: ModeChange[] = [{ from: '2026-11-30', mode: 'frei' }];
-    const entries = [done('2026-12-01', 'push'), done('2026-12-09', 'yoga')];
-    const r = computeWeekStreak({ ...base, today: '2026-12-20', modes, entries });
-    // Woche ab 30.11. ✓, ab 7.12. ✓, laufende Woche ab 14.12. noch ohne Training → offen, kein Bruch
-    expect(r).toEqual({ current: 2, record: 2, thisWeek: 'pending' });
-    // Zwei Tage später ist die Woche ab 14.12. vorbei und ohne Training → Streak bricht
-    const later = computeWeekStreak({ ...base, today: '2026-12-22', modes, entries });
-    expect(later).toEqual({ current: 0, record: 2, thisWeek: 'pending' });
-  });
-
-  it('mit Zielen: nur Wochen, in denen alle Ziele erreicht sind', () => {
-    const modes: ModeChange[] = [{ from: '2026-11-30', mode: 'ziele' }];
-    const entries = [
-      done('2026-12-01', 'push'),
-      done('2026-12-02', 'pull'),
-      done('2026-12-03', 'longrun'), // Woche 1 ✓
-      done('2026-12-08', 'push'),
-      done('2026-12-09', 'intervalle'), // Woche 2 ✗ (nur 1× Kraft)
-      done('2026-12-14', 'push'),
-      done('2026-12-15', 'beine'),
-      done('2026-12-16', 'intervalle'), // laufende Woche ✓
-    ];
-    expect(computeWeekStreak({ ...base, today: '2026-12-17', modes, entries })).toEqual({ current: 1, record: 1, thisWeek: 'met' });
-  });
-
-  it('Wochen mit Wochenplan zählen nicht und unterbrechen nicht', () => {
-    const modes: ModeChange[] = [
-      { from: '2026-11-30', mode: 'frei' },
-      { from: '2026-12-07', mode: 'plan' },
-      { from: '2026-12-14', mode: 'frei' },
-    ];
-    const entries = [done('2026-12-01', 'push'), done('2026-12-15', 'push')];
-    expect(computeWeekStreak({ ...base, today: '2026-12-20', modes, entries })).toEqual({ current: 2, record: 2, thisWeek: 'met' });
-  });
-
-  it('nur Wochenplan: neutral, nichts gezählt', () => {
-    expect(computeWeekStreak({ ...base, today: '2026-12-20', modes: [], entries: [done('2026-12-15', 'push')] })).toEqual({
-      current: 0,
-      record: 0,
-      thisWeek: 'neutral',
-    });
   });
 });
 

@@ -39,16 +39,17 @@ export function StreakSettings() {
       <Section title="So wird gezählt">
         <Card class="pad rules">
           <p>
-            <strong>Alles erledigt:</strong> ein Tag zählt, wenn alle geplanten Einheiten erledigt sind.
+            <strong>Trainingstag:</strong> mindestens eine Einheit abgehakt – die Streak wächst um einen Tag.
           </p>
           <p>
-            <strong>Mindestens eine:</strong> ein Tag zählt, wenn mindestens eine Einheit erledigt ist.
+            <strong>Pause:</strong> Ein Tag ohne Training friert die Streak ein, sie ist aber nicht kaputt. Bis zu 3 Tage
+            Pause in Folge sind erlaubt; trainierst du danach, geht sie weiter. Nach dem 4. Tag ohne Training endet sie.
           </p>
           <p>
-            <strong>Je Einheit:</strong> zählt jede geplante Einheit dieses Typs in Folge.
+            <strong>Krank oder Verletzt:</strong> Überspringst du eine Einheit mit diesem Grund, zählt der Tag nicht als
+            Pause.
           </p>
-          <p>Ruhetage zählen nie und unterbrechen nichts. Krank und Verletzt unterbrechen keine Streak. „An anderem Tag gemacht“ zählt nirgends.</p>
-          <p>Geplante Tage ohne Eintrag gelten als verpasst – du kannst sie in der Woche nachtragen. Der heutige Tag unterbricht erst, wenn nichts mehr offen ist.</p>
+          <p>Die Streak gilt gleich in jedem Trainingsmodus.</p>
         </Card>
       </Section>
     </main>

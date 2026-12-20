@@ -3,21 +3,18 @@ import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { daysSince, isBackupDue } from '../../domain/backupReminder';
 import { formatLong, startOfWeek } from '../../domain/dates';
-import { computeWeekStreak, isFreeMode, modeAt, weekDoneCount } from '../../domain/modes';
-import { makeEntryLookup } from '../../domain/outcomes';
+import { modeAt, weekDoneCount } from '../../domain/modes';
 import { dayProgress, greeting } from '../../domain/overview';
-import { computeStreaks } from '../../domain/streaks';
+import { computeStreak } from '../../domain/streaks';
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
 import { navigate } from '../../router';
 import { Banner, Button, Card, Loading, PageHeader, Section } from '../../ui/components';
 import { ProgressRing } from '../../ui/Ring';
 import { DayUnits, plannedUnitsFor } from '../shared/DayUnits';
-import { dayResolver, isFreeDay } from '../shared/dayResolver';
 import { GoalsCard, WeekDoneCard } from '../shared/GoalsCard';
-import { pausedDayStreaksText, weekStreakSubtitle } from '../shared/goalsView';
 import { DoneCard, NextUp, WeekStrip } from './Overview';
-import { StreakOverview, TypeStreaks, WeekStreakTile } from './Streaks';
+import { StreakCard } from './Streaks';
 
 function BackupReminder({ core }: { core: CoreData }) {
   const now = Date.now();
@@ -45,34 +42,15 @@ export function Heute() {
   const today = useToday();
   const { data: core } = useQuery('core', loadCore);
 
-  const report = useMemo(() => {
-    if (!core) return undefined;
-    return computeStreaks({
-      today,
-      start: core.settings.streakStart,
-      planned: dayResolver(core),
-      paused: (day) => isFreeDay(core, day),
-      entry: makeEntryLookup(core.entries),
-    });
-  }, [core, today]);
+  const report = useMemo(
+    () => (core ? computeStreak({ today, start: core.settings.streakStart, entries: core.entries }) : undefined),
+    [core, today],
+  );
 
   const progress = useMemo(
     () => (core ? dayProgress(plannedUnitsFor(core, today, today).map((p) => p.outcome)) : { done: 0, total: 0 }),
     [core, today],
   );
-
-  // Wochen-Streak nur für Modi ohne Plan
-  const weekStreak = useMemo(() => {
-    if (!core || !isFreeMode(modeAt(core.settings.trainingModes, today))) return undefined;
-    return computeWeekStreak({
-      today,
-      start: core.settings.streakStart,
-      modes: core.settings.trainingModes,
-      goals: core.settings.weeklyGoals,
-      entries: core.entries,
-      unitTypes: core.unitTypes,
-    });
-  }, [core, today]);
 
   if (!core || !report) return <Loading />;
   const allDone = progress.total > 0 && progress.done === progress.total;
@@ -106,23 +84,9 @@ export function Heute() {
         </Section>
       )}
       <NextUp core={core} today={today} />
-      {weekStreak ? (
-        // Ohne Plan: Wochen-Streak; die Tages-Streaks sind eingefroren.
-        <Section title="Streaks" footer={pausedDayStreaksText(report.all.current, report.any.current)}>
-          <WeekStreakTile streak={weekStreak} subtitle={weekStreakSubtitle(mode, core.settings.weeklyGoals.length > 0)} />
-        </Section>
-      ) : (
-        <>
-          <Section title="Streaks">
-            <StreakOverview report={report} />
-          </Section>
-          <Section title="Streaks je Einheit">
-            <Card>
-              <TypeStreaks report={report} unitTypes={core.unitTypes} />
-            </Card>
-          </Section>
-        </>
-      )}
+      <Section title="Streak">
+        <StreakCard report={report} />
+      </Section>
     </main>
   );
 }

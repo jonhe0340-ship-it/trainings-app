@@ -1,7 +1,5 @@
 import { keyToUtc } from './dates';
-import type { PlanResolver } from './plan';
-import { makeEntryLookup } from './outcomes';
-import { computeStreaks } from './streaks';
+import { computeStreak } from './streaks';
 import type { DateKey, Entry, Workout } from './types';
 import { workoutVolume } from './workouts';
 
@@ -86,28 +84,23 @@ export function accumulate(events: ReadonlyArray<{ date: DateKey; amount: number
 export interface BadgeInput {
   today: DateKey;
   streakStart: DateKey;
-  planned: PlanResolver;
-  /** Tage ohne Wochenplan: Tages-Streak pausiert. */
-  paused?: (day: DateKey) => boolean;
   entries: readonly Entry[];
   workouts: readonly Workout[];
 }
 
 export function computeBadges(input: BadgeInput): BadgeReport {
-  const { today, streakStart, planned, entries } = input;
+  const { today, streakStart, entries } = input;
 
   // Einheiten: nur abgehakte Einträge (übersprungene, auch „An anderem Tag gemacht“, zählen nicht).
   const doneEntries = accumulate(entries.filter((e) => e.status === 'done').map((e) => ({ date: e.date, amount: 1 })));
 
-  // Streaks: Tage, an denen der Rekord „Alles erledigt“ gestiegen ist.
+  // Streak: Tage, an denen der Streak-Rekord gestiegen ist.
   const recordDays: Checkpoint[] = [];
-  const streaks = computeStreaks({
+  const streak = computeStreak({
     today,
     start: streakStart,
-    planned,
-    paused: input.paused,
-    entry: makeEntryLookup(entries),
-    onAllRecord: (date, record) => recordDays.push({ date, value: record }),
+    entries,
+    onRecord: (date, record) => recordDays.push({ date, value: record }),
   });
 
   // Trainings und Volumen: nur fertige Krafttrainings.
@@ -118,7 +111,7 @@ export function computeBadges(input: BadgeInput): BadgeReport {
   const last = (p: Checkpoint[]) => (p.length > 0 ? p[p.length - 1].value : 0);
   const tracks = [
     buildTrack('einheiten', doneEntries, last(doneEntries)),
-    buildTrack('streak', recordDays, streaks.all.record),
+    buildTrack('streak', recordDays, streak.record),
     buildTrack('trainings', trainings, last(trainings)),
     buildTrack('volumen', volume, last(volume)),
   ];
@@ -158,7 +151,7 @@ function plural(n: number, one: string, many: string): string {
 
 export const BADGE_TITLES: Readonly<Record<BadgeCategory, string>> = {
   einheiten: 'Einheiten',
-  streak: 'Streak „Alles erledigt“',
+  streak: 'Streak',
   trainings: 'Trainings',
   volumen: 'Gesamtvolumen',
 };
@@ -182,13 +175,13 @@ export function tierUnit(category: BadgeCategory, threshold: number): string {
   }
 }
 
-/** Vollständiger Name einer Stufe: „25 Einheiten“, „7 Tage alles erledigt“, „10 t Gesamtvolumen“. */
+/** Vollständiger Name einer Stufe: „25 Einheiten“, „7 Tage Streak“, „10 t Gesamtvolumen“. */
 export function tierName(category: BadgeCategory, threshold: number): string {
   switch (category) {
     case 'einheiten':
       return plural(threshold, 'Einheit', 'Einheiten');
     case 'streak':
-      return `${plural(threshold, 'Tag', 'Tage')} alles erledigt`;
+      return `${plural(threshold, 'Tag', 'Tage')} Streak`;
     case 'trainings':
       return plural(threshold, 'Training', 'Trainings');
     case 'volumen':
@@ -208,7 +201,7 @@ export function valueText(category: BadgeCategory, value: number): string {
     case 'einheiten':
       return `${plural(value, 'Einheit', 'Einheiten')} erledigt`;
     case 'streak':
-      return `Rekord: ${plural(value, 'Tag', 'Tage')} alles erledigt`;
+      return `Rekord: ${plural(value, 'Tag', 'Tage')} Streak`;
     case 'trainings':
       return `${plural(value, 'Training', 'Trainings')} beendet`;
     case 'volumen':

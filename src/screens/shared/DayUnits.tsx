@@ -278,7 +278,7 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
               templates={(templates ?? []).filter((t) => t.unitTypeId === p.unit.id)}
               workouts={workouts ?? []}
               runs={runs ?? []}
-              onSkip={free && p.entry?.status !== 'skipped' ? undefined : () => setSkipFor(p.unit.id)}
+              onSkip={() => setSkipFor(p.unit.id)}
               onStart={() => setStartFor(p.unit.id)}
             />
           ))}

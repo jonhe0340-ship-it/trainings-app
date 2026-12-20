@@ -52,12 +52,12 @@ describe('Als Nächstes', () => {
 
 describe('Streak-Hinweise', () => {
   it('Abstand zum Rekord', () => {
-    expect(streakHint({ current: 3, record: 5, today: 'count' })).toBe('Noch 3 Tage bis zum neuen Rekord');
-    expect(streakHint({ current: 4, record: 4, today: 'pending' })).toBe('Persönlicher Rekord');
-    expect(streakHint({ current: 1, record: 1, today: 'count' })).toBeNull();
-    expect(streakHint({ current: 0, record: 3, today: 'break' })).toBeNull();
-    expect(streakHint({ current: 0, record: 0, today: 'pending' })).toBeNull();
-    expect(streakHint({ current: 4, record: 5, today: 'count' })).toBe('Noch 2 Tage bis zum neuen Rekord');
+    expect(streakHint({ current: 3, record: 5 })).toBe('Noch 3 Tage bis zum neuen Rekord');
+    expect(streakHint({ current: 4, record: 4 })).toBe('Persönlicher Rekord');
+    expect(streakHint({ current: 1, record: 1 })).toBeNull();
+    expect(streakHint({ current: 0, record: 3 })).toBeNull();
+    expect(streakHint({ current: 0, record: 0 })).toBeNull();
+    expect(streakHint({ current: 4, record: 5 })).toBe('Noch 2 Tage bis zum neuen Rekord');
   });
 
   it('Begrüßung', () => {

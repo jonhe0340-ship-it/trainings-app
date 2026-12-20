@@ -19,7 +19,6 @@ import { useToday } from '../../hooks/useToday';
 import { Card, Loading, PageHeader } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import type { IconName } from '../../ui/icons';
-import { dayResolver, isFreeDay } from '../shared/dayResolver';
 import { AnalyseNav } from './AnalyseNav';
 
 const ICONS: Record<BadgeCategory, IconName> = {
@@ -45,8 +44,6 @@ export function Erfolge() {
     return computeBadges({
       today,
       streakStart: core.settings.streakStart,
-      planned: dayResolver(core),
-      paused: (day) => isFreeDay(core, day),
       entries: core.entries,
       workouts,
     });
