@@ -2,6 +2,7 @@ import { useMemo } from 'preact/hooks';
 import { loadCore } from '../../db/repo';
 import { addDays, eachDay, formatWeekRange, isDateKey, startOfWeek, weekdayShort } from '../../domain/dates';
 import type { DateKey } from '../../domain/types';
+import { weekDoneCount } from '../../domain/modes';
 import { dayStatus } from '../../domain/overview';
 import { useQuery } from '../../hooks/useQuery';
 import { useSwipe } from '../../hooks/useSwipe';
@@ -11,6 +12,9 @@ import { Card, ColorDot, Loading, PageHeader, Section } from '../../ui/component
 import { Icon } from '../../ui/icons';
 import { plannedUnitsFor } from '../shared/DayUnits';
 import type { PlannedUnit } from '../shared/DayUnits';
+import { isFreeDay } from '../shared/dayResolver';
+import { GoalsCard, WeekDoneCard } from '../shared/GoalsCard';
+import { weekMode } from '../shared/goalsView';
 import { WocheNav } from './WocheNav';
 
 const STATE_LABEL: Record<string, string> = {
@@ -34,6 +38,35 @@ function UnitChip({ p }: { p: PlannedUnit }) {
   );
 }
 
+/** Wochenplan: erledigt von geplant, ein Abschnitt je Einheit. */
+function PlanProgressCard({ all }: { all: PlannedUnit[] }) {
+  const doneCount = all.filter((p) => p.outcome === 'done').length;
+  const percent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+  return (
+    <Card class="progress-card">
+      <div class="progress-label">
+        <strong>
+          {doneCount} von {all.length}
+        </strong>{' '}
+        Einheiten erledigt
+      </div>
+      {/* Ein Abschnitt je Einheit: erledigt in der Farbe des Typs. */}
+      <div
+        class="progress segmented-progress"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label={`${percent} % der Woche erledigt`}
+      >
+        {all.map((p, i) => (
+          <span key={i} class={`seg seg-${p.entry?.status === 'skipped' ? 'skipped' : p.outcome}`} style={{ '--unit': p.unit.color }} />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 export function Woche({ week }: { week?: string }) {
   const today = useToday();
   const monday = startOfWeek(week && isDateKey(week) ? week : today);
@@ -54,8 +87,8 @@ export function Woche({ week }: { week?: string }) {
   if (!core) return <Loading />;
 
   const all = days.flatMap((d) => d.units);
-  const doneCount = all.filter((p) => p.outcome === 'done').length;
-  const percent = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+  // Modus der Woche (Sonntag bzw. heute): ohne Plan Ziele oder Anzahl statt Quote
+  const mode = weekMode(core.settings.trainingModes, monday, today);
 
   return (
     <main class="screen swipe-area" {...swipe}>
@@ -80,27 +113,13 @@ export function Woche({ week }: { week?: string }) {
         </a>
       )}
       <Section>
-        <Card class="progress-card">
-          <div class="progress-label">
-            <strong>
-              {doneCount} von {all.length}
-            </strong>{' '}
-            Einheiten erledigt
-          </div>
-          {/* Ein Abschnitt je Einheit: erledigt in der Farbe des Typs. */}
-          <div
-            class="progress segmented-progress"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            aria-label={`${percent} % der Woche erledigt`}
-          >
-            {all.map((p, i) => (
-              <span key={i} class={`seg seg-${p.entry?.status === 'skipped' ? 'skipped' : p.outcome}`} style={{ '--unit': p.unit.color }} />
-            ))}
-          </div>
-        </Card>
+        {mode === 'ziele' ? (
+          <GoalsCard core={core} monday={monday} />
+        ) : mode === 'frei' ? (
+          <WeekDoneCard count={weekDoneCount(core.entries, monday)} />
+        ) : (
+          <PlanProgressCard all={all} />
+        )}
       </Section>
       <Section>
         <Card class="day-list">
@@ -111,7 +130,11 @@ export function Woche({ week }: { week?: string }) {
                 <span class="day-number">{Number(date.slice(8))}</span>
               </span>
               <span class="day-units">
-                {units.length === 0 ? <span class="day-rest">Ruhetag</span> : units.map((p) => <UnitChip p={p} key={p.unit.id} />)}
+                {units.length === 0 ? (
+                  <span class="day-rest">{isFreeDay(core, date) ? 'Kein Training' : 'Ruhetag'}</span>
+                ) : (
+                  units.map((p) => <UnitChip p={p} key={p.unit.id} />)
+                )}
               </span>
               <Icon name="chevronRight" size={20} class="day-chevron" />
             </a>

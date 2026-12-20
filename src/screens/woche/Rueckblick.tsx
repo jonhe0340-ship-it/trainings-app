@@ -14,7 +14,10 @@ import { useToday } from '../../hooks/useToday';
 import { href, navigate } from '../../router';
 import { Card, Loading, PageHeader, Section } from '../../ui/components';
 import { Icon } from '../../ui/icons';
+import { isFreeMode, weekDoneCount } from '../../domain/modes';
 import { plannedUnitsFor } from '../shared/DayUnits';
+import { GoalsCard, WeekDoneCard } from '../shared/GoalsCard';
+import { weekMode } from '../shared/goalsView';
 import { WocheNav } from './WocheNav';
 
 const weekPath = (monday: string) => `woche/rueckblick/${monday}`;
@@ -125,8 +128,10 @@ function HeaviestCard({ r }: { r: WeekReview }) {
   );
 }
 
-function ReasonsCard({ r }: { r: WeekReview }) {
+function ReasonsCard({ r, free }: { r: WeekReview; free: boolean }) {
   if (r.due === 0) return null;
+  // Ohne Plan nur, wenn wirklich etwas übersprungen wurde
+  if (free && r.reasons.length === 0) return null;
   return (
     <Section title="Skip-Gründe">
       <Card class="rv-reasons">
@@ -170,6 +175,8 @@ export function Rueckblick({ week }: { week?: string }) {
     });
   }, [core, workouts, runs, monday, today]);
 
+  const mode = weekMode(core?.settings.trainingModes ?? [], monday, today);
+
   const swipe = useSwipe((dir) => navigate(weekPath(addDays(monday, dir === 'left' ? 7 : -7))));
 
   return (
@@ -194,8 +201,22 @@ export function Rueckblick({ week }: { week?: string }) {
           Zur aktuellen Woche
         </a>
       )}
-      {!review ? (
+      {!review || !core ? (
         <Loading />
+      ) : isFreeMode(mode) ? (
+        // Ohne Plan ist die Quote sinnlos: Ziele bzw. Anzahl statt Quote
+        <>
+          <Section>
+            {mode === 'ziele' ? (
+              <GoalsCard core={core} monday={monday} />
+            ) : (
+              <WeekDoneCard count={weekDoneCount(core.entries, monday)} />
+            )}
+          </Section>
+          <Tiles r={review} />
+          <HeaviestCard r={review} />
+          <ReasonsCard r={review} free />
+        </>
       ) : isEmptyReview(review) ? (
         <Card class="pad rv-empty-week">
           <Icon name="rest" size={26} />
@@ -208,7 +229,7 @@ export function Rueckblick({ week }: { week?: string }) {
           </Section>
           <Tiles r={review} />
           <HeaviestCard r={review} />
-          <ReasonsCard r={review} />
+          <ReasonsCard r={review} free={false} />
         </>
       )}
     </main>

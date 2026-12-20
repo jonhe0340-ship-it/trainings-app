@@ -15,7 +15,7 @@ import { showUndo } from '../../ui/toast';
 import { formatDayMonth, formatTime, toDateKey } from '../../domain/dates';
 import { makeEntryLookup, unitOutcome } from '../../domain/outcomes';
 import type { Outcome } from '../../domain/outcomes';
-import { makePlanResolver } from '../../domain/plan';
+import { dayResolver, isFreeDay } from './dayResolver';
 import { skipReasonLabel } from '../../domain/types';
 import type { DateKey, Entry, UnitType } from '../../domain/types';
 import { ColorDot } from '../../ui/components';
@@ -31,7 +31,7 @@ export interface PlannedUnit {
 
 /** Geplante Einheiten eines Tages mit ihrem Zustand. Unbekannte Typ-IDs werden übersprungen. */
 export function plannedUnitsFor(core: CoreData, date: DateKey, today: DateKey): PlannedUnit[] {
-  const planned = makePlanResolver(core.planVersions, core.overrides)(date);
+  const planned = dayResolver(core)(date);
   const lookup = makeEntryLookup(core.entries);
   const types = new Map(core.unitTypes.map((u) => [u.id, u]));
   return planned.flatMap((id) => {
@@ -173,7 +173,8 @@ function UnitRow({
   templates: readonly Template[];
   workouts: readonly Workout[];
   runs: readonly Run[];
-  onSkip: () => void;
+  /** Fehlt ohne Wochenplan: dort gibt es nichts zu überspringen. */
+  onSkip?: () => void;
   onStart: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -224,16 +225,18 @@ function UnitRow({
         <div class="unit-status">{statusText(p, date)}</div>
         <UnitActions p={p} date={date} today={today} templates={templates} workouts={workouts} runs={runs} onStart={onStart} />
       </div>
-      <button
-        type="button"
-        class="icon-btn"
-        aria-label={skipped ? `${p.unit.name}: Überspringen bearbeiten` : `${p.unit.name} überspringen`}
-        title="Überspringen"
-        disabled={future || busy}
-        onClick={onSkip}
-      >
-        <Icon name="skip" />
-      </button>
+      {onSkip && (
+        <button
+          type="button"
+          class="icon-btn"
+          aria-label={skipped ? `${p.unit.name}: Überspringen bearbeiten` : `${p.unit.name} überspringen`}
+          title="Überspringen"
+          disabled={future || busy}
+          onClick={onSkip}
+        >
+          <Icon name="skip" />
+        </button>
+      )}
     </li>
   );
 }
@@ -249,7 +252,8 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
   const [editing, setEditing] = useState(false);
   const skipUnit = units.find((u) => u.unit.id === skipFor);
   const startUnit = units.find((u) => u.unit.id === startFor);
-  const changed = core.overrides.some((o) => o.date === date);
+  const free = isFreeDay(core, date);
+  const changed = !free && core.overrides.some((o) => o.date === date && !o.free);
 
   return (
     <>
@@ -259,8 +263,8 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
             <Icon name="rest" size={26} />
           </span>
           <div>
-            <strong>Ruhetag</strong>
-            <p>An diesem Tag ist nichts geplant.</p>
+            <strong>{free ? 'Noch nichts eingetragen' : 'Ruhetag'}</strong>
+            <p>{free ? 'Füge hinzu, was du trainiert hast oder trainieren willst.' : 'An diesem Tag ist nichts geplant.'}</p>
           </div>
         </div>
       ) : (
@@ -274,7 +278,7 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
               templates={(templates ?? []).filter((t) => t.unitTypeId === p.unit.id)}
               workouts={workouts ?? []}
               runs={runs ?? []}
-              onSkip={() => setSkipFor(p.unit.id)}
+              onSkip={free && p.entry?.status !== 'skipped' ? undefined : () => setSkipFor(p.unit.id)}
               onStart={() => setStartFor(p.unit.id)}
             />
           ))}
@@ -284,8 +288,8 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
       <div class="day-footer">
         <span class="day-note">{changed ? 'Nur für diesen Tag geändert' : ''}</span>
         <button type="button" class="btn btn-plain day-edit" onClick={() => setEditing(true)}>
-          <Icon name="pencil" size={18} />
-          <span>Plan ändern</span>
+          <Icon name={free ? 'plus' : 'pencil'} size={18} />
+          <span>{free ? 'Einheit hinzufügen' : 'Plan ändern'}</span>
         </button>
       </div>
       {skipUnit && <SkipSheet date={date} unit={skipUnit.unit} entry={skipUnit.entry} onClose={() => setSkipFor(null)} />}

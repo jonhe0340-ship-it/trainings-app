@@ -1,0 +1,111 @@
+/* Wochenziele und Wochen-Streak anzeigen */
+
+.gl-card:not(.pad) {
+  padding: 14px 16px 16px;
+}
+
+.gl-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.gl-card.is-all-met .gl-summary {
+  color: var(--accent);
+}
+
+.gl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gl-card.is-compact .gl-list {
+  gap: 10px;
+}
+
+.gl-goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.gl-name {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gl-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-goal.is-met .gl-count {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Schlichter Balken; erreicht = voll im Akzent */
+.gl-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.gl-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  opacity: 0.55;
+  transition: width 0.3s;
+}
+
+.gl-goal.is-met .gl-bar span {
+  opacity: 1;
+}
+
+.gl-match {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.gl-empty-text {
+  margin: 0;
+}
+
+.gl-setup {
+  margin: 4px 0 -8px;
+}
+
+.gl-done-text {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.gl-done-text strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wochen-Streak: eine Kachel über die volle Breite */
+.gl-streak-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-3);
+}

@@ -1,8 +1,10 @@
+import type { WeekStreak } from '../../domain/modes';
 import { streakHint } from '../../domain/overview';
 import type { StreakReport, StreakSummary } from '../../domain/streaks';
 import type { UnitType } from '../../domain/types';
 import { ColorDot } from '../../ui/components';
 import { Icon } from '../../ui/icons';
+import { weeksLabel, weekStreakStatus } from '../shared/goalsView';
 
 function days(n: number): string {
   return n === 1 ? '1 Tag' : `${n} Tage`;
@@ -46,6 +48,28 @@ export function StreakOverview({ report }: { report: StreakReport }) {
     <div class="streak-grid">
       <StreakTile title="Alles erledigt" summary={report.all} />
       <StreakTile title="Mindestens eine" summary={report.any} />
+    </div>
+  );
+}
+
+/** Ohne Plan: Wochen in Folge, die geschafft sind. */
+export function WeekStreakTile({ streak, subtitle }: { streak: WeekStreak; subtitle: string }) {
+  const status = weekStreakStatus(streak.thisWeek);
+  const active = streak.current > 0;
+  const record = streak.current >= 2 && streak.current >= streak.record;
+  return (
+    <div class={`streak-tile gl-week-streak${active ? ' is-active' : ''}${record ? ' is-record' : ''}`}>
+      <div class="streak-title">Wochen-Streak</div>
+      <div class="gl-streak-sub">{subtitle}</div>
+      <div class="streak-value">
+        <Icon name="flame" size={22} />
+        <span>{weeksLabel(streak.current)}</span>
+      </div>
+      <div class="streak-meta">
+        <Icon name="trophy" size={16} />
+        <span>Rekord {weeksLabel(streak.record)}</span>
+      </div>
+      {status && <div class={`streak-today today-${streak.thisWeek === 'met' ? 'count' : 'pending'}`}>{status}</div>}
     </div>
   );
 }
