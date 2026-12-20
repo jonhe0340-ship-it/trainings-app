@@ -67,6 +67,22 @@ describe('Tagesbewertung', () => {
   });
 });
 
+describe('Rekordtage (optional, für Erfolge)', () => {
+  it('meldet jeden Tag, an dem der Rekord „Alles erledigt“ steigt', () => {
+    const days: Array<[DateKey, number]> = [];
+    const planned = makePlanResolver([standard], []);
+    // Mo–Mi erledigt, Do verpasst, Fr erledigt: Rekord steigt nur Mo, Di, Mi
+    const entries = [...doneAll(MO, MI), ...doneAll(FR, FR)];
+    const r = computeStreaks({ today: FR, start: MO, planned, entry: makeEntryLookup(entries), onAllRecord: (d, n) => days.push([d, n]) });
+    expect(days).toEqual([
+      [MO, 1],
+      [DI, 2],
+      [MI, 3],
+    ]);
+    expect(r.all.record).toBe(3);
+  });
+});
+
 describe('Streaks', () => {
   it('ohne Einträge: heute offen, nichts gebrochen', () => {
     const r = run({ today: MO, start: MO, entries: [] });

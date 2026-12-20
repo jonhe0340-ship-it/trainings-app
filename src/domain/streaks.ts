@@ -33,6 +33,8 @@ export interface StreakInput {
   start: DateKey;
   planned: PlanResolver;
   entry: EntryLookup;
+  /** Optional: wird an jedem Tag aufgerufen, an dem der Rekord „Alles erledigt“ steigt (für Erfolge). */
+  onAllRecord?: (day: DateKey, record: number) => void;
 }
 
 export interface StreakReport {
@@ -76,14 +78,20 @@ class Counter {
   record = 0;
   today: DayResult = 'neutral';
 
-  add(result: DayResult, isToday: boolean): void {
+  /** Gibt `true` zurück, wenn der Rekord dadurch gestiegen ist. */
+  add(result: DayResult, isToday: boolean): boolean {
+    let raised = false;
     if (result === 'count') {
       this.current += 1;
-      if (this.current > this.record) this.record = this.current;
+      if (this.current > this.record) {
+        this.record = this.current;
+        raised = true;
+      }
     } else if (result === 'break') {
       this.current = 0;
     }
     if (isToday) this.today = result;
+    return raised;
   }
 
   summary(): StreakSummary {
@@ -120,7 +128,7 @@ export function computeStreaks(input: StreakInput): StreakReport {
       for (const [id, counter] of byType) if (!seen.has(id)) counter.today = 'neutral';
     }
 
-    all.add(evaluateAll(outcomes), isToday);
+    if (all.add(evaluateAll(outcomes), isToday)) input.onAllRecord?.(day, all.record);
     any.add(evaluateAny(outcomes), isToday);
   }
 
