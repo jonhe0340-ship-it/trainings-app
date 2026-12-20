@@ -63,6 +63,8 @@
   --radius-sm: 10px;
   --tap: 44px;
   --tabbar-h: 56px;
+  --rest-h: 76px;
+  --resume-h: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);

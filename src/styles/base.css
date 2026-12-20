@@ -445,6 +445,17 @@ label {
   pointer-events: auto;
 }
 
+.bottom-stack-live {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Im Trainingsmodus sitzen Hinweise über dem Pausen-Timer statt über der Tab-Leiste */
+.bottom-stack.over-rest-bar {
+  bottom: calc(var(--rest-h) + var(--safe-bottom) + 12px);
+}
+
 .toast {
   display: flex;
   align-items: center;
@@ -513,11 +524,50 @@ label {
   opacity: 0.85;
 }
 
-.unit-templates {
+.unit-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0 4px;
   margin: 0 0 -10px -10px;
+}
+
+/* Klein sichtbar, aber 44 px hoch antippbar */
+.unit-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* Text bleibt zusammen; reicht der Platz nicht, rutscht „52 min · 1.520 kg“ in die nächste Zeile */
+.unit-action {
+  flex-wrap: wrap;
+  row-gap: 0;
+  white-space: nowrap;
+}
+
+.unit-action-meta {
+  color: var(--text-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* „Training starten/fortsetzen“: kleine Pille in Akzentfarbe */
+.unit-action.is-primary {
+  margin: 6px 0 10px 10px;
+  padding: 0 16px 0 12px;
+  border-radius: 22px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
 }
 
 /* Klein sichtbar, aber 44 px hoch antippbar */
@@ -1083,6 +1133,7 @@ label {
 }
 
 input[type='date'],
+input[type='time'],
 input[type='text'],
 input[type='number'],
 textarea {
@@ -1588,7 +1639,7 @@ input[aria-invalid='true'] {
 
 .set-grid {
   display: grid;
-  grid-template-columns: 36px 1fr 1fr 44px;
+  grid-template-columns: 44px 1fr 1fr 44px;
   align-items: center;
   gap: 6px 8px;
   margin-top: 12px;
@@ -1860,4 +1911,587 @@ select {
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
+}
+
+/* ---------- Training: Sätze ---------- */
+
+/* Satznummer als Knopf: Antippen = Aufwärmsatz „A“ */
+.set-no-btn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.set-no-btn.is-warmup {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.wo-exercise .exercise-head {
+  margin-right: -4px;
+}
+
+.wo-note {
+  margin: 4px 8px 0 2px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.wo-last {
+  min-height: 18px;
+  margin: 4px 8px 0 2px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.wo-grid {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 72px 56px 44px;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 4px 0 0;
+}
+
+.wo-grid .num-input {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.wo-prev {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.wo-prev.is-done {
+  color: var(--text-2);
+}
+
+.wo-foot-buttons {
+  display: flex;
+}
+
+.wo-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: -6px 4px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.wo-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wo-stat .icon {
+  color: var(--accent);
+}
+
+.wo-end {
+  margin-top: 12px;
+}
+
+/* ---------- Trainingsmodus: Vollbild mit Pausen-Timer unten ---------- */
+
+.screen.training-screen {
+  padding-bottom: calc(var(--rest-h) + var(--safe-bottom) + 28px);
+}
+
+.rest-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(var(--rest-h) + var(--safe-bottom));
+  padding: 10px calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 10px) calc(var(--safe-left) + 16px);
+  /* deckend: darunter durchscheinende Knöpfe („Training beenden“) wirkten unruhig */
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.rest-track {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--line);
+}
+
+.rest-fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 0.25s linear;
+}
+
+.rest-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.rest-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.rest-time {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-bar.is-idle .rest-time {
+  font-size: 20px;
+}
+
+.rest-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.rest-btn {
+  flex: none;
+  min-width: 52px;
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.rest-btn:disabled {
+  opacity: 0.4;
+}
+
+.rest-btn.rest-end {
+  padding: 0 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Pause vorbei: ganze Leiste in Akzentfarbe, damit man es auch ohne Ton sieht */
+.rest-bar.is-over {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-top-color: transparent;
+  animation: rest-over 1.2s ease-in-out 3;
+}
+
+.rest-bar.is-over .rest-label {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.rest-bar.is-over .rest-icon {
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
+}
+
+.rest-bar.is-over .rest-end {
+  background: var(--on-accent);
+  color: var(--accent);
+}
+
+@keyframes rest-over {
+  50% {
+    filter: brightness(1.15);
+  }
+}
+
+/* ---------- Laufendes Training: Leiste über der Tab-Leiste ---------- */
+
+.resume-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--resume-h);
+  padding: 8px 10px 8px 10px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.resume-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.resume-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.resume-text strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 16px;
+}
+
+.resume-text span {
+  font-size: 14px;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.resume-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--tap);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Platz schaffen, damit die Leiste nichts verdeckt */
+body:has(.resume-bar) .screen {
+  padding-bottom: calc(var(--tabbar-h) + var(--resume-h) + var(--safe-bottom) + 40px);
+}
+
+/* ---------- Training starten ---------- */
+
+.start-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.start-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-theme='dark'] .sheet .start-option {
+  background: var(--line-strong);
+}
+
+.start-option.is-suggested,
+[data-theme='dark'] .sheet .start-option.is-suggested {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.start-option > .icon {
+  color: var(--accent);
+}
+
+.start-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.start-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.start-meta {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ---------- Training-Tab: Vorlagen | Verlauf ---------- */
+
+.seg-links {
+  margin-bottom: 20px;
+}
+
+.seg-links a {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  border-radius: 10px;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.seg-links a[aria-current='page'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme='dark'] .seg-links a[aria-current='page'] {
+  background: var(--line-strong);
+}
+
+/* ---------- Verlauf ---------- */
+
+.history-row {
+  padding-left: 12px;
+  min-height: 64px;
+}
+
+.history-day {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 44px;
+  padding: 5px 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--unit, var(--line-strong));
+  line-height: 1.1;
+}
+
+.history-wd {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.history-num {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-records {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.history-records .icon {
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.stat-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.record-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.record-row:last-child {
+  border-bottom: 0;
+}
+
+.record-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.record-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.record-text span {
+  font-size: 15px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.wo-summary-ex h3 {
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+
+.wo-sets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wo-sets li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.wo-sets li.is-open .wo-set-value {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.wo-set-no {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wo-set-no.is-warmup {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.wo-set-flag {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.wo-summary-ex .exercise-volume {
+  margin: 6px 0 0;
+}
+
+.time-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.energy button {
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+}
+
+/* ---------- Mehr › Pausen-Timer ---------- */
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stepper .icon-btn {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.stepper-value {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper-unit {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.rules .btn {
+  margin: 12px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-fill,
+  .rest-bar.is-over {
+    animation: none;
+    transition: none;
+  }
 }
