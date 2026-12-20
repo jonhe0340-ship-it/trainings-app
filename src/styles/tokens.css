@@ -22,6 +22,13 @@
   --warn: #8a5700;
   --warn-soft: #fbf0db;
   --backdrop: rgba(10, 12, 14, 0.35);
+  /* Flamme der Streaks: einziger warmer Akzent */
+  --flame: #e0702f;
+  --flame-soft: #fdece0;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 14px rgba(16, 24, 40, 0.05);
+  --toast-bg: #1d2125;
+  --toast-text: #f1f3f4;
+  --toast-action: #6fd3dc;
 }
 
 [data-theme='dark'] {
@@ -42,6 +49,12 @@
   --warn: #f0b44c;
   --warn-soft: #2a1f0b;
   --backdrop: rgba(0, 0, 0, 0.6);
+  --flame: #ff8f4d;
+  --flame-soft: #2b170b;
+  --shadow: none;
+  --toast-bg: #eceff1;
+  --toast-text: #121417;
+  --toast-action: #0b6f7a;
 }
 
 :root {

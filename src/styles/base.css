@@ -118,6 +118,13 @@ label {
   letter-spacing: -0.02em;
 }
 
+.page-kicker {
+  margin-bottom: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .page-subtitle {
   margin-top: 4px;
   color: var(--text-2);
@@ -162,6 +169,7 @@ label {
 .card {
   background: var(--surface);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
@@ -229,6 +237,21 @@ label {
 
 .tabbar a[aria-current='page'] {
   color: var(--accent);
+  font-weight: 600;
+}
+
+/* Kleine „Pille“ hinter dem Symbol des aktiven Tabs */
+.tab-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 28px;
+  border-radius: 14px;
+  transition: background-color 0.2s;
+}
+
+.tabbar a[aria-current='page'] .tab-icon {
+  background: var(--accent-soft);
 }
 
 /* ---------- Knöpfe ---------- */
@@ -390,13 +413,6 @@ label {
 }
 
 .update-banner {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
-  z-index: 25;
-  max-width: 616px;
-  margin: 0 auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -410,6 +426,62 @@ label {
   flex: 1;
 }
 
+/* Unterer Bereich über der Tab-Leiste: Hinweise („Rückgängig“) und Update-Meldung */
+.bottom-stack {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  z-index: 25;
+  max-width: 616px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.bottom-stack > * {
+  pointer-events: auto;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--radius);
+  background: var(--toast-bg);
+  color: var(--toast-text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  animation: toast-in 0.22s ease-out;
+}
+
+.toast-text {
+  flex: 1;
+  font-size: 15px;
+}
+
+.toast-action {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--toast-action);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
 /* ---------- Einheiten eines Tages ---------- */
 
 .unit-list {
@@ -419,12 +491,46 @@ label {
 }
 
 .unit-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 68px;
   padding: 10px 8px 10px 14px;
   border-bottom: 1px solid var(--line);
+}
+
+/* Farbstreifen links in der Farbe des Einheitstyps */
+.unit-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: var(--unit, var(--line-strong));
+  opacity: 0.85;
+}
+
+.unit-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 0 0 -10px -10px;
+}
+
+/* Klein sichtbar, aber 44 px hoch antippbar */
+.tpl-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--tap);
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--accent);
 }
 
 .unit-row:last-child {
@@ -449,6 +555,23 @@ label {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+  animation: check-pop 0.32s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.check:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .check-skipped {
@@ -511,6 +634,17 @@ label {
   color: var(--text);
 }
 
+.rest-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .unit-list + .hint {
   padding: 0 16px 12px;
 }
@@ -527,6 +661,27 @@ label {
   padding: 14px 14px 12px;
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* Läuft eine Streak, glüht die Kachel leicht warm */
+.streak-tile.is-active {
+  background: linear-gradient(160deg, var(--flame-soft), var(--surface) 70%);
+}
+
+.streak-tile.is-active .streak-value .icon {
+  color: var(--flame);
+}
+
+.streak-tile.is-record .streak-meta {
+  color: var(--flame);
+  font-weight: 600;
+}
+
+.streak-motivation {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-2);
 }
 
 .streak-title {
@@ -546,7 +701,17 @@ label {
 }
 
 .streak-value .icon {
-  color: var(--accent);
+  color: var(--text-3);
+}
+
+.streak-value,
+.type-current,
+.type-record,
+.ring-label,
+.ws-num,
+.day-number,
+.progress-label {
+  font-variant-numeric: tabular-nums;
 }
 
 .streak-meta {
@@ -580,12 +745,33 @@ label {
 }
 
 .type-streaks li {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 0 16px;
+  min-height: 54px;
+  padding: 0 16px 4px;
   border-bottom: 1px solid var(--line);
+}
+
+/* Dünner Balken: aktuelle Serie im Verhältnis zum größten Rekord */
+.type-bar {
+  position: absolute;
+  left: 34px;
+  right: 16px;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.type-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--unit, var(--accent));
+  transition: width 0.5s ease-out;
 }
 
 .type-streaks li:last-child {
@@ -606,8 +792,20 @@ label {
   font-weight: 600;
 }
 
+.type-current {
+  color: var(--text-2);
+}
+
 .type-current .icon {
-  color: var(--accent);
+  color: var(--text-3);
+}
+
+.type-current.is-active {
+  color: var(--text);
+}
+
+.type-current.is-active .icon {
+  color: var(--flame);
 }
 
 .type-record {
@@ -644,6 +842,45 @@ label {
   border-radius: 4px;
   background: var(--accent);
   transition: width 0.3s;
+}
+
+/* Wochenfortschritt: ein Abschnitt je Einheit */
+.segmented-progress {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  background: transparent;
+  border-radius: 0;
+}
+
+.seg {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--surface-2);
+  transition: background-color 0.3s;
+}
+
+.seg-done {
+  background: var(--unit, var(--accent));
+}
+
+.seg-missed {
+  background: var(--warn-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 55%, transparent);
+}
+
+.seg-skipped,
+.seg-excused,
+.seg-ignored {
+  background: repeating-linear-gradient(-45deg, var(--surface-2) 0 3px, var(--line-strong) 3px 5px);
+}
+
+.day-row.ws-done .day-weekday {
+  color: var(--accent);
+}
+
+.swipe-area {
+  touch-action: pan-y pinch-zoom;
 }
 
 .day-row {
@@ -969,8 +1206,13 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet {
+  .sheet,
+  .toast,
+  .check-done,
+  .done-card,
+  .ring-value {
     animation: none;
+    transition: none;
   }
 }
 
@@ -1290,6 +1532,19 @@ input[aria-invalid='true'] {
   color: var(--text-3);
 }
 
+.tpl-text {
+  min-width: 0;
+}
+
+.tpl-preview {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sort-row {
   padding-right: 4px;
 }
@@ -1362,8 +1617,19 @@ input[aria-invalid='true'] {
   color: var(--danger);
 }
 
-.exercise-card > .btn-plain {
+.exercise-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 4px 0 0 -8px;
+}
+
+.exercise-volume {
+  margin-right: 8px;
+  font-size: 13px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .select-wrap {
@@ -1421,4 +1687,177 @@ select {
 
 .fatal h1 {
   font-size: 24px;
+}
+
+/* ---------- Übersicht (Heute) ---------- */
+
+.ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+}
+
+.ring-track {
+  stroke: var(--surface-2);
+}
+
+.ring-value {
+  stroke: var(--accent);
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.ring-label {
+  position: relative;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ring.complete .ring-label {
+  color: var(--accent);
+}
+
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 24px;
+  padding: 8px 6px;
+}
+
+.ws-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 4px 0;
+  border-radius: 12px;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.ws-name {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Markierung je Status: voll = erledigt, halb = teilweise, Ring = offen/geplant */
+.ws-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.ws-done .ws-mark {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ws-partial .ws-mark {
+  background: conic-gradient(var(--accent) 0 50%, transparent 50% 100%);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.ws-open .ws-mark,
+.ws-future .ws-mark {
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+
+.ws-missed .ws-mark {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--warn) 70%, transparent);
+}
+
+.ws-excused .ws-mark {
+  background: var(--surface-2);
+}
+
+.ws-dash {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text-3);
+}
+
+.ws-rest .ws-mark::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.ws-num {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ws-day.is-today {
+  background: var(--accent-soft);
+}
+
+.ws-day.is-today .ws-name,
+.ws-day.is-today .ws-num {
+  color: var(--accent);
+}
+
+.done-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface) 85%);
+  box-shadow: var(--shadow);
+  animation: toast-in 0.35s ease-out;
+}
+
+.done-card p {
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.done-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.next-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 8px 10px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.next-day {
+  flex: none;
+  min-width: 86px;
+  font-weight: 700;
+}
+
+.next-units {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
 }
