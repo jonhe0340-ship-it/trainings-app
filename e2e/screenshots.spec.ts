@@ -222,6 +222,21 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.waitForSelector('.bd-card');
     await settled();
     await full(`${dir}/${scheme}-erfolge.png`);
+
+    // Trainingsmodus ohne Plan mit Wochenzielen (zuletzt, damit die übrigen Bilder den Plan zeigen)
+    await page.goto('/#/mehr/modus');
+    await page.locator('input[name="training-mode"][value="ziele"]').click();
+    await page.waitForSelector('.md-goal-main');
+    await settled();
+    await full(`${dir}/${scheme}-modus.png`);
+    await page.goto('/#/heute');
+    await page.waitForSelector('.gl-card');
+    await settled();
+    await full(`${dir}/${scheme}-heute-ziele.png`);
+    await page.goto('/#/woche');
+    await page.waitForSelector('.gl-card');
+    await settled();
+    await full(`${dir}/${scheme}-woche-ziele.png`);
     await context.close();
   });
 }
