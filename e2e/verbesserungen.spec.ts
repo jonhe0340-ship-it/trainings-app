@@ -148,14 +148,16 @@ test.describe('Vorlagen im Alltag', () => {
     await expect(page.locator('datalist#exercise-names option')).toHaveCount(2);
     await expect(page.locator('datalist#exercise-names option[value="Bankdrücken"]')).toHaveCount(1);
 
-    // Heute: Vorlagen direkt an der Einheit
-    await page.goto('/#/heute');
+    // Andere Tage: Vorlagen direkt an der Einheit (heute steht dort „Training starten“)
+    await page.goto('/#/tag/2026-12-17');
     const links = unitRow(page, 'push').locator('.tpl-link');
     await expect(links).toHaveText(['Push A', 'Push B']);
     expect(await touchProblems(page)).toEqual([]);
     await unitRow(page, 'push').getByRole('link', { name: 'Vorlage Push A ansehen' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
-    await expect(unitRow(page, 'bauch')).toHaveCount(0);
+    await page.goto('/#/heute');
+    await expect(unitRow(page, 'push').getByRole('button', { name: 'Push: Training starten' })).toBeVisible();
+    await expect(unitRow(page, 'bauch').locator('.tpl-link')).toHaveCount(0);
   });
 });
 

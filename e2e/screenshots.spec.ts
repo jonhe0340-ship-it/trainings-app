@@ -86,13 +86,53 @@ for (const scheme of ['light', 'dark'] as const) {
 
     // Verbesserungen: Vorlagen an der Einheit, „Rückgängig“-Hinweis
     await page.goto('/#/heute');
-    await page.waitForSelector('.tpl-link');
+    await page.waitForSelector('.unit-action');
     await settled();
     await page.screenshot({ path: `${dir}/${scheme}-heute-vorlagen.png`, fullPage: true });
     await page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' }).click();
     await page.waitForSelector('.toast');
     await settled();
     await page.screenshot({ path: `${dir}/${scheme}-toast.png` });
+
+    // Etappe 3: Training starten, Trainingsmodus mit Pausen-Timer, Zusammenfassung, Verlauf
+    await page.goto('/#/heute');
+    await page.getByRole('button', { name: 'Push: Training starten' }).click();
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-start.png` });
+    await page.getByRole('dialog').getByRole('button', { name: 'Push A starten' }).click();
+    await page.waitForSelector('.rest-bar');
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 1 abhaken' }).click();
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 2 abhaken' }).click();
+    await page.getByLabel('Bankdrücken, Satz 3: kg').fill('65');
+    await page.clock.setFixedTime(new Date('2026-12-17T18:00:38+01:00'));
+    await page.waitForTimeout(400);
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-training-mode.png` });
+    await page.clock.setFixedTime(new Date('2026-12-17T18:01:42+01:00'));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${dir}/${scheme}-pause-vorbei.png` });
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 3 abhaken' }).click();
+    await page.getByRole('button', { name: 'Dips, Satz 1 abhaken' }).click();
+    await page.clock.setFixedTime(new Date('2026-12-17T18:52:00+01:00'));
+    await page.getByRole('button', { name: 'Beenden', exact: true }).click();
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-beenden.png` });
+    await page.getByRole('button', { name: 'Beenden und speichern' }).click();
+    await page.getByText('Training gespeichert').waitFor();
+    await page.getByRole('radio', { name: 'Energie 4' }).click();
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-zusammenfassung.png`, fullPage: true });
+    await page.goto('/#/training/verlauf');
+    await page.waitForSelector('.history-row');
+    await page.screenshot({ path: `${dir}/${scheme}-verlauf.png`, fullPage: true });
+    await page.goto('/#/heute');
+    await page.getByRole('button', { name: 'Beine: Training starten' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Ohne Vorlage starten' }).click();
+    await page.waitForSelector('.rest-bar');
+    await page.goto('/#/heute');
+    await page.waitForSelector('.resume-bar');
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-laeuft.png` });
     await context.close();
   });
 }

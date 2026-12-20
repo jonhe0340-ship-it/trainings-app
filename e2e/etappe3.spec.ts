@@ -1,0 +1,288 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { openAt, touchProblems, unitRow } from './helpers';
+
+// Montag, 14.12.2026: Push + Bauch · Montag, 21.12.: wieder Push + Bauch
+const MONDAY = '2026-12-14T09:00:00';
+const NEXT_MONDAY = '2026-12-21T09:00:00';
+
+const at = (isoLocal: string) => new Date(`${isoLocal}+01:00`);
+const restTime = (page: Page) => page.locator('.rest-bar .rest-time');
+const restBar = (page: Page) => page.locator('.rest-bar');
+const tabBar = (page: Page) => page.getByRole('navigation', { name: 'Hauptnavigation' });
+
+/** Vorlage für Push anlegen: Übungen als [Name, kg, Wdh, Anzahl Sätze]. */
+async function createPushTemplate(page: Page, exercises: Array<[string, string, string, number]>) {
+  await page.goto('/#/training');
+  await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
+  await expect(page.locator('h1')).toHaveText(/Push [A-Z]/);
+  for (const [i, [name, kg, reps, sets]] of exercises.entries()) {
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByLabel(`Übung ${i + 1}: Name`).fill(name);
+    if (kg) await page.getByLabel(`${name}, Satz 1: kg`).fill(kg);
+    await page.getByLabel(`${name}, Satz 1: Wiederholungen`).fill(reps);
+    for (let s = 1; s < sets; s++) await page.getByRole('button', { name: `${name}: Satz hinzufügen` }).click();
+  }
+  await expect(page.locator('.page-subtitle')).toHaveText('Gespeichert');
+}
+
+async function startFromToday(page: Page, unit: string, template?: string) {
+  await page.goto('/#/heute');
+  await unitRow(page, unit.toLowerCase()).getByRole('button', { name: `${unit}: Training starten` }).click();
+  const dialog = page.getByRole('dialog', { name: `${unit} starten` });
+  await expect(dialog).toBeVisible();
+  if (template) await dialog.getByRole('button', { name: `${template} starten` }).click();
+  else await dialog.getByRole('button', { name: 'Ohne Vorlage starten' }).click();
+  await expect(page).toHaveURL(/#\/training\/laufend$/);
+}
+
+async function finish(page: Page) {
+  await page.getByRole('button', { name: 'Beenden', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Training beenden?' });
+  await dialog.getByRole('button', { name: 'Beenden und speichern' }).click();
+  await expect(page).toHaveURL(/#\/training\/verlauf\/[\w-]+$/);
+  await expect(page.getByText('Training gespeichert')).toBeVisible();
+}
+
+test.describe('Trainingsmodus', () => {
+  test('starten, Sätze abhaken, Pause, beenden: Zusammenfassung und Einheit abgehakt', async ({ page }) => {
+    await openAt(page, MONDAY, '#/training');
+    await createPushTemplate(page, [
+      ['Bankdrücken', '40', '8', 3],
+      ['Dips', '', '10', 1],
+    ]);
+    await startFromToday(page, 'Push', 'Push A');
+
+    // Vollbild ohne Tab-Leiste, Werte aus der Vorlage vorbefüllt
+    await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+    await expect(tabBar(page)).toHaveCount(0);
+    await expect(page.getByLabel('Bankdrücken, Satz 3: kg')).toHaveValue('40');
+    await expect(page.locator('.wo-last').first()).toHaveText('Zum ersten Mal');
+    await expect(restBar(page)).toContainText('Pause nach jedem Satz');
+
+    // Satz abhaken startet die Pause; ±15 s; beenden
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 1 abhaken' }).click();
+    await expect(restTime(page)).toHaveText('1:30');
+    await page.getByRole('button', { name: 'Pause 15 Sekunden länger' }).click();
+    await expect(restTime(page)).toHaveText('1:45');
+    await page.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
+    await expect(restTime(page)).toHaveText('1:30');
+    await page.getByRole('button', { name: 'Pause beenden' }).click();
+    await expect(restBar(page)).toContainText('Pause nach jedem Satz');
+
+    // Gewicht live anpassen, restliche Sätze abhaken
+    await page.getByLabel('Bankdrücken, Satz 2: kg').fill('42,5');
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 2 abhaken' }).click();
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 3 abhaken' }).click();
+    await page.getByLabel('Dips, Satz 1: Wiederholungen').fill('12');
+    await page.getByRole('button', { name: 'Dips, Satz 1 abhaken' }).click();
+    await expect(page.locator('.wo-stats')).toContainText('4/4 Sätze');
+    await expect(page.locator('.wo-stats')).toContainText('980 kg');
+    expect(await touchProblems(page)).toEqual([]);
+    // Fünf Spalten je Satz passen ohne waagerechtes Scrollen auf 390 px
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    await finish(page);
+    await expect(page.locator('.stat-tile', { hasText: 'Volumen' })).toContainText('980 kg');
+    await expect(page.locator('.stat-tile', { hasText: 'Sätze' })).toContainText('4/4');
+    await expect(page.locator('.wo-summary-ex').first()).toContainText('42,5 × 8');
+    await expect(tabBar(page)).toBeVisible();
+    expect(await touchProblems(page)).toEqual([]);
+
+    // Einheit ist abgehakt und mit dem Training verknüpft
+    await page.goto('/#/heute');
+    await expect(page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' })).toBeVisible();
+    await expect(unitRow(page, 'push')).toContainText('Erledigt · 09:00');
+    await unitRow(page, 'push').getByRole('link', { name: 'Push: Training ansehen' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+    await expect(page.getByText('Training gespeichert')).toHaveCount(0); // nur direkt nach dem Beenden
+
+    await page.goto('/#/training/verlauf');
+    await expect(page.locator('.history-row')).toHaveCount(1);
+    await expect(page.locator('.history-row')).toContainText('980 kg');
+  });
+
+  test('nächstes Mal: Werte vom letzten Mal, Vorher-Spalte, Aufwärmsatz, Rekord und A/B-Vorschlag', async ({ page }) => {
+    await openAt(page, MONDAY, '#/training');
+    await createPushTemplate(page, [['Bankdrücken', '20', '10', 2]]);
+    // Erster Satz wird Aufwärmsatz; zählt nicht fürs Volumen
+    await page.getByLabel('Bankdrücken, Satz 2: kg').fill('40');
+    await page.getByLabel('Bankdrücken, Satz 2: Wiederholungen').fill('8');
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 1: Aufwärmsatz' }).click();
+    await expect(page.getByRole('button', { name: 'Bankdrücken, Satz 1: Aufwärmsatz' })).toHaveText('A');
+    await expect(page.locator('.exercise-volume')).toHaveText('320 kg Volumen');
+    await expect(page.locator('.page-subtitle')).toHaveText('Gespeichert');
+    await createPushTemplate(page, [['Schulterdrücken', '20', '10', 1]]);
+
+    // Zwei Vorlagen, beide nie benutzt: die obere ist der Vorschlag
+    await page.goto('/#/heute');
+    await page.getByRole('button', { name: 'Push: Training starten' }).click();
+    await expect(page.locator('.start-option.is-suggested')).toContainText('Push A');
+    await expect(page.locator('.start-option').first()).toContainText('noch nie gemacht');
+    await page.keyboard.press('Escape');
+
+    await startFromToday(page, 'Push', 'Push A');
+    await expect(page.getByRole('button', { name: 'Bankdrücken, Satz 1: Aufwärmsatz' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByLabel('Bankdrücken, Satz 2: kg').fill('42,5');
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 1 abhaken' }).click();
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 2 abhaken' }).click();
+    await expect(page.locator('.wo-stats')).toContainText('340 kg');
+    await finish(page);
+    await expect(page.getByText('Neuer Rekord')).toHaveCount(0); // beim ersten Mal nichts zum Vergleichen
+
+    // Eine Woche später: Push B ist dran (am längsten nicht benutzt)
+    await page.clock.setFixedTime(at(NEXT_MONDAY));
+    await page.goto('/#/heute');
+    await page.reload();
+    await page.getByRole('button', { name: 'Push: Training starten' }).click();
+    await expect(page.locator('.start-option.is-suggested')).toContainText('Push B');
+    await expect(page.locator('.start-option').first()).toContainText('Push B');
+    await expect(page.locator('.start-option', { hasText: 'Push A' })).toContainText('zuletzt vor 7 Tagen');
+    await page.getByRole('dialog').getByRole('button', { name: 'Push A starten' }).click();
+
+    // Vorbefüllt mit den Werten vom letzten Mal, die stehen auch in „Vorher“
+    await expect(page.getByLabel('Bankdrücken, Satz 2: kg')).toHaveValue('42,5');
+    await expect(page.locator('.wo-prev')).toHaveText(['20 × 10', '42,5 × 8']);
+    await expect(page.locator('.wo-last')).toHaveText('Letztes Mal: 14. Dez.');
+    await page.getByLabel('Bankdrücken, Satz 2: kg').fill('45');
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 2 abhaken' }).click();
+    await finish(page);
+    await expect(page.locator('.record-row')).toHaveCount(1);
+    await expect(page.locator('.record-row')).toContainText('Bankdrücken');
+    await expect(page.locator('.record-row')).toContainText('45 kg (vorher 42,5 kg)');
+
+    await page.goto('/#/training/verlauf');
+    await expect(page.locator('.history-row')).toHaveCount(2);
+    await expect(page.locator('.history-row').first()).toContainText('1 Rekord');
+  });
+
+  test('überlebt einen Neustart; der Timer rechnet mit der Uhrzeit', async ({ page }) => {
+    await openAt(page, MONDAY);
+    await startFromToday(page, 'Push');
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByLabel('Übung 1: Name').fill('Kniebeuge');
+    await page.getByLabel('Kniebeuge, Satz 1: kg').fill('60');
+    await page.getByLabel('Kniebeuge, Satz 1: Wiederholungen').fill('5');
+    await page.getByRole('button', { name: 'Kniebeuge, Satz 1 abhaken' }).click();
+    await expect(restTime(page)).toHaveText('1:30');
+    await page.waitForTimeout(600); // automatisches Speichern abwarten
+
+    // 40 Sekunden später, App neu gestartet: alles da, Pause läuft weiter
+    await page.clock.setFixedTime(at('2026-12-14T09:00:40'));
+    await page.reload();
+    await expect(page.getByLabel('Übung 1: Name')).toHaveValue('Kniebeuge');
+    await expect(page.getByLabel('Kniebeuge, Satz 1: kg')).toHaveValue('60');
+    await expect(page.getByRole('button', { name: 'Kniebeuge, Satz 1: Abhaken zurücknehmen' })).toBeVisible();
+    await expect(restTime(page)).toHaveText('0:50');
+
+    // Bildschirm war länger gesperrt: Pause ist seit 15 s vorbei
+    await page.clock.setFixedTime(at('2026-12-14T09:01:45'));
+    await page.reload();
+    await expect(restBar(page)).toHaveClass(/is-over/);
+    await expect(restBar(page)).toContainText('Pause vorbei');
+    await expect(restTime(page)).toHaveText('+0:15');
+
+    // Von überall erreichbar
+    await page.getByRole('link', { name: 'Heute' }).click();
+    const resume = page.locator('.resume-bar');
+    await expect(resume).toContainText('Push läuft');
+    await expect(resume).toContainText('Pause vorbei');
+    await expect(unitRow(page, 'push').getByRole('link', { name: 'Training fortsetzen' })).toBeVisible();
+    await expect(tabBar(page)).toBeVisible();
+    expect(await touchProblems(page)).toEqual([]);
+    await page.goto('/#/woche');
+    await resume.click();
+    await expect(page).toHaveURL(/#\/training\/laufend$/);
+
+    // Verwerfen: nichts bleibt zurück, Einheit offen
+    await page.getByRole('button', { name: 'Training verwerfen' }).click();
+    await page.getByRole('dialog', { name: 'Training verwerfen?' }).getByRole('button', { name: 'Verwerfen' }).click();
+    await expect(page).toHaveURL(/#\/heute$/);
+    await expect(page.getByRole('button', { name: 'Push abhaken', exact: true })).toBeVisible();
+    await expect(page.locator('.resume-bar')).toHaveCount(0);
+  });
+
+  test('nur ein Training gleichzeitig', async ({ page }) => {
+    await openAt(page, MONDAY);
+    await startFromToday(page, 'Push');
+    await page.goto('/#/heute');
+    await page.getByRole('button', { name: 'Bauch: Training starten' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Bauch starten' });
+    await expect(dialog).toContainText('Es läuft schon ein Training');
+    await dialog.getByRole('button', { name: 'Zum laufenden Training' }).click();
+    await expect(page).toHaveURL(/#\/training\/laufend$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
+  });
+
+  test('Pausenzeit einstellen: unter Mehr und direkt im Training', async ({ page }) => {
+    await openAt(page, MONDAY, '#/mehr/timer');
+    await expect(page.locator('.stepper-value')).toContainText('1:30');
+    await page.getByRole('button', { name: '15 Sekunden länger' }).click();
+    await page.getByRole('button', { name: '15 Sekunden länger' }).click();
+    await expect(page.locator('.stepper-value')).toContainText('2:00');
+    await page.getByRole('button', { name: 'Ton testen' }).click();
+    expect(await touchProblems(page)).toEqual([]);
+
+    await startFromToday(page, 'Push');
+    await expect(restTime(page)).toHaveText('2:00');
+    await page.getByRole('button', { name: 'Pausenzeit 15 Sekunden kürzer' }).click();
+    await expect(restTime(page)).toHaveText('1:45');
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByLabel('Übung 1: Name').fill('Dips');
+    await page.getByRole('button', { name: 'Dips, Satz 1 abhaken' }).click();
+    await expect(restTime(page)).toHaveText('1:45');
+  });
+});
+
+test.describe('Verlauf', () => {
+  test('Notiz, Bearbeiten mit Aufwärmsatz und Dauer, Löschen', async ({ page }) => {
+    await openAt(page, MONDAY);
+    await startFromToday(page, 'Push');
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByLabel('Übung 1: Name').fill('Bankdrücken');
+    await page.getByLabel('Bankdrücken, Satz 1: kg').fill('40');
+    await page.getByLabel('Bankdrücken, Satz 1: Wiederholungen').fill('10');
+    await page.getByRole('button', { name: 'Bankdrücken: Satz hinzufügen' }).click();
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 1: Aufwärmsatz' }).click();
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 1 abhaken' }).click();
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 2 abhaken' }).click();
+    await expect(page.locator('.wo-stats')).toContainText('400 kg');
+    await finish(page);
+    await expect(page.locator('.stat-tile', { hasText: 'Volumen' })).toContainText('400 kg');
+    await expect(page.locator('.wo-set-no.is-warmup')).toHaveText('A');
+
+    // Notiz zum Training
+    await page.getByLabel('Schlaf letzte Nacht (Stunden)').fill('7,5');
+    await page.getByRole('radio', { name: 'Energie 4' }).click();
+    await page.getByLabel('Notiz', { exact: true }).fill('Gut geschlafen, Bank ging leicht');
+    await page.waitForTimeout(700);
+    await page.reload();
+    await expect(page.getByLabel('Schlaf letzte Nacht (Stunden)')).toHaveValue('7,5');
+    await expect(page.getByRole('radio', { name: 'Energie 4' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByLabel('Notiz', { exact: true })).toHaveValue('Gut geschlafen, Bank ging leicht');
+
+    // Bearbeiten: Werte und Dauer ändern, Auswertung passt sich an
+    await page.getByRole('button', { name: 'Bearbeiten' }).click();
+    await page.getByLabel('Bankdrücken, Satz 2: Wiederholungen').fill('12');
+    await expect(page.locator('.stat-tile', { hasText: 'Volumen' })).toContainText('480 kg');
+    await page.getByLabel('Dauer in Minuten').fill('45');
+    await expect(page.locator('.stat-tile', { hasText: 'Dauer' })).toContainText('45 min');
+    expect(await touchProblems(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.locator('.wo-summary-ex')).toContainText('40 × 12');
+    await page.waitForTimeout(700);
+    await page.goto('/#/training/verlauf');
+    await expect(page.locator('.history-row')).toContainText('45 min · 480 kg');
+
+    // Löschen: Training weg, Einheit bleibt abgehakt
+    await page.locator('.history-row').click();
+    await page.getByRole('button', { name: 'Training löschen' }).click();
+    await page.getByRole('dialog', { name: 'Training löschen?' }).getByRole('button', { name: 'Löschen' }).click();
+    await expect(page).toHaveURL(/#\/training\/verlauf$/);
+    await expect(page.locator('.history-row')).toHaveCount(0);
+    await page.goto('/#/heute');
+    await expect(page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' })).toBeVisible();
+    await expect(unitRow(page, 'push').getByRole('link', { name: 'Push: Training ansehen' })).toHaveCount(0);
+  });
+});

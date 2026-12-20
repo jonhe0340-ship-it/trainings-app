@@ -30,7 +30,9 @@ export async function skip(page: Page, name: string, reason: string, note?: stri
  * Sucht zu kleine Touch-Ziele (< 44 px) und Eingabefelder mit Schrift < 16 px (iOS zoomt sonst hinein).
  * Liefert eine Liste der Probleme; leer = alles gut.
  */
-export function touchProblems(page: Page): Promise<string[]> {
+export async function touchProblems(page: Page): Promise<string[]> {
+  // Erst messen, wenn Animationen (z. B. der „Plopp“ beim Abhaken) fertig sind – sonst zählt die Zwischengröße.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   return page.evaluate(() => {
     const out: string[] = [];
     const visible = (el: Element) => {
