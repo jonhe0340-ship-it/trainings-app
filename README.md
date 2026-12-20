@@ -33,6 +33,10 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
   Wochenrückblick (Quote, Skip-Gründe, Volumen, Trainingszeit, schwerster Satz), Erfolge in vier
   Kategorien (Einheiten, Streak „Alles erledigt“, Trainings, Gesamtvolumen) mit Datum der Erreichung –
   alles aus den Daten berechnet, nichts zusätzlich gespeichert. Feinschliff an Diagrammen und Kontrasten.
+- Trainingsmodus: *Mit Wochenplan*, *Ohne Plan* (Einheiten frei eintragen, nichts gilt als verpasst) oder
+  *Ohne Plan, mit Wochenzielen* (Standard 4× Kraft, 3× Cardio; eigene Ziele nach Art oder Einheiten).
+  Wochen-Streak statt Tages-Streaks; die Tages-Streaks pausieren und laufen nach der Rückkehr zum Plan weiter.
+  Ein Wechsel gilt ab heute, frühere Tage bleiben unverändert.
 
 ## Bedienung (Kurzfassung)
 
@@ -53,6 +57,7 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
 | Monatskalender | *Woche → Monat*; Tag antippen zum Nachtragen, wischen zum Blättern |
 | Wochenrückblick | *Woche → Rückblick*; laufende Woche zählt nur bereits fällige Einheiten („bisher“) |
 | Erfolge | *Analyse → Erfolge* |
+| Ohne Plan trainieren, Wochenziele | *Mehr → Trainingsmodus*; Einheiten dann unter *Heute → Einheit hinzufügen* |
 | Vorlage zu einer Einheit (andere Tage) | im Tag den Vorlagennamen unter der Einheit antippen |
 | Nach oben springen | aktiven Tab unten nochmals antippen |
 | Einen Tag anders planen | *Plan ändern* unter den Einheiten → „Nur dieser Tag“ oder „Dauerhaft“ |
