@@ -26,7 +26,7 @@ test('Checkliste oben auf Heute: springt hin, wandert erledigt nach unten; Befin
   await expect(page.locator('.tc-done .tc-label')).toHaveText(['Eintragen, wie es dir geht']);
   // 5 h, Stimmung 4, Energie 3 → 54
   await expect(score).toHaveAttribute('aria-label', 'Befinden: heute 54, gestern 100 von 100');
-  await expect(score.locator('.wb-ring-number').first()).toHaveText('54');
+  await expect(score.locator('.wb-ring-gross .wb-ring-number')).toHaveText('54');
 
   // Training: irgendein Eintrag reicht
   await open.getByRole('button', { name: 'Trainieren' }).click();
