@@ -340,3 +340,34 @@ test.describe('Verlauf', () => {
     await expect(unitRow(page, 'push').getByRole('link', { name: 'Push: Training ansehen' })).toHaveCount(0);
   });
 });
+
+test.describe('Pausen-Timer aus', () => {
+  test('unter Mehr ausschalten: im Training keine Pause, wieder an: Pause startet', async ({ page }) => {
+    await openAt(page, MONDAY, '#/mehr/timer');
+    const timer = page.getByRole('radiogroup', { name: 'Pausen-Timer' });
+    await expect(timer.getByRole('radio', { name: 'An' })).toHaveAttribute('aria-checked', 'true');
+    await timer.getByRole('radio', { name: 'Aus' }).click();
+    await expect(page.getByRole('button', { name: '15 Sekunden länger' })).toHaveCount(0);
+    await expect(page.getByText('Aus: Nach einem Satz startet keine Pause')).toBeVisible();
+
+    await startFromToday(page, 'Push');
+    await expect(restBar(page)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByLabel('Übung 1: Name').fill('Dips');
+    await page.getByRole('button', { name: 'Dips, Satz 1 abhaken' }).click();
+    await expect(page.getByRole('button', { name: 'Dips, Satz 1: Abhaken zurücknehmen' })).toBeVisible();
+    await expect(restBar(page)).toHaveCount(0);
+
+    // Nach Neustart bleibt es aus; wieder einschalten
+    await page.goto('/#/mehr/timer');
+    await page.reload();
+    await expect(timer.getByRole('radio', { name: 'Aus' })).toHaveAttribute('aria-checked', 'true');
+    await timer.getByRole('radio', { name: 'An' }).click();
+    await expect(page.locator('.stepper-value')).toContainText('1:30');
+    await page.goto('/#/training/laufend');
+    // Satz neu abhaken → jetzt startet die Pause
+    await page.getByRole('button', { name: 'Dips, Satz 1: Abhaken zurücknehmen' }).click();
+    await page.getByRole('button', { name: 'Dips, Satz 1 abhaken' }).click();
+    await expect(restBar(page)).toHaveClass(/is-running/);
+  });
+});

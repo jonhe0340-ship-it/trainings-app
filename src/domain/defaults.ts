@@ -35,6 +35,7 @@ export function defaultSettings(now: Date): Settings {
     lastBackupAt: null,
     theme: 'system',
     restSeconds: DEFAULT_REST_SECONDS,
+    restEnabled: true,
     trainingModes: [],
     weeklyGoals: [],
   };

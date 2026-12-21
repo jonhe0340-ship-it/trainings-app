@@ -1,15 +1,24 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
-import { loadCore } from '../../db/repo';
-import type { CoreData } from '../../db/repo';
-import { loadTemplates, saveTemplate } from '../../db/templateRepo';
-import { newId } from '../../db/ids';
-import { discardWorkout, finishWorkout, loadWorkouts } from '../../db/workoutRepo';
-import { formatTime } from '../../domain/dates';
-import { formatVolume } from '../../domain/templates';
-import { beatsRecord } from '../../domain/records';
-import type { Template, Workout, WorkoutExercise, WorkoutSet } from '../../domain/types';
-import { applyToTemplate, structureChanged } from '../../domain/workoutEdit';
-import type { EditScope } from '../../domain/workoutEdit';
+import { useMemo, useRef, useState } from "preact/hooks";
+import { loadCore } from "../../db/repo";
+import type { CoreData } from "../../db/repo";
+import { loadTemplates, saveTemplate } from "../../db/templateRepo";
+import { newId } from "../../db/ids";
+import {
+  discardWorkout,
+  finishWorkout,
+  loadWorkouts,
+} from "../../db/workoutRepo";
+import { formatTime } from "../../domain/dates";
+import { formatVolume } from "../../domain/templates";
+import { beatsRecord } from "../../domain/records";
+import type {
+  Template,
+  Workout,
+  WorkoutExercise,
+  WorkoutSet,
+} from "../../domain/types";
+import { applyToTemplate, structureChanged } from "../../domain/workoutEdit";
+import type { EditScope } from "../../domain/workoutEdit";
 import {
   adjustRest,
   formatClock,
@@ -23,22 +32,28 @@ import {
   startRest,
   workoutDuration,
   workoutVolume,
-} from '../../domain/workouts';
-import { useNow } from '../../hooks/useNow';
-import { useQuery } from '../../hooks/useQuery';
-import { useRestSeconds } from '../../hooks/useRestSeconds';
-import { useWakeLock } from '../../hooks/useWakeLock';
-import { useWorkoutDraft } from '../../hooks/useWorkoutDraft';
-import { href, navigate } from '../../router';
-import { Banner, Button, Loading, PageHeader, Section } from '../../ui/components';
-import { ConfirmSheet } from '../../ui/ConfirmSheet';
-import { Icon } from '../../ui/icons';
-import { Sheet } from '../../ui/Sheet';
-import { showToast } from '../../ui/toast';
-import { unlockAudio } from '../../ui/sound';
-import { markJustFinished } from './finished';
-import { RestBar } from './RestTimer';
-import { WorkoutExercises, collectExerciseNames } from './WorkoutExercises';
+} from "../../domain/workouts";
+import { useNow } from "../../hooks/useNow";
+import { useQuery } from "../../hooks/useQuery";
+import { useRestSeconds } from "../../hooks/useRestSeconds";
+import { useWakeLock } from "../../hooks/useWakeLock";
+import { useWorkoutDraft } from "../../hooks/useWorkoutDraft";
+import { href, navigate } from "../../router";
+import {
+  Banner,
+  Button,
+  Loading,
+  PageHeader,
+  Section,
+} from "../../ui/components";
+import { ConfirmSheet } from "../../ui/ConfirmSheet";
+import { Icon } from "../../ui/icons";
+import { Sheet } from "../../ui/Sheet";
+import { showToast } from "../../ui/toast";
+import { unlockAudio } from "../../ui/sound";
+import { markJustFinished } from "./finished";
+import { RestBar } from "./RestTimer";
+import { WorkoutExercises, collectExerciseNames } from "./WorkoutExercises";
 
 function Elapsed({ startedAt }: { startedAt: number }) {
   const now = useNow(1000);
@@ -49,7 +64,15 @@ function Elapsed({ startedAt }: { startedAt: number }) {
   );
 }
 
-function FinishSheet({ workout, onFinish, onClose }: { workout: Workout; onFinish: () => Promise<void>; onClose: () => void }) {
+function FinishSheet({
+  workout,
+  onFinish,
+  onClose,
+}: {
+  workout: Workout;
+  onFinish: () => Promise<void>;
+  onClose: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   const { done, total } = setCounts(workout);
   const volume = workoutVolume(workout);
@@ -64,17 +87,29 @@ function FinishSheet({ workout, onFinish, onClose }: { workout: Workout; onFinis
   return (
     <Sheet title="Training beenden?" onClose={onClose}>
       <p>
-        {done} von {total} Sätzen abgehakt · {formatDuration(workoutDuration(workout, Date.now()))}
-        {volume > 0 ? ` · ${formatVolume(volume)} kg` : ''}
+        {done} von {total} Sätzen abgehakt ·{" "}
+        {formatDuration(workoutDuration(workout, Date.now()))}
+        {volume > 0 ? ` · ${formatVolume(volume)} kg` : ""}
       </p>
-      {done < total && done > 0 && <p class="hint">Nicht abgehakte Sätze bleiben gespeichert, zählen aber nicht.</p>}
+      {done < total && done > 0 && (
+        <p class="hint">
+          Nicht abgehakte Sätze bleiben gespeichert, zählen aber nicht.
+        </p>
+      )}
       {done === 0 && (
         <Banner tone="warn" title="Noch kein Satz abgehakt">
-          Die Einheit wird trotzdem abgehakt. Wenn du nicht trainiert hast, verwirf das Training lieber.
+          Die Einheit wird trotzdem abgehakt. Wenn du nicht trainiert hast,
+          verwirf das Training lieber.
         </Banner>
       )}
       <div class="sheet-actions">
-        <Button variant="primary" icon="check" block disabled={busy} onClick={finish}>
+        <Button
+          variant="primary"
+          icon="check"
+          block
+          disabled={busy}
+          onClick={finish}
+        >
           Beenden und speichern
         </Button>
         <Button block disabled={busy} onClick={onClose}>
@@ -95,29 +130,49 @@ function ScopeSheet({
   onChoose: (scope: EditScope) => void;
   onClose: () => void;
 }) {
-  const name = template ? `„${template.name.trim() || 'Ohne Namen'}“` : '';
+  const name = template ? `„${template.name.trim() || "Ohne Namen"}“` : "";
   return (
     <Sheet title="Training bearbeiten" onClose={onClose}>
-      <p>Übungen, Sätze und Aufwärmsätze ändern. Wie lange soll die Änderung gelten?</p>
+      <p>
+        Übungen, Sätze und Aufwärmsätze ändern. Wie lange soll die Änderung
+        gelten?
+      </p>
       <div class="start-list">
-        <button type="button" class="start-option" onClick={() => onChoose('day')}>
+        <button
+          type="button"
+          class="start-option"
+          onClick={() => onChoose("day")}
+        >
           <span class="start-text">
             <span class="start-name">Nur heute</span>
-            <span class="start-meta">Nur dieses Training. Die gespeicherten Übungen bleiben, wie sie sind.</span>
+            <span class="start-meta">
+              Nur dieses Training. Die gespeicherten Übungen bleiben, wie sie
+              sind.
+            </span>
           </span>
           <Icon name="chevronRight" size={20} />
         </button>
         {template && (
-          <button type="button" class="start-option" onClick={() => onChoose('permanent')}>
+          <button
+            type="button"
+            class="start-option"
+            onClick={() => onChoose("permanent")}
+          >
             <span class="start-text">
               <span class="start-name">Für immer</span>
-              <span class="start-meta">Ändert auch die Übungen von {name} für alle nächsten Trainings.</span>
+              <span class="start-meta">
+                Ändert auch die Übungen von {name} für alle nächsten Trainings.
+              </span>
             </span>
             <Icon name="chevronRight" size={20} />
           </button>
         )}
       </div>
-      {!template && <p class="hint">Dieses Training wurde leer gestartet – Änderungen gelten nur heute.</p>}
+      {!template && (
+        <p class="hint">
+          Dieses Training wurde leer gestartet – Änderungen gelten nur heute.
+        </p>
+      )}
     </Sheet>
   );
 }
@@ -147,18 +202,28 @@ function LiveTraining({
   const [asking, setAsking] = useState(false);
   // Gesperrt, außer bei einem leeren Training ohne Vorlage – da gibt es sonst nichts einzutragen.
   const [editing, setEditing] = useState<Editing | null>(() =>
-    initial.exercises.length === 0 && !initial.templateId ? { scope: 'day', before: [] } : null,
+    initial.exercises.length === 0 && !initial.templateId
+      ? { scope: "day", before: [] }
+      : null,
   );
   useWakeLock(true);
   const template = templates.find((t) => t.id === draft.templateId) ?? null;
 
   /** „Für immer“: Änderungen am Aufbau in die Vorlage übernehmen. */
   const applyPermanent = async () => {
-    if (!editing || editing.scope !== 'permanent' || !template) return;
+    if (!editing || editing.scope !== "permanent" || !template) return;
     const after = latest.current.exercises;
     if (!structureChanged(editing.before, after)) return;
-    await saveTemplate({ ...template, exercises: applyToTemplate(template.exercises, editing.before, after, newId) });
-    showToast(`Übungen von „${template.name.trim() || 'Ohne Namen'}“ geändert`);
+    await saveTemplate({
+      ...template,
+      exercises: applyToTemplate(
+        template.exercises,
+        editing.before,
+        after,
+        newId,
+      ),
+    });
+    showToast(`Übungen von „${template.name.trim() || "Ohne Namen"}“ geändert`);
   };
 
   const doneEditing = async () => {
@@ -171,13 +236,20 @@ function LiveTraining({
   };
 
   const unit = core.unitTypes.find((u) => u.id === draft.unitTypeId);
-  const [restSeconds, adjustDefaultRest] = useRestSeconds(core.settings.restSeconds);
+  const [restSeconds, adjustDefaultRest] = useRestSeconds(
+    core.settings.restSeconds,
+  );
   const { done, total } = setCounts(draft);
   const volume = workoutVolume(draft);
 
   // Rekorde: bisherige Bestwerte aus früheren Trainings; schon gemeldete Rekorde nicht doppelt melden.
-  const bests = useMemo(() => previousBests(history, initial.id), [history, initial.id]);
-  const announced = useRef(new Map<string, NonNullable<ReturnType<typeof bestSet>>>());
+  const bests = useMemo(
+    () => previousBests(history, initial.id),
+    [history, initial.id],
+  );
+  const announced = useRef(
+    new Map<string, NonNullable<ReturnType<typeof bestSet>>>(),
+  );
 
   const checkRecord = (exerciseName: string, set: WorkoutSet) => {
     const key = normName(exerciseName);
@@ -187,12 +259,23 @@ function LiveTraining({
     const already = announced.current.get(key);
     if (already && compareRecordSets(candidate, already) <= 0) return;
     announced.current.set(key, candidate);
-    showToast(`Neuer Rekord! ${exerciseName.trim()}: ${formatRecordSet(candidate)} (vorher ${formatRecordSet(previous)})`);
+    showToast(
+      `Neuer Rekord! ${exerciseName.trim()}: ${formatRecordSet(candidate)} (vorher ${formatRecordSet(previous)})`,
+    );
   };
 
   const onSetDone = (exerciseName: string, set: WorkoutSet) => {
     unlockAudio(); // Safari erlaubt den Ton später nur, wenn er bei einer Berührung freigeschaltet wurde.
-    change((w) => ({ ...w, rest: startRest(Date.now(), restSeconds) }), true);
+    // Pausen-Timer unter Mehr ausgeschaltet: Satz trotzdem sofort speichern, aber keine Pause starten.
+    change(
+      (w) => ({
+        ...w,
+        rest: core.settings.restEnabled
+          ? startRest(Date.now(), restSeconds)
+          : w.rest,
+      }),
+      true,
+    );
     checkRecord(exerciseName, set);
   };
 
@@ -207,18 +290,22 @@ function LiveTraining({
   const discard = async () => {
     cancel();
     await discardWorkout(draft.id);
-    navigate('heute');
+    navigate("heute");
   };
 
   return (
     // Jede Berührung hält den Ton für das Pausenende freigeschaltet (iOS pausiert ihn im Hintergrund).
     <main class="screen training-screen" onPointerDown={unlockAudio}>
       <PageHeader
-        kicker={`${unit?.name ?? 'Training'} · seit ${formatTime(draft.startedAt)}`}
-        title={draft.title || unit?.name || 'Training'}
-        back={{ path: 'heute', label: 'Heute' }}
+        kicker={`${unit?.name ?? "Training"} · seit ${formatTime(draft.startedAt)}`}
+        title={draft.title || unit?.name || "Training"}
+        back={{ path: "heute", label: "Heute" }}
         actions={
-          <Button variant="primary" icon="check" onClick={() => setFinishing(true)}>
+          <Button
+            variant="primary"
+            icon="check"
+            onClick={() => setFinishing(true)}
+          >
             Beenden
           </Button>
         }
@@ -238,13 +325,13 @@ function LiveTraining({
         </span>
       </div>
 
-      <div class={`wo-edit-bar${editing ? ' is-editing' : ''}`}>
+      <div class={`wo-edit-bar${editing ? " is-editing" : ""}`}>
         <span class="wo-edit-text">
           {!editing
-            ? 'Übungen und Sätze sind gesperrt'
-            : editing.scope === 'permanent'
-              ? `Bearbeiten · für immer („${template?.name.trim() || 'Ohne Namen'}“)`
-              : 'Bearbeiten · nur heute'}
+            ? "Übungen und Sätze sind gesperrt"
+            : editing.scope === "permanent"
+              ? `Bearbeiten · für immer („${template?.name.trim() || "Ohne Namen"}“)`
+              : "Bearbeiten · nur heute"}
         </span>
         {editing ? (
           <Button variant="primary" icon="check" onClick={doneEditing}>
@@ -268,37 +355,73 @@ function LiveTraining({
 
       <Section>
         <div class="stack wo-end">
-          <Button variant="primary" icon="check" block onClick={() => setFinishing(true)}>
+          <Button
+            variant="primary"
+            icon="check"
+            block
+            onClick={() => setFinishing(true)}
+          >
             Training beenden
           </Button>
-          <Button variant="danger" icon="trash" block onClick={() => setDiscarding(true)}>
+          <Button
+            variant="danger"
+            icon="trash"
+            block
+            onClick={() => setDiscarding(true)}
+          >
             Training verwerfen
           </Button>
         </div>
       </Section>
 
-      <RestBar
-        rest={draft.rest}
-        defaultSeconds={restSeconds}
-        onAdjust={(delta) => change((w) => ({ ...w, rest: w.rest && adjustRest(w.rest, delta, Date.now()) }), true)}
-        onEnd={() => change((w) => ({ ...w, rest: null }), true)}
-        onDefaultAdjust={adjustDefaultRest}
-      />
+      {/* Timer aus: Leiste nur, falls noch eine Pause von vorher läuft */}
+      {(core.settings.restEnabled || draft.rest) && (
+        <RestBar
+          rest={draft.rest}
+          defaultSeconds={restSeconds}
+          onAdjust={(delta) =>
+            change(
+              (w) => ({
+                ...w,
+                rest: w.rest && adjustRest(w.rest, delta, Date.now()),
+              }),
+              true,
+            )
+          }
+          onEnd={() => change((w) => ({ ...w, rest: null }), true)}
+          onDefaultAdjust={adjustDefaultRest}
+        />
+      )}
 
       {asking && (
         <ScopeSheet
           template={template}
           onChoose={(scope) => {
-            setEditing({ scope, before: structuredClone(latest.current.exercises) });
+            setEditing({
+              scope,
+              before: structuredClone(latest.current.exercises),
+            });
             setAsking(false);
           }}
           onClose={() => setAsking(false)}
         />
       )}
-      {finishing && <FinishSheet workout={draft} onFinish={finish} onClose={() => setFinishing(false)} />}
+      {finishing && (
+        <FinishSheet
+          workout={draft}
+          onFinish={finish}
+          onClose={() => setFinishing(false)}
+        />
+      )}
       {discarding && (
-        <ConfirmSheet title="Training verwerfen?" confirmLabel="Verwerfen" onConfirm={discard} onClose={() => setDiscarding(false)}>
-          Alle Eingaben dieses Trainings werden gelöscht. Die Einheit bleibt offen. Das lässt sich nicht rückgängig machen.
+        <ConfirmSheet
+          title="Training verwerfen?"
+          confirmLabel="Verwerfen"
+          onConfirm={discard}
+          onClose={() => setDiscarding(false)}
+        >
+          Alle Eingaben dieses Trainings werden gelöscht. Die Einheit bleibt
+          offen. Das lässt sich nicht rückgängig machen.
         </ConfirmSheet>
       )}
     </main>
@@ -307,17 +430,22 @@ function LiveTraining({
 
 /** Trainingsmodus: Vollbild ohne Tab-Leiste, Pausen-Timer am unteren Rand. */
 export function Training() {
-  const { data: workouts } = useQuery('workouts', loadWorkouts);
-  const { data: core } = useQuery('core', loadCore);
-  const { data: templates } = useQuery('templates', loadTemplates);
+  const { data: workouts } = useQuery("workouts", loadWorkouts);
+  const { data: core } = useQuery("core", loadCore);
+  const { data: templates } = useQuery("templates", loadTemplates);
   if (!workouts || !core || !templates) return <Loading />;
-  const active = workouts.find((w) => w.status === 'active');
+  const active = workouts.find((w) => w.status === "active");
   if (!active) {
     return (
       <main class="screen">
-        <PageHeader title="Kein laufendes Training" back={{ path: 'heute', label: 'Heute' }} />
-        <p class="hint">Starte ein Training direkt an einer Kraft-Einheit unter „Heute“.</p>
-        <a class="text-link" href={href('training/verlauf')}>
+        <PageHeader
+          title="Kein laufendes Training"
+          back={{ path: "heute", label: "Heute" }}
+        />
+        <p class="hint">
+          Starte ein Training direkt an einer Kraft-Einheit unter „Heute“.
+        </p>
+        <a class="text-link" href={href("training/verlauf")}>
           Zum Verlauf
         </a>
       </main>

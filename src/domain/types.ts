@@ -249,6 +249,8 @@ export interface Settings {
   theme: ThemePref;
   /** Standard-Pausenzeit im Trainingsmodus (Sekunden). */
   restSeconds: number;
+  /** Pausen-Timer nach jedem Satz starten? Aus = keine Pause, kein Ton. */
+  restEnabled: boolean;
   /** Wechsel des Trainingsmodus; leer = immer Wochenplan. */
   trainingModes: ModeChange[];
   /** Wochenziele für den Modus „Ohne Plan, mit Zielen“. */

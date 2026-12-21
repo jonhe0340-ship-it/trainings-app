@@ -23,6 +23,7 @@ export function settingsFromRecords(records: readonly SettingRecord[], now: Date
   // Listen aus Datenbank oder Backup nie ungeprüft übernehmen
   settings.trainingModes = normalizeModes(settings.trainingModes);
   settings.weeklyGoals = normalizeGoals(settings.weeklyGoals);
+  settings.restEnabled = settings.restEnabled !== false;
   return settings as unknown as Settings;
 }
 
