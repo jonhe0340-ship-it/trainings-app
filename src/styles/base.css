@@ -1744,7 +1744,8 @@ select {
   place-items: center;
 }
 
-.ring svg {
+/* Nur der Ring selbst liegt hinten – nicht das Häkchen in der Mitte (sonst rutscht es aus der Mitte) */
+.ring > svg {
   position: absolute;
   inset: 0;
 }
@@ -1760,6 +1761,9 @@ select {
 
 .ring-label {
   position: relative;
+  display: grid;
+  place-items: center;
+  line-height: 1;
   font-size: 15px;
   font-weight: 700;
 }

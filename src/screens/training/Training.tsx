@@ -51,7 +51,6 @@ import { Icon } from "../../ui/icons";
 import { Sheet } from "../../ui/Sheet";
 import { showToast } from "../../ui/toast";
 import { unlockAudio } from "../../ui/sound";
-import { markJustFinished } from "./finished";
 import { RestBar } from "./RestTimer";
 import { WorkoutExercises, collectExerciseNames } from "./WorkoutExercises";
 
@@ -285,8 +284,15 @@ function LiveTraining({
     setEditing(null);
     cancel();
     const saved = await finishWorkout(latest.current);
-    markJustFinished(saved.id);
-    navigate(`training/verlauf/${saved.id}`);
+    // Zurück auf „Heute“; die Zusammenfassung bleibt über „Ansehen“ (und im Verlauf) erreichbar.
+    // Ein Seitenwechsel blendet Hinweise aus – darum erst zeigen, wenn „Heute“ offen ist.
+    const showSaved = () =>
+      showToast(`Training gespeichert${unit ? ` · ${unit.name} abgehakt` : ""}`, {
+        label: "Ansehen",
+        run: () => navigate(`training/verlauf/${saved.id}`),
+      });
+    window.addEventListener("hashchange", showSaved, { once: true });
+    navigate("heute");
   };
 
   const discard = async () => {

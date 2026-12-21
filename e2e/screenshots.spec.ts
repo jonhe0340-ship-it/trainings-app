@@ -133,7 +133,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await settled();
     await page.screenshot({ path: `${dir}/${scheme}-beenden.png` });
     await page.getByRole('button', { name: 'Beenden und speichern' }).click();
-    await page.getByText('Training gespeichert').waitFor();
+    await page.locator('.toast').getByRole('button', { name: 'Ansehen' }).click();
     await page.getByRole('radio', { name: 'Energie 4' }).click();
     await settled();
     await full(`${dir}/${scheme}-zusammenfassung.png`);

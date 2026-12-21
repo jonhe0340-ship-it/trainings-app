@@ -42,6 +42,8 @@ test.describe('Persönliche Rekorde', () => {
 
     await page.getByRole('button', { name: 'Beenden', exact: true }).click();
     await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Beenden und speichern' }).click();
+    await expect(page).toHaveURL(/#\/heute$/);
+    await page.locator('.toast').getByRole('button', { name: 'Ansehen' }).click();
     await expect(page.locator('.record-row')).toContainText('62,5 kg × 7 (vorher 62,5 kg × 6)');
 
     await page.goto('/#/mehr/rekorde');

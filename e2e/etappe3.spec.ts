@@ -40,8 +40,11 @@ async function finish(page: Page) {
   await page.getByRole('button', { name: 'Beenden', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Training beenden?' });
   await dialog.getByRole('button', { name: 'Beenden und speichern' }).click();
+  // Nach dem Beenden zurück auf „Heute“; „Ansehen“ öffnet die Zusammenfassung
+  await expect(page).toHaveURL(/#\/heute$/);
+  await expect(page.locator('.toast')).toContainText('Training gespeichert');
+  await page.locator('.toast').getByRole('button', { name: 'Ansehen' }).click();
   await expect(page).toHaveURL(/#\/training\/verlauf\/[\w-]+$/);
-  await expect(page.getByText('Training gespeichert')).toBeVisible();
 }
 
 test.describe('Trainingsmodus', () => {

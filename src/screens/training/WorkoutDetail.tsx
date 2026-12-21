@@ -25,7 +25,6 @@ import { Button, Card, Loading, PageHeader, Section } from '../../ui/components'
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { Icon } from '../../ui/icons';
 import { NumberField } from '../../ui/NumberField';
-import { takeJustFinished } from './finished';
 import { WorkoutExercises, collectExerciseNames } from './WorkoutExercises';
 
 const BACK = { path: 'training/verlauf', label: 'Verlauf' };
@@ -138,7 +137,6 @@ function Detail({
   exerciseNames: string[];
 }) {
   const today = useToday();
-  const [fresh] = useState(() => takeJustFinished(initial.id));
   const { draft, change, cancel } = useWorkoutDraft(initial);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -166,18 +164,6 @@ function Detail({
           </Button>
         }
       />
-
-      {fresh && (
-        <div class="done-card">
-          <span class="done-icon">
-            <Icon name="check" size={26} />
-          </span>
-          <div>
-            <strong>Training gespeichert</strong>
-            <p>{unit ? `${unit.name} ist für ${formatDayMonth(draft.date)} abgehakt.` : 'Die Einheit ist abgehakt.'}</p>
-          </div>
-        </div>
-      )}
 
       <div class="stat-tiles">
         <div class="stat-tile">
