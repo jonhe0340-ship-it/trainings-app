@@ -6,34 +6,13 @@ import { AppDbError } from './db/open';
 import { describeError } from './db/errors';
 import { href, useRoute } from './router';
 import { Heute } from './screens/heute/Heute';
-import { Daten } from './screens/mehr/Daten';
-import { Darstellung } from './screens/mehr/Darstellung';
 import { Mehr } from './screens/mehr/Mehr';
-import { Modus } from './screens/mehr/Modus';
-import { Einheiten } from './screens/mehr/Einheiten';
-import { Plan } from './screens/mehr/Plan';
-import { StreakSettings } from './screens/mehr/StreakSettings';
-import { Rekorde } from './screens/mehr/Rekorde';
-import { TimerSettings } from './screens/mehr/TimerSettings';
-import { Befinden } from './screens/analyse/Befinden';
-import { Erfolge } from './screens/analyse/Erfolge';
-import { Koerpergewicht } from './screens/analyse/Koerpergewicht';
-import { Laeufe } from './screens/analyse/Laeufe';
-import { UebungDetail } from './screens/analyse/UebungDetail';
-import { Uebungen } from './screens/analyse/Uebungen';
-import { RunDetail } from './screens/laeufe/RunDetail';
 import { RunForm } from './screens/laeufe/RunForm';
 import { RestBeeper } from './screens/training/RestTimer';
 import { Training } from './screens/training/Training';
-import { Verlauf } from './screens/training/Verlauf';
-import { VorlageEditor } from './screens/training/VorlageEditor';
-import { Vorlagen } from './screens/training/Vorlagen';
-import { WorkoutDetail } from './screens/training/WorkoutDetail';
 import { loadWorkouts } from './db/workoutRepo';
 import { useQuery } from './hooks/useQuery';
 import { Tag } from './screens/woche/Tag';
-import { Monat } from './screens/woche/Monat';
-import { Rueckblick } from './screens/woche/Rueckblick';
 import { Woche } from './screens/woche/Woche';
 import { setThemePref } from './theme';
 import { BottomStack, ErrorBanners } from './ui/Banners';
@@ -42,6 +21,30 @@ import { Icon } from './ui/icons';
 import type { IconName } from './ui/icons';
 import { downloadFile } from './ui/files';
 import { backupFileName } from './db/backup';
+import { lazyScreen, preloadScreens } from './lazy';
+
+// Selten gebrauchte Seiten: erst bei Bedarf laden (siehe lazy.tsx)
+const Daten = lazyScreen(() => import('./screens/mehr/Daten').then((m) => m.Daten));
+const Darstellung = lazyScreen(() => import('./screens/mehr/Darstellung').then((m) => m.Darstellung));
+const Modus = lazyScreen(() => import('./screens/mehr/Modus').then((m) => m.Modus));
+const Einheiten = lazyScreen(() => import('./screens/mehr/Einheiten').then((m) => m.Einheiten));
+const Plan = lazyScreen(() => import('./screens/mehr/Plan').then((m) => m.Plan));
+const StreakSettings = lazyScreen(() => import('./screens/mehr/StreakSettings').then((m) => m.StreakSettings));
+const Rekorde = lazyScreen(() => import('./screens/mehr/Rekorde').then((m) => m.Rekorde));
+const TimerSettings = lazyScreen(() => import('./screens/mehr/TimerSettings').then((m) => m.TimerSettings));
+const Befinden = lazyScreen(() => import('./screens/analyse/Befinden').then((m) => m.Befinden));
+const Erfolge = lazyScreen(() => import('./screens/analyse/Erfolge').then((m) => m.Erfolge));
+const Koerpergewicht = lazyScreen(() => import('./screens/analyse/Koerpergewicht').then((m) => m.Koerpergewicht));
+const Laeufe = lazyScreen(() => import('./screens/analyse/Laeufe').then((m) => m.Laeufe));
+const UebungDetail = lazyScreen(() => import('./screens/analyse/UebungDetail').then((m) => m.UebungDetail));
+const Uebungen = lazyScreen(() => import('./screens/analyse/Uebungen').then((m) => m.Uebungen));
+const RunDetail = lazyScreen(() => import('./screens/laeufe/RunDetail').then((m) => m.RunDetail));
+const Verlauf = lazyScreen(() => import('./screens/training/Verlauf').then((m) => m.Verlauf));
+const VorlageEditor = lazyScreen(() => import('./screens/training/VorlageEditor').then((m) => m.VorlageEditor));
+const Vorlagen = lazyScreen(() => import('./screens/training/Vorlagen').then((m) => m.Vorlagen));
+const WorkoutDetail = lazyScreen(() => import('./screens/training/WorkoutDetail').then((m) => m.WorkoutDetail));
+const Monat = lazyScreen(() => import('./screens/woche/Monat').then((m) => m.Monat));
+const Rueckblick = lazyScreen(() => import('./screens/woche/Rueckblick').then((m) => m.Rueckblick));
 
 const TABS: ReadonlyArray<{ id: string; path: string; label: string; icon: IconName }> = [
   { id: 'heute', path: 'heute', label: 'Heute', icon: 'heute' },
@@ -176,6 +179,8 @@ export function App() {
           .then((s) => setThemePref(s.theme))
           .catch(() => undefined);
         void ensurePersistence();
+        // Rest der App still nachladen, wenn der Start erledigt ist
+        setTimeout(preloadScreens, 1500);
       },
       (error: unknown) => setStatus({ error }),
     );

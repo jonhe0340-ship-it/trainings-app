@@ -15,6 +15,13 @@ test('App startet nach dem ersten Besuch auch ohne Netz', async ({ page, context
   await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible();
   await page.getByRole('link', { name: 'Woche' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Woche' })).toBeVisible();
+  // Erst bei Bedarf geladene Seiten kommen offline aus dem Zwischenspeicher
+  await page.getByRole('link', { name: 'Analyse' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Analyse' })).toBeVisible();
+  await page.goto('/#/mehr/rekorde');
+  await expect(page.getByRole('heading', { level: 1, name: 'Rekorde' })).toBeVisible();
+  await page.goto('/#/woche/rueckblick/monat');
+  await expect(page.locator('.page-subtitle')).toContainText('Monat');
 
   // Manifest für „Zum Home-Bildschirm“
   await context.setOffline(false);
