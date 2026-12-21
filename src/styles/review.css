@@ -122,3 +122,13 @@
 .rv-screen > .segmented[role="radiogroup"] {
   margin-bottom: 12px;
 }
+
+/* Kranktage (ohne Plan) */
+.rv-sick-text {
+  margin: 0;
+  padding: 14px 16px;
+}
+
+.rv-sick-text strong {
+  font-variant-numeric: tabular-nums;
+}

@@ -47,11 +47,12 @@ export function StreakSettings() {
           </p>
           <p>
             <strong>Krank oder Verletzt:</strong> Überspringst du eine Einheit mit diesem Grund, zählt der Tag nicht als
-            Pause.
+            Pause. Mit dem Knopf „Krank / Verletzt“ markierst du den ganzen Tag.
           </p>
           <p>
             <strong>Aktive Wochen:</strong> Eine Woche (Mo–So) zählt, wenn du mindestens eine Kraft- und eine
-            Cardio-Einheit abgehakt hast. Die laufende Woche unterbricht nicht.
+            Cardio-Einheit abgehakt hast. Die laufende Woche unterbricht nicht. Eine Woche mit mindestens 4 Kranktagen ist
+            eingefroren.
           </p>
           <p>Beide Streaks gelten gleich in jedem Trainingsmodus.</p>
         </Card>

@@ -1,4 +1,5 @@
 import { useMemo } from 'preact/hooks';
+import { loadDayNotes } from '../../db/dayNoteRepo';
 import { loadCore } from '../../db/repo';
 import { loadWorkouts } from '../../db/workoutRepo';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../../domain/badges';
 import type { BadgeCategory, BadgeTrack } from '../../domain/badges';
 import { formatDayMonth, formatNumeric } from '../../domain/dates';
+import { sickDays } from '../../domain/dayNotes';
 import type { DateKey } from '../../domain/types';
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
@@ -38,16 +40,19 @@ export function Erfolge() {
   const today = useToday();
   const { data: core } = useQuery('core', loadCore);
   const { data: workouts } = useQuery('workouts', loadWorkouts);
+  const { data: notes } = useQuery('dayNotes', loadDayNotes);
 
   const report = useMemo(() => {
-    if (!core || !workouts) return undefined;
+    if (!core || !workouts || !notes) return undefined;
     return computeBadges({
       today,
       streakStart: core.settings.streakStart,
       entries: core.entries,
       workouts,
+      // Kranktage unterbrechen den Streak nicht
+      sickDays: sickDays(notes),
     });
-  }, [core, workouts, today]);
+  }, [core, workouts, notes, today]);
 
   return (
     <main class="screen">

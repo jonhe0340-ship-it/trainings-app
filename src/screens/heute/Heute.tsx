@@ -1,5 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import { loadCore } from '../../db/repo';
+import { loadDayNotes } from '../../db/dayNoteRepo';
+import { sickDays } from '../../domain/dayNotes';
 import type { CoreData } from '../../db/repo';
 import { daysSince, isBackupDue } from '../../domain/backupReminder';
 import { formatLong, startOfWeek } from '../../domain/dates';
@@ -42,17 +44,28 @@ function BackupReminder({ core }: { core: CoreData }) {
 export function Heute() {
   const today = useToday();
   const { data: core } = useQuery('core', loadCore);
+  const { data: notes } = useQuery('dayNotes', loadDayNotes);
+  const sick = useMemo(() => (notes ? sickDays(notes) : undefined), [notes]);
 
   const report = useMemo(
-    () => (core ? computeStreak({ today, start: core.settings.streakStart, entries: core.entries }) : undefined),
-    [core, today],
+    () =>
+      core && sick
+        ? computeStreak({ today, start: core.settings.streakStart, entries: core.entries, sickDays: sick })
+        : undefined,
+    [core, sick, today],
   );
 
   const activeWeeks = useMemo(() => {
-    if (!core) return undefined;
+    if (!core || !sick) return undefined;
     const kinds = new Map(core.unitTypes.map((u) => [u.id, u.kind]));
-    return computeActiveWeeks({ today, start: core.settings.streakStart, entries: core.entries, kindOf: (id) => kinds.get(id) });
-  }, [core, today]);
+    return computeActiveWeeks({
+      today,
+      start: core.settings.streakStart,
+      entries: core.entries,
+      sickDays: sick,
+      kindOf: (id) => kinds.get(id),
+    });
+  }, [core, sick, today]);
 
   const progress = useMemo(
     () => (core ? dayProgress(plannedUnitsFor(core, today, today).map((p) => p.outcome)) : { done: 0, total: 0 }),
@@ -96,7 +109,7 @@ export function Heute() {
       <NextUp core={core} today={today} />
       <Section title="Streaks">
         <div class="streak-stack">
-          <StreakCard report={report} />
+          <StreakCard report={report} sickToday={notes?.find((n) => n.date === today)?.sick} />
           <ActiveWeeksCard report={activeWeeks} />
         </div>
       </Section>

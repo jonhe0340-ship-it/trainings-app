@@ -193,3 +193,24 @@ describe('Vergleiche und Stufen', () => {
     expect(insights(empty)).toEqual([]);
   });
 });
+
+describe('Kranktage in der Analyse', () => {
+  it('zählen nicht als „ohne Training“, eigener Vergleich', () => {
+    const notes: DayNote[] = [];
+    const entries: Entry[] = [];
+    const days = eachDay('2026-11-01', '2026-11-30');
+    days.forEach((d, i) => {
+      if (i < 6) notes.push({ date: d, sick: 'krank', energy: 1, updatedAt: 0 });
+      else if (i % 2 === 0) {
+        entries.push(done(d));
+        notes.push(note(d, 8, 4, 4));
+      } else notes.push(note(d, 7, 3, 3));
+    });
+    const rows = buildDays({ ...base, from: days[0], to: days[days.length - 1], notes, entries });
+    expect(rows.filter((r) => r.sick)).toHaveLength(6);
+    const energy = trainingVsRest(rows).find((c) => c.metric === 'energy')!;
+    expect(energy.groups[1]).toMatchObject({ n: 12, avg: 3 }); // ohne die 6 Kranktage
+    expect(bySleep(rows).reduce((s, b) => s + b.n, 0)).toBe(24);
+    expect(insights(rows).some((i) => i.text.startsWith('An Kranktagen ist dein Wert für Energie'))).toBe(true);
+  });
+});

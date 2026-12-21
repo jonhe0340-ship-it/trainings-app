@@ -1,0 +1,112 @@
+/* Ganzer Tag krank oder verletzt */
+
+/* Fußzeile der Tageskarte: Knöpfe dürfen auf schmalen Bildschirmen umbrechen */
+.day-footer {
+  flex-wrap: wrap;
+}
+
+.sk-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+/* Unauffällig: grau statt Akzentfarbe */
+.sk-open {
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* Auswahl im Blatt */
+.sk-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sk-choice {
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sk-choice:active {
+  background: var(--warn-soft);
+}
+
+.sk-choice:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sk-explain {
+  margin: 12px 0 0;
+}
+
+/* Markierter Tag */
+.sk-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 12px 4px;
+  padding: 10px 6px 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--text);
+}
+
+.sk-banner + .unit-list,
+.sk-banner + .hint {
+  margin-top: 4px;
+}
+
+.sk-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--warn);
+}
+
+.sk-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sk-title {
+  display: block;
+  font-size: 17px;
+  color: var(--warn);
+}
+
+.sk-sub {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.sk-revert {
+  flex: none;
+  padding: 0 10px;
+  font-size: 15px;
+}
+
+/* Hinweis unter den Wochenzielen */
+.gl-sick {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--warn);
+}

@@ -1,9 +1,11 @@
 import { useMemo } from 'preact/hooks';
+import { loadDayNotes } from '../../db/dayNoteRepo';
 import { loadCore } from '../../db/repo';
 import { addMonths, calendarState, dayAriaLabel, formatMonth, monthGrid, monthOf, parseMonth, STATE_LABEL, summarizeMonth } from '../../domain/calendar';
 import type { CalendarState } from '../../domain/calendar';
 import { WEEKDAY_SHORT } from '../../domain/dates';
-import type { DateKey, UnitType } from '../../domain/types';
+import { SICK_LABELS } from '../../domain/dayNotes';
+import type { DateKey, SickReason, UnitType } from '../../domain/types';
 import { useQuery } from '../../hooks/useQuery';
 import { useSwipe } from '../../hooks/useSwipe';
 import { useToday } from '../../hooks/useToday';
@@ -23,12 +25,25 @@ function Dot({ color, state }: { color: string; state: CalendarState }) {
   return <span class={`cal-dot cal-${state}`} style={{ '--unit': color }} aria-hidden="true" />;
 }
 
+/** Kleines Kreuz für einen Kranktag (Text steht im aria-label der Zelle). */
+function SickMark({ reason }: { reason?: SickReason }) {
+  return <span class={`cal-sick-mark${reason ? ` cal-sick-${reason}` : ''}`} title={reason ? SICK_LABELS[reason] : undefined} aria-hidden="true" />;
+}
+
 export function Monat({ month: param }: { month?: string }) {
   const today = useToday();
   const month = parseMonth(param, today);
   const currentMonth = monthOf(today);
   const { data: core } = useQuery('core', loadCore);
+  const { data: notes } = useQuery('dayNotes', loadDayNotes);
   const weeks = useMemo(() => monthGrid(month), [month]);
+
+  // Kranktage des Monats: Tag → krank/verletzt
+  const sickByDay = useMemo(() => {
+    const map = new Map<DateKey, SickReason>();
+    for (const n of notes ?? []) if (n.sick && monthOf(n.date) === month) map.set(n.date, n.sick);
+    return map;
+  }, [notes, month]);
 
   // Einheiten je Tag des Monats; „An anderem Tag gemacht“ fällt heraus.
   const byDay = useMemo(() => {
@@ -88,15 +103,17 @@ export function Monat({ month: param }: { month?: string }) {
             {weeks.flat().map((cell) => {
               if (!cell.inMonth) return <span class="cal-cell cal-out" key={cell.date} aria-hidden="true" />;
               const units = byDay.get(cell.date) ?? [];
+              const sick = sickByDay.get(cell.date);
               const label = dayAriaLabel(
                 cell.date,
                 units.map((u) => ({ name: u.unit.name, state: u.state })),
                 today,
+                sick,
               );
               return (
                 <a
                   key={cell.date}
-                  class={`cal-cell${cell.date === today ? ' is-today' : ''}${units.length === 0 ? ' cal-rest' : ''}`}
+                  class={`cal-cell${cell.date === today ? ' is-today' : ''}${units.length === 0 && !sick ? ' cal-rest' : ''}${sick ? ' cal-sick' : ''}`}
                   href={href(`tag/${cell.date}`)}
                   aria-label={label}
                   aria-current={cell.date === today ? 'date' : undefined}
@@ -104,6 +121,7 @@ export function Monat({ month: param }: { month?: string }) {
                 >
                   <span class="cal-num">{Number(cell.date.slice(8))}</span>
                   <span class="cal-dots">
+                    {sick && <SickMark reason={sick} />}
                     {units.map((u) => (
                       <Dot key={u.unit.id} color={u.unit.color} state={u.state} />
                     ))}
@@ -127,6 +145,10 @@ export function Monat({ month: param }: { month?: string }) {
         <li>
           <Dot color="var(--text-2)" state="future" />
           {STATE_LABEL.future} {summary.planned}
+        </li>
+        <li class="cal-legend-sick">
+          <SickMark />
+          Krank/verletzt: {sickByDay.size}
         </li>
       </ul>
       <p class="app-info">Tipp: Zum Blättern nach links oder rechts wischen.</p>

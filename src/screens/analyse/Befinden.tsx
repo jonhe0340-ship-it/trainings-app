@@ -24,6 +24,7 @@ import {
   nextDayByKind,
   ratedDays,
   recordDays,
+  sickDaysComparison,
   STRENGTH_ADJ,
   strengthOf,
   summarize,
@@ -91,6 +92,7 @@ export function Befinden() {
         byKind: byKind(rows),
         nextDayByKind: nextDayByKind(rows),
         recordDays: recordDays(rows),
+        sickDays: sickDaysComparison(rows),
       },
       bySleep: bySleep(rows),
       byEnergy: byRating(rows, 'energy'),
@@ -335,11 +337,24 @@ function TrainingStrip({ rows }: { rows: readonly DayRow[] }) {
 /* ---------- d) Training und Befinden ---------- */
 
 const COMPARE_BLOCKS: ReadonlyArray<{ key: keyof ComparisonSet; title: string; text: string }> = [
-  { key: 'trainingVsRest', title: 'Am selben Tag', text: 'Tage mit Training gegen Tage ohne Training.' },
-  { key: 'nextDay', title: 'Am Tag danach', text: 'Der Tag nach einem Training gegen den Tag nach einer Pause. Schlaf = die Nacht danach.' },
-  { key: 'byKind', title: 'Nach Art des Trainings', text: 'Am selben Tag, getrennt nach Kraft und Cardio.' },
-  { key: 'nextDayByKind', title: 'Am Tag nach Kraft oder Cardio', text: 'Der Tag danach, getrennt nach Art.' },
+  {
+    key: 'trainingVsRest',
+    title: 'Am selben Tag',
+    text: 'Tage mit Training gegen Tage ohne Training. Kranktage zählen nicht als „ohne Training“.',
+  },
+  {
+    key: 'nextDay',
+    title: 'Am Tag danach',
+    text: 'Der Tag nach einem Training gegen den Tag nach einer Pause. Schlaf = die Nacht danach. Kranktage zählen nicht als Pause.',
+  },
+  {
+    key: 'byKind',
+    title: 'Nach Art des Trainings',
+    text: 'Am selben Tag, getrennt nach Kraft und Cardio. Kranktage zählen nicht als „ohne Training“.',
+  },
+  { key: 'nextDayByKind', title: 'Am Tag nach Kraft oder Cardio', text: 'Der Tag danach, getrennt nach Art. Kranktage zählen nicht als Pause.' },
   { key: 'recordDays', title: 'Rekordtage', text: 'Krafttrainingstage mit neuem Rekord gegen solche ohne.' },
+  { key: 'sickDays', title: 'Kranktage', text: 'Ganze Tage krank oder verletzt gegen gesunde Tage.' },
 ];
 
 interface ComparisonSet {
@@ -348,6 +363,7 @@ interface ComparisonSet {
   byKind: Comparison[];
   nextDayByKind: Comparison[];
   recordDays: Comparison[];
+  sickDays: Comparison[];
 }
 
 function Comparisons({ comparisons }: { comparisons: ComparisonSet }) {

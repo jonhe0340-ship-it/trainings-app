@@ -3,6 +3,7 @@ import { clearEntry, markDone, restoreEntry } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { loadTemplates } from '../../db/templateRepo';
 import { loadRuns } from '../../db/runRepo';
+import { loadDayNotes } from '../../db/dayNoteRepo';
 import { loadWorkouts } from '../../db/workoutRepo';
 import { formatKm, formatPace, paceSecPerKm } from '../../domain/runs';
 import { formatVolume } from '../../domain/templates';
@@ -22,6 +23,7 @@ import { ColorDot } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { DayPlanSheet } from './DayPlanSheet';
 import { SkipSheet } from './SkipSheet';
+import { SickDayBanner, SickDayButton } from './SickDayButton';
 
 export interface PlannedUnit {
   unit: UnitType;
@@ -254,10 +256,18 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
   const startUnit = units.find((u) => u.unit.id === startFor);
   const free = isFreeDay(core, date);
   const changed = !free && core.overrides.some((o) => o.date === date && !o.free);
+  const { data: notes } = useQuery('dayNotes', loadDayNotes);
+  const canSick = date <= today && notes !== undefined;
+  const sick = canSick ? notes.find((n) => n.date === date)?.sick : undefined;
+  // Mit Plan: noch nicht eingetragene Einheiten werden beim Markieren übersprungen.
+  const openUnitIds = free ? [] : units.filter((u) => !u.entry).map((u) => u.unit.id);
+  const autoSkippedIds = units.filter((u) => u.entry?.sickDay).map((u) => u.unit.id);
+  const trained = core.entries.some((e) => e.date === date && e.status === 'done');
 
   return (
     <>
-      {units.length === 0 ? (
+      {sick && <SickDayBanner date={date} today={today} reason={sick} trained={trained} autoSkippedIds={autoSkippedIds} />}
+      {units.length === 0 && sick ? null : units.length === 0 ? (
         <div class="rest-day">
           <span class="rest-icon">
             <Icon name="rest" size={26} />
@@ -278,7 +288,10 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
               templates={(templates ?? []).filter((t) => t.unitTypeId === p.unit.id)}
               workouts={workouts ?? []}
               runs={runs ?? []}
-              onSkip={() => setSkipFor(p.unit.id)}
+              onSkip={
+                // Ohne Plan gibt es nichts zu überspringen – vorhandene Einträge bleiben bearbeitbar.
+                !free || (p.entry?.status === 'skipped' && !p.entry.sickDay) ? () => setSkipFor(p.unit.id) : undefined
+              }
               onStart={() => setStartFor(p.unit.id)}
             />
           ))}
@@ -287,10 +300,13 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
       {date > today && units.length > 0 && <p class="hint">Zukünftige Tage können erst an dem Tag abgehakt werden.</p>}
       <div class="day-footer">
         <span class="day-note">{changed ? 'Nur für diesen Tag geändert' : ''}</span>
-        <button type="button" class="btn btn-plain day-edit" onClick={() => setEditing(true)}>
-          <Icon name={free ? 'plus' : 'pencil'} size={18} />
-          <span>{free ? 'Einheit hinzufügen' : 'Plan ändern'}</span>
-        </button>
+        <div class="sk-footer-actions">
+          {canSick && !sick && <SickDayButton date={date} today={today} openUnitIds={openUnitIds} />}
+          <button type="button" class="btn btn-plain day-edit" onClick={() => setEditing(true)}>
+            <Icon name={free ? 'plus' : 'pencil'} size={18} />
+            <span>{free ? 'Einheit hinzufügen' : 'Plan ändern'}</span>
+          </button>
+        </div>
       </div>
       {skipUnit && <SkipSheet date={date} unit={skipUnit.unit} entry={skipUnit.entry} onClose={() => setSkipFor(null)} />}
       {startUnit && (

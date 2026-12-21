@@ -15,6 +15,7 @@ import './styles/modus.css';
 import './styles/goals.css';
 import './styles/daynote.css';
 import './styles/befinden.css';
+import './styles/sickday.css';
 
 // Unerwartete Fehler nie verschlucken, sondern anzeigen (bereits gemeldete nicht doppelt).
 window.addEventListener('error', (e) => {

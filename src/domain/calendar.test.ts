@@ -179,4 +179,11 @@ describe('Zustände und Zusammenfassung', () => {
     expect(dayAriaLabel('2026-12-20', [], '2026-12-19')).toBe('20. Dezember: Ruhetag');
     expect(dayAriaLabel('2026-12-19', [{ name: 'Lauf', state: 'open' }], '2026-12-19')).toBe('19. Dezember (heute): Lauf offen');
   });
+
+  it('nennt Kranktage im Vorlese-Text', () => {
+    expect(dayAriaLabel('2026-12-20', [], '2026-12-19', 'krank')).toBe('20. Dezember: krank');
+    expect(dayAriaLabel('2026-12-17', [{ name: 'Push', state: 'skipped' }], '2026-12-19', 'verletzt')).toBe(
+      '17. Dezember: verletzt, Push übersprungen',
+    );
+  });
 });

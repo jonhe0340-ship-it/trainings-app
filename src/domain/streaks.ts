@@ -8,6 +8,7 @@ import type { DateKey, Entry, UnitKind } from './types';
  * - Trainingstag: mindestens eine Einheit abgehakt → die Streak wächst um 1.
  * - Krank/Verletzt-Tag: keine Einheit abgehakt, aber eine wegen Krank oder Verletzt übersprungen
  *   → zählt nicht und verbraucht keine Pause.
+ * - Ganzer Tag krank/verletzt (Knopf, `sickDays`) zählt genauso.
  * - Jeder andere Tag ist ein Pausentag: Die Streak ist eingefroren, aber nicht kaputt.
  *   Bis zu 3 Pausentage in Folge sind erlaubt; der 4. beendet die Streak.
  * - Heute ist noch nicht vorbei und unterbricht deshalb nie.
@@ -32,14 +33,17 @@ export interface StreakInput {
   /** Erster Tag, der gezählt wird. */
   start: DateKey;
   entries: readonly Entry[];
+  /** Tage, die als ganz krank bzw. verletzt markiert sind. */
+  sickDays?: ReadonlySet<DateKey>;
   /** Optional: wird an jedem Tag aufgerufen, an dem der Rekord steigt (für Erfolge). */
   onRecord?: (day: DateKey, record: number) => void;
 }
 
 type DayKind = 'training' | 'excused' | 'pause';
 
-function dayKinds(entries: readonly Entry[]): Map<DateKey, DayKind> {
+function dayKinds(entries: readonly Entry[], sickDays: ReadonlySet<DateKey> = new Set()): Map<DateKey, DayKind> {
   const kinds = new Map<DateKey, DayKind>();
+  for (const d of sickDays) kinds.set(d, 'excused');
   for (const e of entries) {
     if (e.status === 'done') kinds.set(e.date, 'training');
     else if (e.reason && EXCUSED_REASONS.has(e.reason) && kinds.get(e.date) !== 'training') kinds.set(e.date, 'excused');
@@ -49,7 +53,7 @@ function dayKinds(entries: readonly Entry[]): Map<DateKey, DayKind> {
 
 export function computeStreak(input: StreakInput): StreakReport {
   const { today, start } = input;
-  const kinds = dayKinds(input.entries);
+  const kinds = dayKinds(input.entries, input.sickDays);
   let current = 0;
   let record = 0;
   let pauseUsed = 0;
@@ -100,7 +104,8 @@ export function streakStatus(r: StreakReport): string {
 /*
  * Eine Woche (Mo–So) ist aktiv, wenn mindestens eine Kraft- und mindestens eine Cardio-Einheit
  * abgehakt ist – egal in welchem Trainingsmodus. Die laufende Woche unterbricht nie;
- * sie zählt, sobald beides erledigt ist.
+ * sie zählt, sobald beides erledigt ist. Eine Woche mit mindestens 4 Kranktagen ist eingefroren:
+ * Sie zählt nicht, unterbricht aber auch nicht.
  */
 
 export interface ActiveWeeksReport {
@@ -111,10 +116,15 @@ export interface ActiveWeeksReport {
   thisWeek: { kraft: boolean; cardio: boolean };
 }
 
+/** Ab so vielen Kranktagen in einer Woche ist die Woche eingefroren. */
+export const SICK_DAYS_FREEZE_WEEK = 4;
+
 export function computeActiveWeeks(input: {
   today: DateKey;
   start: DateKey;
   entries: readonly Entry[];
+  /** Tage, die als ganz krank bzw. verletzt markiert sind. */
+  sickDays?: ReadonlySet<DateKey>;
   /** Art je Einheitstyp. */
   kindOf: (unitTypeId: string) => UnitKind | undefined;
 }): ActiveWeeksReport {
@@ -131,6 +141,13 @@ export function computeActiveWeeks(input: {
     weeks.set(monday, w);
   }
 
+  const sickPerWeek = new Map<DateKey, number>();
+  for (const d of input.sickDays ?? []) {
+    if (d < start || d > today) continue;
+    const monday = startOfWeek(d);
+    sickPerWeek.set(monday, (sickPerWeek.get(monday) ?? 0) + 1);
+  }
+
   const thisMonday = startOfWeek(today);
   let current = 0;
   let record = 0;
@@ -140,7 +157,7 @@ export function computeActiveWeeks(input: {
     if (active) {
       current += 1;
       record = Math.max(record, current);
-    } else if (monday < thisMonday) {
+    } else if (monday < thisMonday && (sickPerWeek.get(monday) ?? 0) < SICK_DAYS_FREEZE_WEEK) {
       current = 0;
     }
   }

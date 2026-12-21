@@ -82,6 +82,8 @@ export interface Entry {
   updatedAt: number;
   workoutId?: string;
   runId?: string;
+  /** Vom Knopf „Krank / Verletzt“ für den ganzen Tag angelegt (wird beim Zurücknehmen wieder entfernt). */
+  sickDay?: true;
 }
 
 /** Ein Satz einer Vorlage. `kg: null` = Körpergewicht (bewertet nach Wiederholungen). */
@@ -189,8 +191,13 @@ export interface Run {
  * Selbstbewertung eines Tages (höchstens eine pro Tag). Alle Werte sind freiwillig.
  * Schlaf = Stunden der Nacht davor, Stimmung und Energie 1 (schlecht) bis 5 (sehr gut).
  */
+/** Ganzer Tag krank oder verletzt. */
+export type SickReason = 'krank' | 'verletzt';
+
 export interface DayNote {
   date: DateKey;
+  /** Ganzer Tag krank oder verletzt (Knopf auf Heute bzw. in der Tagesansicht). */
+  sick?: SickReason;
   sleepHours?: number;
   mood?: number;
   energy?: number;

@@ -122,3 +122,27 @@ describe('Aktive Wochen: mindestens einmal Kraft und einmal Cardio', () => {
     expect(weeks('2026-12-16', entries, '2026-12-15')).toMatchObject({ current: 0, thisWeek: { kraft: false, cardio: true } });
   });
 });
+
+describe('Kranktage (ganzer Tag)', () => {
+  const e = (date: string, unitTypeId = 'push'): Entry => ({ id: `${date}-${unitTypeId}`, date, unitTypeId, status: 'done', at: 0, createdAt: 0, updatedAt: 0 });
+
+  it('Trainingstage in Folge: Kranktage verbrauchen keine Pause', () => {
+    const entries = [e('2026-12-01'), e('2026-12-09')];
+    // 7 Tage dazwischen, davon 5 krank → nur 2 Pausentage
+    const sick = new Set(['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+    expect(computeStreak({ today: '2026-12-09', start: '2026-12-01', entries, sickDays: sick }).current).toBe(2);
+    expect(computeStreak({ today: '2026-12-09', start: '2026-12-01', entries }).current).toBe(1);
+  });
+
+  it('Aktive Wochen: ab 4 Kranktagen ist die Woche eingefroren', () => {
+    const kindOf = (id: string) => (id === 'push' ? 'kraft' : 'lauf') as UnitKind;
+    // Woche 30.11. aktiv, Woche 7.12. nichts, Woche 14.12. aktiv
+    const entries = [e('2026-11-30'), e('2026-12-01', 'run'), e('2026-12-14'), e('2026-12-15', 'run')];
+    const base = { today: '2026-12-16', start: '2026-11-30', entries, kindOf };
+    expect(computeActiveWeeks(base).current).toBe(1);
+    const four = new Set(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
+    expect(computeActiveWeeks({ ...base, sickDays: four })).toMatchObject({ current: 2, record: 2 });
+    const three = new Set(['2026-12-07', '2026-12-08', '2026-12-09']);
+    expect(computeActiveWeeks({ ...base, sickDays: three }).current).toBe(1);
+  });
+});

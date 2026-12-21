@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadDayNotes, saveDayNote } from './dayNoteRepo';
+import { loadDayNotes, saveDayNote, setSickDay } from './dayNoteRepo';
+import { loadCore, markDone } from './repo';
 import { closeDb, configureDb, write } from './db';
 import { dismissError, getErrors } from './errors';
 import { MIGRATIONS } from './migrations';
@@ -62,5 +63,34 @@ describe('Laden', () => {
       await tx.objectStore('dayNotes').put({ date: 'kein-datum', mood: 3, updatedAt: 1 });
     });
     expect(await loadDayNotes()).toEqual([a, b, c]);
+  });
+});
+
+describe('Ganzer Tag krank/verletzt', () => {
+  it('markiert den Tag, überspringt offene Einheiten und nimmt alles wieder zurück', async () => {
+    await saveDayNote(DAY, { sleepHours: 6 }, T0);
+    await markDone(DAY, 'push', T0);
+    await setSickDay(DAY, 'krank', ['push', 'bauch'], T0 + 1);
+    expect((await loadDayNotes())[0]).toMatchObject({ sick: 'krank', sleepHours: 6 });
+    let entries = (await loadCore()).entries.filter((e) => e.date === DAY);
+    expect(entries.find((e) => e.unitTypeId === 'push')?.status).toBe('done'); // bleibt
+    expect(entries.find((e) => e.unitTypeId === 'bauch')).toMatchObject({ status: 'skipped', reason: 'krank', sickDay: true });
+
+    // Wechsel auf verletzt
+    await setSickDay(DAY, 'verletzt', ['bauch'], T0 + 2);
+    entries = (await loadCore()).entries.filter((e) => e.date === DAY);
+    expect(entries.find((e) => e.unitTypeId === 'bauch')?.reason).toBe('verletzt');
+
+    await setSickDay(DAY, null, [], T0 + 3);
+    entries = (await loadCore()).entries.filter((e) => e.date === DAY);
+    expect(entries.map((e) => e.unitTypeId)).toEqual(['push']);
+    expect((await loadDayNotes())[0].sick).toBeUndefined();
+  });
+
+  it('ohne Plan: nur der Tag; leere Notiz verschwindet beim Zurücknehmen', async () => {
+    await setSickDay(DAY, 'verletzt', [], T0);
+    expect(await loadDayNotes()).toEqual([{ date: DAY, sick: 'verletzt', updatedAt: T0 }]);
+    await setSickDay(DAY, null, [], T0 + 1);
+    expect(await loadDayNotes()).toEqual([]);
   });
 });

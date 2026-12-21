@@ -1,6 +1,7 @@
 import { streakHint } from '../../domain/overview';
 import { activeWeekStatus, MAX_PAUSE_DAYS, streakStatus } from '../../domain/streaks';
 import type { ActiveWeeksReport, StreakReport } from '../../domain/streaks';
+import type { SickReason } from '../../domain/types';
 import { Icon } from '../../ui/icons';
 
 function days(n: number): string {
@@ -8,11 +9,13 @@ function days(n: number): string {
 }
 
 /** Die eine Streak: Trainingstage in Folge, bis zu drei Tage Pause dazwischen. */
-export function StreakCard({ report }: { report: StreakReport }) {
+export function StreakCard({ report, sickToday }: { report: StreakReport; sickToday?: SickReason }) {
   const active = report.current > 0;
   const record = report.current >= 2 && report.current >= report.record;
   const motivation = streakHint(report);
-  const tone = report.trainedToday ? 'count' : active && report.pauseLeft === 0 ? 'break' : 'pending';
+  // Heute krank/verletzt und nicht trainiert: Streak pausiert statt normalem Status
+  const sick = !!sickToday && !report.trainedToday;
+  const tone = report.trainedToday ? 'count' : sick ? 'pending' : active && report.pauseLeft === 0 ? 'break' : 'pending';
   // Verbrauchte Pausentage inkl. heute (wenn heute noch kein Training)
   const used = active && !report.trainedToday ? report.pauseUsed : 0;
   return (
@@ -34,7 +37,7 @@ export function StreakCard({ report }: { report: StreakReport }) {
           ))}
         </div>
       )}
-      <div class={`streak-today today-${tone}`}>{streakStatus(report)}</div>
+      <div class={`streak-today today-${tone}`}>{sick ? `Heute ${sickToday} · Streak pausiert` : streakStatus(report)}</div>
     </div>
   );
 }

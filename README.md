@@ -43,6 +43,7 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
   „Für immer“ übernimmt Übungen, Sätze und Aufwärmsätze beim Tippen auf *Fertig* in die Vorlage.
 - Rekorde (*Mehr → Rekorde*): bester Satz je Übung (Gewicht vor Wiederholungen), schnellste 5 km, längster Lauf;
   Hinweis beim Abhaken eines Rekordsatzes und beim Eintragen eines Rekordlaufs.
+- Krank / Verletzt (*Heute* und Tagesansicht): ganzer Tag; mit Plan werden offene Einheiten übersprungen; Streak eingefroren.
 - Tagesnotiz (*Heute* und Tagesansicht): Schlaf, Stimmung 1–5, Energie 1–5, Notiz.
 - Befinden (*Analyse → Befinden*): Überblick, Erkenntnisse, Verlauf, Vergleiche (Training, Tag danach, Art, Rekordtage),
   Leistung je Schlaf-/Energie-/Stimmungsstufe, 19 Zusammenhänge (r), Wochentage, Gründe fürs Überspringen.

@@ -86,6 +86,8 @@ export interface BadgeInput {
   streakStart: DateKey;
   entries: readonly Entry[];
   workouts: readonly Workout[];
+  /** Tage, die als ganz krank bzw. verletzt markiert sind. */
+  sickDays?: ReadonlySet<DateKey>;
 }
 
 export function computeBadges(input: BadgeInput): BadgeReport {
@@ -100,6 +102,7 @@ export function computeBadges(input: BadgeInput): BadgeReport {
     today,
     start: streakStart,
     entries,
+    sickDays: input.sickDays,
     onRecord: (date, record) => recordDays.push({ date, value: record }),
   });
 

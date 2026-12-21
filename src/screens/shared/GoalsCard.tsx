@@ -1,7 +1,11 @@
 import { useMemo } from 'preact/hooks';
 import type { CoreData } from '../../db/repo';
+import { loadDayNotes } from '../../db/dayNoteRepo';
+import { addDays } from '../../domain/dates';
+import { sickCount } from '../../domain/dayNotes';
 import { describeMatch, weekGoalProgress } from '../../domain/modes';
 import type { DateKey } from '../../domain/types';
+import { useQuery } from '../../hooks/useQuery';
 import { href } from '../../router';
 import { Card } from '../../ui/components';
 import { Icon } from '../../ui/icons';
@@ -17,6 +21,9 @@ export function GoalsCard({ core, monday, compact = false }: { core: CoreData; m
     () => weekGoalProgress(goals, core.entries, core.unitTypes, monday),
     [goals, core.entries, core.unitTypes, monday],
   );
+  const { data: notes } = useQuery('dayNotes', loadDayNotes);
+  // Kranktage der Woche: nur als Hinweis, die Ziele bleiben gleich.
+  const sick = notes ? sickCount(notes, monday, addDays(monday, 6)) : 0;
 
   if (goals.length === 0) {
     return (
@@ -63,6 +70,7 @@ export function GoalsCard({ core, monday, compact = false }: { core: CoreData; m
           );
         })}
       </ul>
+      {sick > 0 && <p class="gl-sick">{sick === 1 ? '1 Tag krank' : `${sick} Tage krank`}</p>}
     </Card>
   );
 }

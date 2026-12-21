@@ -23,6 +23,7 @@ const row = (date: string, extra: Partial<DayRow> = {}): DayRow => ({
   weekday: 1,
   sleep: null,
   mood: null,
+  sick: false,
   energy: null,
   trained: false,
   unitsDone: 0,

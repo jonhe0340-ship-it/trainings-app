@@ -1,9 +1,11 @@
 import { useMemo } from 'preact/hooks';
+import { loadDayNotes } from '../../db/dayNoteRepo';
 import { loadCore } from '../../db/repo';
 import { loadRuns } from '../../db/runRepo';
 import { loadWorkouts } from '../../db/workoutRepo';
 import { addDays, formatDayMonth, formatWeekRange, isDateKey, startOfWeek, weekdayShort } from '../../domain/dates';
 import { addMonths, firstDay, formatMonth, lastDay, monthOf, parseMonth } from '../../domain/calendar';
+import { sickCount } from '../../domain/dayNotes';
 import { doneCount, isEmptyReview, periodReview } from '../../domain/review';
 import type { WeekReview } from '../../domain/review';
 import { formatKmShort } from '../../domain/runs';
@@ -142,10 +144,8 @@ function HeaviestCard({ r }: { r: WeekReview }) {
   );
 }
 
-function ReasonsCard({ r, free }: { r: WeekReview; free: boolean }) {
+function ReasonsCard({ r }: { r: WeekReview }) {
   if (r.due === 0) return null;
-  // Ohne Plan nur, wenn wirklich etwas übersprungen wurde
-  if (free && r.reasons.length === 0) return null;
   return (
     <Section title="Skip-Gründe">
       <Card class="rv-reasons">
@@ -166,6 +166,23 @@ function ReasonsCard({ r, free }: { r: WeekReview; free: boolean }) {
   );
 }
 
+/** Ohne Plan: ganze Tage krank oder verletzt im Zeitraum. */
+function SickDaysCard({ count }: { count: number }) {
+  return (
+    <Section title="Kranktage">
+      <Card class="rv-sick">
+        {count === 0 ? (
+          <p class="hint pad rv-empty">Keine Kranktage.</p>
+        ) : (
+          <p class="pad rv-sick-text">
+            <strong>{count}</strong> {count === 1 ? 'Tag' : 'Tage'} krank oder verletzt
+          </p>
+        )}
+      </Card>
+    </Section>
+  );
+}
+
 /** Rückblick für eine Woche oder einen ganzen Monat: Quote, Skip-Gründe, Volumen, Trainingszeit, schwerster Satz. */
 export function Rueckblick({ scope = 'woche', param }: { scope?: ReviewScope; param?: string }) {
   const today = useToday();
@@ -179,6 +196,7 @@ export function Rueckblick({ scope = 'woche', param }: { scope?: ReviewScope; pa
   const { data: core } = useQuery('core', loadCore);
   const { data: workouts } = useQuery('workouts', loadWorkouts);
   const { data: runs } = useQuery('runs', loadRuns);
+  const { data: notes } = useQuery('dayNotes', loadDayNotes);
 
   const review = useMemo(() => {
     if (!core || !workouts || !runs) return null;
@@ -234,7 +252,7 @@ export function Rueckblick({ scope = 'woche', param }: { scope?: ReviewScope; pa
           {WORDS[scope].current}
         </a>
       )}
-      {!review || !core ? (
+      {!review || !core || !notes ? (
         <Loading />
       ) : isFreeMode(mode) ? (
         // Ohne Plan ist die Quote sinnlos: Ziele bzw. Anzahl statt Quote
@@ -248,7 +266,8 @@ export function Rueckblick({ scope = 'woche', param }: { scope?: ReviewScope; pa
           </Section>
           <Tiles r={review} scope={scope} />
           <HeaviestCard r={review} />
-          <ReasonsCard r={review} free />
+          {/* Ohne Plan gibt es keine Skip-Einträge, dafür die Kranktage */}
+          <SickDaysCard count={sickCount(notes, from, to)} />
         </>
       ) : isEmptyReview(review) ? (
         <Card class="pad rv-empty-week">
@@ -262,7 +281,7 @@ export function Rueckblick({ scope = 'woche', param }: { scope?: ReviewScope; pa
           </Section>
           <Tiles r={review} scope={scope} />
           <HeaviestCard r={review} />
-          <ReasonsCard r={review} free={false} />
+          <ReasonsCard r={review} />
         </>
       )}
     </main>

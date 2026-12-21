@@ -1,6 +1,6 @@
 import { addDays, isDateKey, isoWeekday } from './dates';
 import type { Outcome } from './outcomes';
-import type { DateKey } from './types';
+import type { DateKey, SickReason } from './types';
 
 /*
  * Monatskalender: reine Logik ohne UI.
@@ -155,9 +155,19 @@ export function summarizeMonth(states: ReadonlyArray<CalendarState | null>): Mon
   return s;
 }
 
-/** Vorlese-Text einer Tageszelle, z. B. „17. Dezember: Push erledigt, Bauch übersprungen“. */
-export function dayAriaLabel(date: DateKey, units: ReadonlyArray<{ name: string; state: CalendarState }>, today: DateKey): string {
+/**
+ * Vorlese-Text einer Tageszelle, z. B. „17. Dezember: Push erledigt, Bauch übersprungen“.
+ * Kranktag: „17. Dezember: krank“ bzw. „17. Dezember: verletzt, Push übersprungen“.
+ */
+export function dayAriaLabel(
+  date: DateKey,
+  units: ReadonlyArray<{ name: string; state: CalendarState }>,
+  today: DateKey,
+  sick?: SickReason,
+): string {
   const head = `${formatDayOfMonth(date)}${date === today ? ' (heute)' : ''}`;
+  const parts = units.map((u) => `${u.name} ${STATE_LABEL[u.state]}`);
+  if (sick) return `${head}: ${[sick, ...parts].join(', ')}`;
   if (units.length === 0) return `${head}: Ruhetag`;
-  return `${head}: ${units.map((u) => `${u.name} ${STATE_LABEL[u.state]}`).join(', ')}`;
+  return `${head}: ${parts.join(', ')}`;
 }

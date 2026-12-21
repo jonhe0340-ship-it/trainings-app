@@ -6,6 +6,9 @@ import { findRecords, workoutDuration, workoutVolume } from './workouts';
  * Befinden und Training: Zusammenhänge zwischen Schlaf, Stimmung, Energie und Training.
  * Reine Funktionen, alles wird aus den Daten berechnet. Wichtig für die Anzeige:
  * Ein Zusammenhang heißt nicht, dass das eine das andere verursacht.
+ *
+ * Kranktage (ganzer Tag krank/verletzt) zählen nicht als „ohne Training“ bzw. „Pause“,
+ * sonst verfälschen sie die Vergleiche. Sie haben einen eigenen Vergleich.
  */
 
 export type Metric = 'sleep' | 'mood' | 'energy';
@@ -23,6 +26,8 @@ export interface DayRow {
   sleep: number | null;
   mood: number | null;
   energy: number | null;
+  /** Ganzer Tag krank oder verletzt (und nicht trainiert). */
+  sick: boolean;
   trained: boolean;
   unitsDone: number;
   kraft: boolean;
@@ -63,6 +68,7 @@ export function buildDays(input: WellbeingInput): DayRow[] {
       sleep: n?.sleepHours ?? null,
       mood: n?.mood ?? null,
       energy: n?.energy ?? null,
+      sick: n?.sick !== undefined,
       trained: false,
       unitsDone: 0,
       kraft: false,
@@ -111,6 +117,8 @@ export function buildDays(input: WellbeingInput): DayRow[] {
     const row = rows.get(date)!;
     if (row.runKm > 0) row.pace = Math.round(sec / row.runKm);
   }
+  // Wer trainiert hat, war nicht „krank zu Hause“.
+  for (const row of rows.values()) if (row.trained) row.sick = false;
   return [...rows.values()];
 }
 
@@ -196,7 +204,7 @@ function group(label: string, rows: readonly DayRow[], metric: Metric): GroupSta
 export function trainingVsRest(rows: readonly DayRow[]): Comparison[] {
   return METRICS.map((metric) => ({
     metric,
-    groups: [group('Mit Training', rows.filter((r) => r.trained), metric), group('Ohne Training', rows.filter((r) => !r.trained), metric)],
+    groups: [group('Mit Training', rows.filter((r) => r.trained), metric), group('Ohne Training', rows.filter((r) => !r.trained && !r.sick), metric)],
   }));
 }
 
@@ -207,7 +215,7 @@ export function nextDay(rows: readonly DayRow[]): Comparison[] {
     metric,
     groups: [
       group('Nach Training', pairs.filter((p) => p.before.trained).map((p) => p.after), metric),
-      group('Nach Pause', pairs.filter((p) => !p.before.trained).map((p) => p.after), metric),
+      group('Nach Pause', pairs.filter((p) => !p.before.trained && !p.before.sick).map((p) => p.after), metric),
     ],
   }));
 }
@@ -218,7 +226,7 @@ export function byKind(rows: readonly DayRow[]): Comparison[] {
     ['Nur Kraft', (r) => r.kraft && !r.cardio],
     ['Nur Cardio', (r) => r.cardio && !r.kraft],
     ['Kraft + Cardio', (r) => r.kraft && r.cardio],
-    ['Kein Training', (r) => !r.trained],
+    ['Kein Training', (r) => !r.trained && !r.sick],
   ];
   return METRICS.map((metric) => ({ metric, groups: kinds.map(([label, f]) => group(label, rows.filter(f), metric)) }));
 }
@@ -229,11 +237,19 @@ export function nextDayByKind(rows: readonly DayRow[]): Comparison[] {
   const kinds: Array<[string, (r: DayRow) => boolean]> = [
     ['Nach Kraft', (r) => r.kraft],
     ['Nach Cardio', (r) => r.cardio],
-    ['Nach Pause', (r) => !r.trained],
+    ['Nach Pause', (r) => !r.trained && !r.sick],
   ];
   return METRICS.map((metric) => ({
     metric,
     groups: kinds.map(([label, f]) => group(label, pairs.filter((p) => f(p.before)).map((p) => p.after), metric)),
+  }));
+}
+
+/** Kranktage gegen gesunde Tage. */
+export function sickDaysComparison(rows: readonly DayRow[]): Comparison[] {
+  return METRICS.map((metric) => ({
+    metric,
+    groups: [group('Krank/verletzt', rows.filter((r) => r.sick), metric), group('Gesund', rows.filter((r) => !r.sick), metric)],
   }));
 }
 
@@ -295,12 +311,12 @@ export const SLEEP_BUCKETS: ReadonlyArray<[string, (h: number) => boolean]> = [
 
 /** Was passiert bei wie viel Schlaf? */
 export function bySleep(rows: readonly DayRow[]): LevelRow[] {
-  return SLEEP_BUCKETS.map(([label, f]) => levelRow(label, rows.filter((r) => r.sleep !== null && f(r.sleep))));
+  return SLEEP_BUCKETS.map(([label, f]) => levelRow(label, rows.filter((r) => !r.sick && r.sleep !== null && f(r.sleep))));
 }
 
 /** Was passiert bei Stimmung bzw. Energie 1–5? */
 export function byRating(rows: readonly DayRow[], metric: 'mood' | 'energy'): LevelRow[] {
-  return [1, 2, 3, 4, 5].map((v) => levelRow(String(v), rows.filter((r) => r[metric] === v)));
+  return [1, 2, 3, 4, 5].map((v) => levelRow(String(v), rows.filter((r) => !r.sick && r[metric] === v)));
 }
 
 /* ---------- Wochentage und Gründe ---------- */
@@ -308,7 +324,7 @@ export function byRating(rows: readonly DayRow[], metric: 'mood' | 'energy'): Le
 export const WEEKDAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 export function byWeekday(rows: readonly DayRow[]): LevelRow[] {
-  return WEEKDAY_NAMES.map((label, i) => levelRow(label, rows.filter((r) => r.weekday === i + 1)));
+  return WEEKDAY_NAMES.map((label, i) => levelRow(label, rows.filter((r) => !r.sick && r.weekday === i + 1)));
 }
 
 /** Befinden an Tagen, an denen mit diesem Grund übersprungen wurde. */
@@ -339,10 +355,10 @@ type Pick = (rows: readonly DayRow[], i: number) => number | null;
 const today = (f: (r: DayRow) => number | null): Pick => (rows, i) => f(rows[i]);
 const yesterday = (f: (r: DayRow) => number | null): Pick => (rows, i) => (i > 0 ? f(rows[i - 1]) : null);
 /** Summe der letzten `days` Tage vor heute (ohne heute). */
-const lastDays = (days: number, f: (r: DayRow) => number): Pick => (rows, i) => {
+const lastDays = (days: number, f: (r: DayRow) => number | null): Pick => (rows, i) => {
   if (i < days) return null;
   let sum = 0;
-  for (let k = i - days; k < i; k++) sum += f(rows[k]);
+  for (let k = i - days; k < i; k++) sum += f(rows[k]) ?? 0;
   return sum;
 };
 
@@ -362,7 +378,8 @@ function correlate(rows: readonly DayRow[], x: Pick, y: Pick): { r: number | nul
 
 const vol = (r: DayRow) => (r.volume > 0 ? r.volume : null);
 const pace = (r: DayRow) => r.pace;
-const trained = (r: DayRow) => (r.trained ? 1 : 0);
+/** 1 = trainiert, 0 = nicht trainiert; Kranktage zählen nicht (`null`). */
+const trained = (r: DayRow) => (r.sick ? null : r.trained ? 1 : 0);
 
 interface Spec {
   id: string;
@@ -448,6 +465,7 @@ export function insights(rows: readonly DayRow[]): Insight[] {
   compare(trainingVsRest(rows), 'An Trainingstagen', 'mit', 'ohne Training');
   compare(nextDay(rows), 'Am Tag nach einem Training', 'danach', 'nach Pausentagen');
   compare(recordDays(rows), 'An Tagen mit neuem Rekord', 'mit', 'ohne Rekord');
+  compare(sickDaysComparison(rows), 'An Kranktagen', 'krank', 'gesund');
 
   for (const c of correlations(rows)) {
     if (c.r === null || Math.abs(c.r) < 0.3 || c.n < 7) continue;
