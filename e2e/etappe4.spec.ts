@@ -133,6 +133,9 @@ test.describe('Übungs-Analyse', () => {
     await page.getByRole('link', { name: /bankdrücken auswerten/i }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'bankdrücken' })).toBeVisible();
     await expect(page.locator('.stat-tile', { hasText: 'Max-Gewicht' })).toContainText('45 kg');
+    // Kein Wert in den Kacheln wird abgeschnitten
+    const cut = await page.locator('.an-tile .stat-value').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+    expect(cut).toEqual([]);
     await expect(page.locator('.chart-point')).toHaveCount(5);
     await expect(readout(page)).toContainText('45 kg');
     await expect(readout(page)).toContainText('14. Dez. 2026');

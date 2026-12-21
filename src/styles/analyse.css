@@ -138,11 +138,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.an-tile-small {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
 .an-tile-date {
   font-size: 12px;
   color: var(--text-3);

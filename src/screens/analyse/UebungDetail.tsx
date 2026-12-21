@@ -54,13 +54,12 @@ function chartPoints(h: ExerciseHistory, metric: Metric, from: DateKey | null): 
   return out;
 }
 
-function Tile({ label, value, small, date }: { label: string; value: string; small?: string; date?: string }) {
+function Tile({ label, value, date }: { label: string; value: string; date?: string }) {
   return (
     <div class="stat-tile an-tile">
       <span class="stat-label">{label}</span>
       <span class="stat-value">
         {value}
-        {small && <small class="an-tile-small"> {small}</small>}
       </span>
       {date && <span class="an-tile-date">{date}</span>}
     </div>
@@ -88,8 +87,8 @@ function BestTiles({ h, today }: { h: ExerciseHistory; today: DateKey }) {
       <Tile
         label="Max-Gewicht"
         value={kg ? `${formatKg(kg.value)} kg` : '–'}
-        small={kg && kg.session.repsAtMax !== null ? `× ${kg.session.repsAtMax}` : undefined}
-        date={kg ? shortDate(kg.session.date, today) : undefined}
+        // Wiederholungen in der Zeile darunter, damit das Gewicht auf schmalen Handys ganz sichtbar bleibt
+        date={kg ? [kg.session.repsAtMax !== null ? `× ${kg.session.repsAtMax}` : '', shortDate(kg.session.date, today)].filter(Boolean).join(' · ') : undefined}
       />
       <Tile
         label="1RM geschätzt"
