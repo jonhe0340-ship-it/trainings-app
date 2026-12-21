@@ -57,8 +57,30 @@ export function isFreeMode(mode: TrainingMode): boolean {
 /**
  * Wie `makePlanResolver`, aber mit Trainingsmodus: An Tagen ohne Plan gilt nur, was du für den Tag
  * hinzugefügt (Tagesänderung) oder schon erledigt hast. So bleibt dort nie etwas „verpasst“.
+ * Vor `countFrom` (Mehr › Streaks › „Zählung beginnt am“) gilt kein Plan: Dort steht nur, was du
+ * wirklich eingetragen hast – nichts ist offen oder verpasst, nichts zählt in Rückblicken als geplant.
  */
 export function makeDayResolver(input: {
+  planVersions: readonly PlanVersion[];
+  overrides: readonly DayOverride[];
+  entries: readonly Entry[];
+  modes: readonly ModeChange[];
+  countFrom?: DateKey;
+}): PlanResolver {
+  const inner = makeModeResolver(input);
+  const countFrom = input.countFrom;
+  if (!countFrom) return inner;
+  const enteredByDate = new Map<DateKey, string[]>();
+  for (const e of input.entries) {
+    if (e.date >= countFrom) continue;
+    const list = enteredByDate.get(e.date) ?? [];
+    list.push(e.unitTypeId);
+    enteredByDate.set(e.date, list);
+  }
+  return (date) => (date >= countFrom ? inner(date) : [...new Set(enteredByDate.get(date) ?? [])]);
+}
+
+function makeModeResolver(input: {
   planVersions: readonly PlanVersion[];
   overrides: readonly DayOverride[];
   entries: readonly Entry[];

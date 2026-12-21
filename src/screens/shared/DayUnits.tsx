@@ -14,7 +14,7 @@ import { StartSheet } from '../training/StartSheet';
 import { useQuery } from '../../hooks/useQuery';
 import { href } from '../../router';
 import { showUndo } from '../../ui/toast';
-import { formatDayMonth, formatTime, toDateKey } from '../../domain/dates';
+import { formatDayMonth, formatNumeric, formatTime, toDateKey } from '../../domain/dates';
 import { makeEntryLookup, unitOutcome } from '../../domain/outcomes';
 import type { Outcome } from '../../domain/outcomes';
 import { dayResolver, isFreeDay } from './dayResolver';
@@ -296,6 +296,8 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
   const skipUnit = units.find((u) => u.unit.id === skipFor);
   const startUnit = units.find((u) => u.unit.id === startFor);
   const free = isFreeDay(core, date);
+  // Vor „Zählung beginnt am“ (Mehr › Streaks): kein Plan, nichts auszuwerten, nichts zu ändern
+  const beforeStart = date < core.settings.streakStart;
   const changed = !free && core.overrides.some((o) => o.date === date && !o.free);
   const { data: notes } = useQuery('dayNotes', loadDayNotes);
   const canSick = date <= today && notes !== undefined;
@@ -314,8 +316,17 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
             <Icon name="rest" size={26} />
           </span>
           <div>
-            <strong>{free ? 'Noch nichts eingetragen' : 'Ruhetag'}</strong>
-            <p>{free ? 'Füge hinzu, was du trainiert hast oder trainieren willst.' : 'An diesem Tag ist nichts geplant.'}</p>
+            {beforeStart ? (
+              <>
+                <strong>Vor Beginn der Zählung</strong>
+                <p>Ausgewertet wird ab {formatNumeric(core.settings.streakStart)} (Mehr › Streaks).</p>
+              </>
+            ) : (
+              <>
+                <strong>{free ? 'Noch nichts eingetragen' : 'Ruhetag'}</strong>
+                <p>{free ? 'Füge hinzu, was du trainiert hast oder trainieren willst.' : 'An diesem Tag ist nichts geplant.'}</p>
+              </>
+            )}
           </div>
         </div>
       ) : (
@@ -339,16 +350,18 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
         </ul>
       )}
       {date > today && units.length > 0 && <p class="hint">Zukünftige Tage können erst an dem Tag abgehakt werden.</p>}
-      <div class="day-footer">
-        <span class="day-note">{changed ? 'Nur für diesen Tag geändert' : ''}</span>
-        <div class="sk-footer-actions">
-          {canSick && !sick && <SickDayButton date={date} today={today} openUnitIds={openUnitIds} />}
-          <button type="button" class="btn btn-plain day-edit" onClick={() => setEditing(true)}>
-            <Icon name={free ? 'plus' : 'pencil'} size={18} />
-            <span>{free ? 'Einheit hinzufügen' : 'Plan ändern'}</span>
-          </button>
+      {!beforeStart && (
+        <div class="day-footer">
+          <span class="day-note">{changed ? 'Nur für diesen Tag geändert' : ''}</span>
+          <div class="sk-footer-actions">
+            {canSick && !sick && <SickDayButton date={date} today={today} openUnitIds={openUnitIds} />}
+            <button type="button" class="btn btn-plain day-edit" onClick={() => setEditing(true)}>
+              <Icon name={free ? 'plus' : 'pencil'} size={18} />
+              <span>{free ? 'Einheit hinzufügen' : 'Plan ändern'}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
       {skipUnit && <SkipSheet date={date} unit={skipUnit.unit} entry={skipUnit.entry} onClose={() => setSkipFor(null)} />}
       {startUnit && (
         <StartSheet

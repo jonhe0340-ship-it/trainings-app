@@ -8,6 +8,20 @@ export async function openAt(page: Page, isoLocal: string, path = '#/heute'): Pr
   await expect(page.locator('main.screen')).toBeVisible();
 }
 
+/**
+ * Setzt „Zählung beginnt am“ (Mehr › Streaks). Tage davor haben keinen Plan mehr – Tests, die
+ * vergangene Plantage ansehen, brauchen ein früheres Startdatum als den Testtag.
+ */
+export async function countFrom(page: Page, date: string): Promise<void> {
+  const back = new URL(page.url()).hash || '#/heute';
+  await page.goto('/#/mehr/streaks');
+  await page.getByLabel('Startdatum').fill(date);
+  const [y, m, d] = date.split('-');
+  await expect(page.getByText(`Aktuell: ${d}.${m}.${y}`)).toBeVisible();
+  await page.goto(`/${back}`);
+  await expect(page.locator('main.screen')).toBeVisible();
+}
+
 export function unitRow(page: Page, unitId: string) {
   return page.locator(`li.unit-row[data-unit="${unitId}"]`);
 }

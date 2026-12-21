@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { check, openAt, seedWorkouts, skip, touchProblems } from './helpers';
+import { check, countFrom, openAt, seedWorkouts, skip, touchProblems } from './helpers';
 
 // Samstag, 19.12.2026 – die Woche läuft seit Montag, 14.12.
 const SATURDAY = '2026-12-19T09:00:00';
@@ -11,6 +11,7 @@ const SATURDAY = '2026-12-19T09:00:00';
  */
 async function prepareWeek(page: Page): Promise<void> {
   await openAt(page, SATURDAY, '#/heute');
+  await countFrom(page, '2026-12-01');
   await seedWorkouts(page, [
     { date: '2026-12-14', exercises: [['Bankdrücken', [[60, 8], [62.5, 6]]], ['Dips', [[null, 12]]]] },
     { date: '2026-12-17', exercises: [['Bankdrücken', [[62.5, 8]]]] },

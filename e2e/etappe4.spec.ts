@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { openAt, seedWorkouts, touchProblems, unitRow } from './helpers';
+import { countFrom, openAt, seedWorkouts, touchProblems, unitRow } from './helpers';
 import type { SeedExercise } from './helpers';
 
 // Samstag, 19.12.2026
@@ -12,6 +12,7 @@ const readout = (page: Page) => page.locator('.chart-readout').first();
 test.describe('Läufe', () => {
   test('nachtragen mit Pace und Intervallen; Einheit abgehakt; bearbeiten; Analyse; löschen', async ({ page }) => {
     await openAt(page, SATURDAY, '#/tag/2026-12-16');
+    await countFrom(page, '2026-12-01');
     await unitRow(page, 'intervalle').getByRole('link', { name: 'Intervalle: Lauf eintragen' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Intervalle eintragen' })).toBeVisible();
     expect(await touchProblems(page)).toEqual([]);

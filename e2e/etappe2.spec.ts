@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { check, openAt, togglePick, touchProblems, unitRow } from './helpers';
+import { check, countFrom, openAt, togglePick, touchProblems, unitRow } from './helpers';
 
 // Montag, 14.12.2026: Push + Bauch · Mittwoch, 16.12.: Intervalle · Samstag, 19.12.: Ruhetag
 const MONDAY = '2026-12-14T09:00:00';
@@ -48,6 +48,7 @@ test.describe('Plan ändern', () => {
 
   test('dauerhaft ab heute: frühere Wochen behalten ihren Plan', async ({ page }) => {
     await openAt(page, WEDNESDAY);
+    await countFrom(page, '2026-12-01');
     const dialog = await openPlanSheet(page);
     const save = dialog.getByRole('button', { name: 'Speichern' });
     await expect(save).toBeDisabled(); // noch nichts geändert
@@ -71,6 +72,7 @@ test.describe('Plan ändern', () => {
 
   test('vergangene Tage: nur einzeln, mit Hinweis auf vorhandene Einträge', async ({ page }) => {
     await openAt(page, WEDNESDAY, '#/tag/2026-12-14');
+    await countFrom(page, '2026-12-01');
     await check(page, 'Push');
     const dialog = await openPlanSheet(page);
     await expect(dialog.getByRole('radio', { name: 'Dauerhaft' })).toHaveCount(0);

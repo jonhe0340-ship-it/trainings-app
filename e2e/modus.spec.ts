@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { check, openAt, streakValue, togglePick, touchProblems, unitRow } from './helpers';
+import { check, countFrom, openAt, streakValue, togglePick, touchProblems, unitRow } from './helpers';
 
 // Donnerstag, 17.12.2026 – die Woche läuft seit Montag, 14.12.
 const THURSDAY = '2026-12-17T09:00:00';
@@ -24,6 +24,7 @@ async function addUnit(page: Page, name: string): Promise<void> {
 test.describe('Trainingsmodus', () => {
   test('Ohne Plan: frei eintragen, Streak, zurück zum Plan', async ({ page }) => {
     await openAt(page, THURSDAY, '#/heute');
+    await countFrom(page, '2026-12-01');
     // Laut Plan heute: Push, Beine, Bauch
     await expect(unitRow(page, 'push')).toBeVisible();
 

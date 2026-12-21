@@ -67,6 +67,20 @@ describe('Was an einem Tag dran ist', () => {
     expect(resolve('2026-12-18')).toEqual(['beine']);
   });
 
+  it('vor „Zählung beginnt am“ gilt kein Plan, nur echte Einträge', () => {
+    const resolve = makeDayResolver({
+      planVersions: PLAN,
+      overrides: [{ date: '2026-12-08', unitTypeIds: ['yoga'], updatedAt: 0 }],
+      entries: [done('2026-12-10', 'beine')],
+      modes: [],
+      countFrom: '2026-12-14',
+    });
+    expect(resolve('2026-12-07')).toEqual([]); // Montag laut Plan Push + Bauch – zählt nicht
+    expect(resolve('2026-12-08')).toEqual([]); // auch Tagesänderungen nicht
+    expect(resolve('2026-12-10')).toEqual(['beine']); // wirklich Eingetragenes bleibt sichtbar
+    expect(resolve('2026-12-14')).toEqual(['push', 'bauch']); // ab dem Startdatum wieder der Plan
+  });
+
   it('ohne Plan Hinzugefügtes stört den Wochenplan nicht, wenn man am selben Tag zurückwechselt', () => {
     const overrides = [
       { date: '2026-12-17', unitTypeIds: ['pull'], updatedAt: 0, free: true },

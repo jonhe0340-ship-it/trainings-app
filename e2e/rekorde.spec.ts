@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openAt, seedWorkouts, touchProblems, unitRow } from './helpers';
+import { countFrom, openAt, seedWorkouts, touchProblems, unitRow } from './helpers';
 
 // Donnerstag, 17.12.2026
 const THURSDAY = '2026-12-17T18:00:00';
@@ -53,6 +53,7 @@ test.describe('Persönliche Rekorde', () => {
 
   test('Läufe: schnellste 5 km und längster Lauf, Meldung beim Eintragen', async ({ page }) => {
     await openAt(page, THURSDAY, '#/tag/2026-12-16');
+    await countFrom(page, '2026-12-01');
     await unitRow(page, 'intervalle').getByRole('link', { name: 'Intervalle: Lauf eintragen' }).click();
     await page.getByLabel('Distanz (km)').fill('6');
     await page.getByLabel('Zeit', { exact: true }).fill('33:00');
