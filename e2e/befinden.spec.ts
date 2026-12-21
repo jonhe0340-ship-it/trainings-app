@@ -74,4 +74,22 @@ test.describe('Tagesnotizen und Befinden', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
+  test('nach einer Woche: erste Eindrücke, als ungenau markiert', async ({ page }) => {
+    await openAt(page, THURSDAY, '#/analyse/befinden');
+    const notes = [];
+    const workouts = [];
+    for (let i = 0; i < 8; i++) {
+      const d = new Date(2026, 11, 10 + i);
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const train = i % 2 === 0;
+      notes.push(train ? { date, sleepHours: 8, mood: 5, energy: 4 } : { date, sleepHours: 6, mood: 2, energy: 2 });
+      if (train) workouts.push({ date, exercises: [['Bankdrücken', [[60, 8]]]] as [string, Array<[number, number]>][] });
+    }
+    await seedWorkouts(page, workouts);
+    await seedDayNotes(page, notes);
+    await page.goto('/#/analyse/befinden');
+    await expect(page.locator('.pt-early')).toContainText('Erster Eindruck aus');
+    await expect(page.locator('.pt-item').first()).toBeVisible();
+    await expect(page.locator('.pt-conf').first()).toHaveText('Erster Eindruck');
+  });
 });

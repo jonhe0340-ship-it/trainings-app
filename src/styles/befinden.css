@@ -612,3 +612,17 @@
 .ef-sub {
   margin-top: 18px;
 }
+
+/* Frühphase: Hinweis über den ersten Eindrücken */
+.pt-early {
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--line);
+}
+.pt-conf-eindruck {
+  background: var(--surface-2);
+  color: var(--text-2);
+  border: 1px dashed var(--line-strong);
+}

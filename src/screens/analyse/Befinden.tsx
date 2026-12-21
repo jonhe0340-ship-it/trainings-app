@@ -37,7 +37,7 @@ import { LineChart } from '../../ui/charts';
 import { Card, Loading, PageHeader, Section, Segmented } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { AnalyseNav } from './AnalyseNav';
-import { allEffects, reliableCount, scoreBySleep, scoreChange, scoreTrend, topPatterns } from '../../domain/patterns';
+import { allEffects, EARLY_MIN_GROUP, isEarly, MIN_GROUP, reliableCount, scoreBySleep, scoreChange, scoreTrend, topPatterns } from '../../domain/patterns';
 import { NextDay, Patterns, ScoreBySleep, ScoreHistory, SleepDrivers, TrainingDrivers } from './BefindenMuster';
 import {
   BF_PERIODS,
@@ -83,7 +83,7 @@ export function Befinden() {
     const names = new Map(core.unitTypes.map((u) => [u.id, u.name]));
     const unitCount = new Map<string, number>();
     for (const row of rows) for (const id of row.units) unitCount.set(id, (unitCount.get(id) ?? 0) + 1);
-    const unitIds = [...unitCount].filter(([, n]) => n >= 5).map(([id]) => id);
+    const unitIds = [...unitCount].filter(([, n]) => n >= (isEarly(rows) ? EARLY_MIN_GROUP : MIN_GROUP)).map(([id]) => id);
     const effects = allEffects(rows, { unitName: (id) => names.get(id) ?? 'Einheit', unitIds });
     return {
       any: hasAnyRating(notes, workouts),
@@ -94,6 +94,7 @@ export function Befinden() {
       effects,
       patterns: topPatterns(effects),
       patternCount: reliableCount(effects),
+      early: isEarly(rows),
       scoreTrend: scoreTrend(rows),
       scoreChange: scoreChange(rows),
       scoreBySleep: scoreBySleep(rows),
@@ -154,7 +155,7 @@ export function Befinden() {
       </p>
 
       <Overview analysis={analysis} />
-      <Patterns list={analysis.patterns} found={analysis.patternCount} rated={analysis.rated} />
+      <Patterns list={analysis.patterns} found={analysis.patternCount} rated={analysis.rated} early={analysis.early} />
       <ScoreHistory trend={analysis.scoreTrend} change={analysis.scoreChange} today={today} />
       <SleepDrivers effects={analysis.effects} />
       <TrainingDrivers effects={analysis.effects} />

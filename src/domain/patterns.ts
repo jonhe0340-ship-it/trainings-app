@@ -17,6 +17,25 @@ import type { DayRow } from './wellbeing';
 export const MIN_GROUP = 5;
 export const Z_MIN = 2;
 
+/*
+ * Frühphase: In den ersten Wochen (weniger als EARLY_DAYS bewertete Tage) gibt es schon erste
+ * Eindrücke – mit kleinen Gruppen und lockerer Zufallsgrenze. Sie sind ausdrücklich ungenau
+ * und als „Erster Eindruck“ markiert; mit jeder Woche werden die Muster strenger geprüft.
+ */
+export const EARLY_DAYS = 21;
+export const EARLY_MIN_GROUP = 2;
+export const EARLY_Z_MIN = 1;
+
+/** Tage mit mindestens einer Bewertung (Schlaf, Stimmung oder Energie). */
+export function ratedCount(rows: readonly DayRow[]): number {
+  return rows.filter((r) => r.sleep !== null || r.mood !== null || r.energy !== null).length;
+}
+
+/** Noch in der Frühphase? */
+export function isEarly(rows: readonly DayRow[]): boolean {
+  return ratedCount(rows) < EARLY_DAYS;
+}
+
 export type PatternTopic = 'schlaf' | 'training' | 'befinden';
 
 /** Art des Unterschieds – bestimmt Einheit, Mindestgröße und Satzbau. */
@@ -33,8 +52,9 @@ export const MIN_EFFECT: Record<EffectKind, number> = {
   pace: 8, // s/km
 };
 
-export type Confidence = 'hinweis' | 'wahrscheinlich' | 'deutlich';
+export type Confidence = 'eindruck' | 'hinweis' | 'wahrscheinlich' | 'deutlich';
 export const CONFIDENCE_LABELS: Record<Confidence, string> = {
+  eindruck: 'Erster Eindruck',
   hinweis: 'Erster Hinweis',
   wahrscheinlich: 'Wahrscheinlich',
   deutlich: 'Deutlich',
@@ -61,6 +81,8 @@ export interface Effect {
   text: string;
   /** Einheitstyp, um den es geht (falls einer). */
   unit?: string;
+  /** Aus der Frühphase: wenige Tage, lockere Grenzen. */
+  early?: true;
 }
 
 export interface Pattern extends Effect {
@@ -329,13 +351,21 @@ interface Group {
 }
 
 /** Unterschied in einer Schicht (Mittelwerte bzw. Anteile) mit Standardfehler. */
-function stratum(g: Group, rate: boolean): { diff: number; se: number; w: number } {
+function stratum(g: Group, rate: boolean, early: boolean): { diff: number; se: number; w: number } {
   const na = g.a.length;
   const nb = g.b.length;
   const A = meanVar(g.a);
   const B = meanVar(g.b);
-  const va = rate ? A.mean * (1 - A.mean) : A.variance;
-  const vb = rate ? B.mean * (1 - B.mean) : B.variance;
+  let va = rate ? A.mean * (1 - A.mean) : A.variance;
+  let vb = rate ? B.mean * (1 - B.mean) : B.variance;
+  if (early) {
+    // Bei 2–3 Tagen ist die Streuung je Gruppe oft zufällig 0 – dann sähe alles „sicher“ aus.
+    // Vorsichtiger: Streuung aller Tage beider Gruppen zusammen.
+    const all = meanVar([...g.a, ...g.b]);
+    const v = rate ? all.mean * (1 - all.mean) : all.variance;
+    va = Math.max(va, v);
+    vb = Math.max(vb, v);
+  }
   return { diff: A.mean - B.mean, se: Math.sqrt(va / na + vb / nb), w: 1 / (1 / na + 1 / nb) };
 }
 
@@ -344,7 +374,7 @@ function stratum(g: Group, rate: boolean): { diff: number; se: number; w: number
  * und dann gewichtet zusammengefasst – sonst sehen z. B. Pausentage (oft Samstag, danach
  * Sonntag mit langem Schlaf) besser aus, als sie sind.
  */
-function evaluate(rows: readonly DayRow[], s: Spec): Effect | null {
+function evaluate(rows: readonly DayRow[], s: Spec, early: boolean): Effect | null {
   const metric = s.metric ?? OUT[s.kind];
   const shift = s.shift ?? 0;
   const strata: [Group, Group] = [
@@ -359,16 +389,18 @@ function evaluate(rows: readonly DayRow[], s: Spec): Effect | null {
     if (!out) return;
     const v = metric(out);
     if (v === null) return;
-    const g = strata[!s.raw && out.weekday >= 6 ? 1 : 0];
+    // Frühphase: zu wenige Tage, um Wochenende und Woche getrennt zu rechnen
+    const g = strata[!early && !s.raw && out.weekday >= 6 ? 1 : 0];
     (inA ? g.a : g.b).push(v);
   });
   const rate = s.kind === 'rate';
-  const used = strata.filter((g) => g.a.length >= 2 && g.b.length >= 2);
+  const minGroup = early ? EARLY_MIN_GROUP : MIN_GROUP;
+  const used = strata.filter((g) => g.a.length >= (early ? 1 : 2) && g.b.length >= (early ? 1 : 2));
   const nA = used.reduce((n, g) => n + g.a.length, 0);
   const nB = used.reduce((n, g) => n + g.b.length, 0);
-  if (nA < MIN_GROUP || nB < MIN_GROUP) return null;
+  if (nA < minGroup || nB < minGroup) return null;
 
-  const parts = used.map((g) => stratum(g, rate));
+  const parts = used.map((g) => stratum(g, rate, early));
   const wSum = parts.reduce((x, p) => x + p.w, 0);
   const diff = parts.reduce((x, p) => x + p.w * p.diff, 0) / wSum;
   const se = Math.sqrt(parts.reduce((x, p) => x + p.w * p.w * p.se * p.se, 0)) / wSum;
@@ -382,7 +414,7 @@ function evaluate(rows: readonly DayRow[], s: Spec): Effect | null {
     : rate
       ? `${s.intro} ziehst du dein Training an ${Math.round(a * 100)} % der Tage durch, ${s.versus.replace(/^als /, '')} an ${Math.round(Math.max(0, b) * 100)} %.`
       : `${s.intro} ${phrase(s.kind, effect, a, b)} ${s.versus}.`;
-  return { id: s.id, family: s.family, topic: s.topic, kind: s.kind, label: s.label, effect, a, b, nA, nB, z, text, unit: s.unit };
+  return { id: s.id, family: s.family, topic: s.topic, kind: s.kind, label: s.label, effect, a, b, nA, nB, z, text, unit: s.unit, ...(early ? { early: true as const } : {}) };
 }
 
 /**
@@ -416,7 +448,7 @@ function dropShadowed(effects: Effect[], rows: readonly DayRow[], unitName: (id:
 /** Alle berechenbaren Unterschiede (auch unsichere) – Grundlage für Diagramme. */
 export function allEffects(rows: readonly DayRow[], ctx: PatternContext): Effect[] {
   return dropShadowed(
-    specs(rows, ctx).flatMap((s) => evaluate(rows, s) ?? []),
+    specs(rows, ctx).flatMap((s) => evaluate(rows, s, isEarly(rows)) ?? []),
     rows,
     ctx.unitName,
   );
@@ -424,11 +456,12 @@ export function allEffects(rows: readonly DayRow[], ctx: PatternContext): Effect
 
 /** Spürbar und vermutlich kein Zufall? */
 export function isReliable(e: Effect): boolean {
-  return e.z >= Z_MIN && Math.abs(e.effect) >= MIN_EFFECT[e.kind];
+  return e.z >= (e.early ? EARLY_Z_MIN : Z_MIN) && Math.abs(e.effect) >= MIN_EFFECT[e.kind];
 }
 
 export function confidenceOf(e: Effect): Confidence {
   const n = Math.min(e.nA, e.nB);
+  if (e.early) return 'eindruck';
   if (e.z >= 3 && n >= 15) return 'deutlich';
   if (n < 10) return 'hinweis';
   return 'wahrscheinlich';

@@ -1,5 +1,5 @@
 import { formatLong } from '../../domain/dates';
-import { CONFIDENCE_LABELS, effectsFor, formatEffect, isReliable, MIN_EFFECT, MIN_GROUP } from '../../domain/patterns';
+import { CONFIDENCE_LABELS, EARLY_DAYS, EARLY_MIN_GROUP, effectsFor, formatEffect, isReliable, MIN_EFFECT } from '../../domain/patterns';
 import type { Effect, Pattern, PatternTopic } from '../../domain/patterns';
 import type { DateKey } from '../../domain/types';
 import { BarChart, LineChart } from '../../ui/charts';
@@ -20,21 +20,33 @@ const TOPIC: Record<PatternTopic, { label: string; icon: IconName }> = {
 
 /* ---------- Muster in Sätzen ---------- */
 
-export function Patterns({ list, found, rated }: { list: readonly Pattern[]; found: number; rated: number }) {
+export function Patterns({ list, found, rated, early }: { list: readonly Pattern[]; found: number; rated: number; early: boolean }) {
   return (
     <Section
       title="Deine Muster"
-      footer="Nur Muster, die kaum Zufall sein dürften. Ein Zusammenhang heißt nicht, dass das eine das andere verursacht."
+      footer={
+        early
+          ? 'Erste Eindrücke aus wenigen Tagen – vieles davon kann noch Zufall sein. Mit jeder Woche wird es genauer. Ein Zusammenhang heißt nicht, dass das eine das andere verursacht.'
+          : 'Nur Muster, die kaum Zufall sein dürften. Ein Zusammenhang heißt nicht, dass das eine das andere verursacht.'
+      }
     >
       {list.length === 0 ? (
         <Card class="pad bf-note">
           <p>
-            Noch keine sicheren Muster. Dafür braucht es mindestens {MIN_GROUP} passende Tage je Gruppe – meist reichen 2–3
-            Wochen mit Bewertung. Bisher bewertet: {rated} {rated === 1 ? 'Tag' : 'Tage'}.
+            {early
+              ? `Noch keine Muster. Erste Eindrücke gibt es nach etwa einer Woche mit Bewertungen (mindestens ${EARLY_MIN_GROUP} passende Tage je Gruppe), genauer wird es ab 2–3 Wochen.`
+              : 'Gerade keine Muster, die sicher genug sind.'}{' '}
+            Bisher bewertet: {rated} {rated === 1 ? 'Tag' : 'Tage'}.
           </p>
         </Card>
       ) : (
         <Card class="pt-card">
+          {early && (
+            <p class="pt-early">
+              Erster Eindruck aus {rated} {rated === 1 ? 'Tag' : 'Tagen'} – noch ungenau. Ab {EARLY_DAYS} Tagen werden die Muster strenger
+              geprüft.
+            </p>
+          )}
           <ul class="pt-list">
             {list.map((p) => (
               <li class="pt-item" key={p.id}>

@@ -6,6 +6,7 @@ import {
   effectsFor,
   formatEffect,
   formatMinutes,
+  isEarly,
   isReliable,
   reliableCount,
   scoreBySleep,
@@ -137,9 +138,34 @@ describe('Muster finden', () => {
     expect(topPatterns(effects, 2)).toHaveLength(2);
   });
 
-  it('zu wenig Tage → keine Muster', () => {
-    const few = season().slice(0, 9);
-    expect(topPatterns(allEffects(few, ctx))).toEqual([]);
+  it('3 Tage → noch keine Muster', () => {
+    expect(topPatterns(allEffects(season().slice(0, 3), ctx))).toEqual([]);
+  });
+
+  it('nach gut einer Woche: erste Eindrücke, ausdrücklich als solche markiert', () => {
+    const week = season().slice(0, 9);
+    expect(isEarly(week)).toBe(true);
+    const list = topPatterns(allEffects(week, ctx));
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.every((p) => p.confidence === 'eindruck')).toBe(true);
+    // Ab 3 Wochen gelten wieder die strengen Regeln
+    const later = season().slice(0, 30);
+    expect(isEarly(later)).toBe(false);
+    expect(topPatterns(allEffects(later, ctx)).some((p) => p.confidence === 'eindruck')).toBe(false);
+  });
+
+  it('Frühphase: gleiche Werte in kleinen Gruppen wirken nicht übertrieben sicher', () => {
+    // Je Gruppe identische Werte → eigene Streuung 0; trotzdem kein riesiger z-Wert
+    let d = '2026-06-01';
+    const rows: DayRow[] = [];
+    for (let i = 0; i < 8; i++) {
+      const trained = i % 2 === 0;
+      rows.push(row(d, { trained, units: trained ? ['push'] : [], mood: trained ? 4 : 3, energy: 3, sleep: 7 }));
+      d = addDays(d, 1);
+    }
+    const e = allEffects(rows, ctx).find((x) => x.id === 'mood-am-trainingstag')!;
+    expect(e.early).toBe(true);
+    expect(e.z).toBeLessThan(5);
   });
 
   it('Kranktage zählen weder als Training noch als Pause', () => {

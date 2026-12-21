@@ -30,3 +30,12 @@ test.describe('iPhone-Details', () => {
     await expect(page.getByTestId('import-input')).toHaveAttribute('accept', 'application/json,.json');
   });
 });
+
+test('Startbild: passende iPhone-Startbilder vorhanden; Startbild in der Seite verschwindet, sobald die App bereit ist', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible();
+  await expect(page.locator('#boot')).toHaveCount(0);
+  const links = await page.locator('link[rel="apple-touch-startup-image"]').evaluateAll((ls) => ls.map((l) => l.getAttribute('href')!));
+  expect(links.length).toBe(26);
+  for (const href of links) expect((await page.request.get(href)).ok()).toBe(true);
+});

@@ -357,6 +357,24 @@ test.describe('Pausen-Timer aus', () => {
     await page.getByRole('button', { name: 'Dips, Satz 1 abhaken' }).click();
     await expect(page.getByRole('button', { name: 'Dips, Satz 1: Abhaken zurücknehmen' })).toBeVisible();
     await expect(restBar(page)).toHaveCount(0);
+    // Warten, bis der abgehakte Satz in der Datenbank steht (sonst geht er beim sofortigen Neuladen verloren)
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<boolean>((resolve) => {
+              const req = indexedDB.open('trainings-app');
+              req.onsuccess = () => {
+                const q = req.result.transaction('workouts').objectStore('workouts').getAll();
+                q.onsuccess = () => {
+                  req.result.close();
+                  resolve(q.result.some((w) => w.exercises.some((e: { name: string; sets: Array<{ done: boolean }> }) => e.name === 'Dips' && e.sets[0]?.done)));
+                };
+              };
+            }),
+        ),
+      )
+      .toBe(true);
 
     // Nach Neustart bleibt es aus; wieder einschalten
     await page.goto('/#/mehr/timer');

@@ -188,6 +188,15 @@ export function App() {
     );
   }, []);
 
+  // Startbild aus index.html ausblenden, sobald die App (oder eine Fehlermeldung) steht
+  useEffect(() => {
+    if (status === 'loading') return;
+    const boot = document.getElementById('boot');
+    if (!boot) return;
+    boot.classList.add('is-hidden');
+    setTimeout(() => boot.remove(), 300);
+  }, [status]);
+
   if (status === 'loading') return <div class="splash" aria-busy="true" />;
   if (status !== 'ready') return <FatalScreen error={status.error} />;
 
