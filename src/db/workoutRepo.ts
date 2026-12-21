@@ -119,6 +119,22 @@ export function discardWorkout(id: string): Promise<void> {
 /**
  * Löscht ein Training aus dem Verlauf. Die Einheit bleibt abgehakt, nur die Verknüpfung entfällt.
  */
+/**
+ * Training löschen und die Einheit des Tages wieder öffnen (Abhaken entfernen) – in einem Schritt.
+ * Für „Löschen“ und „Neu anfangen“ im ⋯-Menü auf Heute.
+ */
+export function deleteWorkoutAndEntry(id: string): Promise<void> {
+  return write('Training löschen', ['workouts', 'entries'], async (tx) => {
+    const existing = await tx.objectStore('workouts').get(id);
+    if (!existing) return;
+    await tx.objectStore('workouts').delete(id);
+    const entries = tx.objectStore('entries');
+    const key = await entries.index('dateUnit').getKey([existing.date, existing.unitTypeId]);
+    const entry = key !== undefined ? await entries.get(key) : undefined;
+    if (key !== undefined && entry?.workoutId === id) await entries.delete(key);
+  });
+}
+
 export function deleteWorkout(id: string): Promise<void> {
   return write('Training löschen', ['workouts', 'entries'], async (tx) => {
     const existing = await tx.objectStore('workouts').get(id);

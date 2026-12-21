@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { check, openAt, skip, streakValue, touchProblems, unitRow } from './helpers';
+import { check, openAt, skip, streakValue, touchProblems, uncheckKraft, unitRow } from './helpers';
 
 // Montag, 14.12.2026, 9 Uhr: Push + Bauch geplant
 const MONDAY = '2026-12-14T09:00:00';
@@ -36,16 +36,16 @@ test.describe('Abhaken und Überspringen', () => {
     await expect(page.locator('.streak-main')).toContainText('Heute trainiert');
 
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(unitRow(page, 'push').locator('.check-done')).toBeVisible();
 
     await check(page, 'Bauch');
     await expect(streakValue(page)).toHaveText('1 Tag');
 
-    // Zurücknehmen
-    await page.getByRole('button', { name: 'Bauch: Abhaken zurücknehmen' }).click();
-    await expect(page.getByRole('button', { name: 'Bauch abhaken', exact: true })).toBeVisible();
+    // Zurücknehmen (Kraft: nur über das ⋯-Menü mit Rückfrage)
+    await uncheckKraft(page, 'Bauch');
+    await expect(unitRow(page, 'bauch')).toContainText('Offen');
     await expect(streakValue(page)).toHaveText('1 Tag'); // Push zählt weiter
-    await page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' }).click();
+    await uncheckKraft(page, 'Push');
     await expect(streakValue(page)).toHaveText('0 Tage');
   });
 
@@ -60,7 +60,8 @@ test.describe('Abhaken und Überspringen', () => {
     await expect(unitRow(page, 'bauch')).toContainText('Übersprungen: Krank · Erkältung');
 
     // Grund ändern: „Keine Zeit“ unterbricht
-    await page.getByRole('button', { name: 'Bauch: Überspringen bearbeiten' }).click();
+    await page.getByRole('button', { name: 'Bauch: Optionen' }).click();
+    await page.getByRole('dialog', { name: 'Bauch' }).getByRole('button', { name: 'Überspringen bearbeiten' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('textbox')).toHaveValue('Erkältung');
     await dialog.getByText('Keine Zeit', { exact: true }).click();
@@ -112,7 +113,8 @@ test.describe('Abhaken und Überspringen', () => {
   test('zukünftige Tage sind nur ansehbar', async ({ page }) => {
     await openAt(page, MONDAY, '#/tag/2026-12-17');
     await expect(page.getByText('Zukünftiger Tag')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Push abhaken', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Push: Optionen' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Push abhaken', exact: true })).toHaveCount(0);
   });
 });
 
@@ -188,7 +190,7 @@ test.describe('Backup und Wiederherstellung', () => {
     await expect(page2.locator('.snapshot-row').first()).toContainText('Vor Import');
 
     await page2.getByRole('link', { name: 'Heute' }).click();
-    await expect(page2.getByRole('button', { name: 'Push: Abhaken zurücknehmen' })).toBeVisible();
+    await expect(unitRow(page2, 'push').locator('.check-done')).toBeVisible();
     await expect(unitRow(page2, 'bauch')).toContainText('Übersprungen: Müde · Kaum geschlafen');
     await fresh.close();
   });
@@ -242,17 +244,17 @@ test.describe('Backup und Wiederherstellung', () => {
 
 test.describe('Datensicherheit', () => {
   test('Speicherfehler werden sichtbar gemeldet und nicht verschluckt', async ({ page }) => {
-    await openAt(page, MONDAY);
+    await openAt(page, WEDNESDAY);
     await page.evaluate(() => {
       IDBObjectStore.prototype.put = function () {
         throw new DOMException('Speicher voll', 'QuotaExceededError');
       };
     });
-    await page.getByRole('button', { name: 'Push abhaken', exact: true }).click();
+    await page.getByRole('button', { name: 'Intervalle abhaken', exact: true }).click();
     const alert = page.locator('.error-item');
     await expect(alert).toContainText('Speichern fehlgeschlagen: Abhaken');
     await expect(alert).toContainText('Der Speicher des Geräts ist voll');
-    await expect(page.getByRole('button', { name: 'Push abhaken', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: 'Intervalle abhaken', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await alert.getByRole('button', { name: 'OK' }).click();
     await expect(alert).toHaveCount(0);
   });
@@ -301,7 +303,8 @@ test.describe('iPhone-Tauglichkeit', () => {
 
   test('Überspringen-Blatt: Textfeld ohne Auto-Zoom', async ({ page }) => {
     await openAt(page, MONDAY);
-    await page.getByRole('button', { name: 'Push überspringen', exact: true }).click();
+    await page.getByRole('button', { name: 'Push: Optionen' }).click();
+    await page.getByRole('dialog', { name: 'Push' }).getByRole('button', { name: 'Überspringen' }).click();
     const size = await page.getByRole('dialog').getByRole('textbox').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     expect(size).toBeGreaterThanOrEqual(16);
   });

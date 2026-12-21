@@ -5,6 +5,8 @@ import { check, openAt, skip, streakValue, touchProblems, unitRow } from './help
 // Montag, 14.12.2026: Push + Bauch · Dienstag: Pull · Samstag, 19.12.: Ruhetag · Sonntag: Long Run
 const MONDAY = '2026-12-14T09:00:00';
 const SATURDAY = '2026-12-19T20:00:00';
+// Mittwoch, 16.12.2026: Intervalle
+const WEDNESDAY = '2026-12-16T09:00:00';
 
 const ring = (page: Page) => page.locator('.ring');
 const toast = (page: Page) => page.locator('.toast');
@@ -80,21 +82,21 @@ test.describe('Heute auf einen Blick', () => {
 
 test.describe('Rückgängig', () => {
   test('Abhaken zurücknehmen lässt sich mit der ursprünglichen Uhrzeit rückgängig machen', async ({ page }) => {
-    await openAt(page, MONDAY);
-    await check(page, 'Push');
-    await expect(unitRow(page, 'push')).toContainText('Erledigt · 09:00');
+    await openAt(page, WEDNESDAY);
+    await check(page, 'Intervalle');
+    await expect(unitRow(page, 'intervalle')).toContainText('Erledigt · 09:00');
 
-    await page.clock.setFixedTime(new Date('2026-12-14T11:30:00+01:00'));
-    await page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' }).click();
-    await expect(toast(page)).toContainText('Push: Abhaken zurückgenommen');
+    await page.clock.setFixedTime(new Date('2026-12-16T11:30:00+01:00'));
+    await page.getByRole('button', { name: 'Intervalle: Abhaken zurücknehmen' }).click();
+    await expect(toast(page)).toContainText('Intervalle: Abhaken zurückgenommen');
     expect(await touchProblems(page)).toEqual([]);
     await toast(page).getByRole('button', { name: 'Rückgängig' }).click();
     await expect(toast(page)).toHaveCount(0);
-    await expect(unitRow(page, 'push')).toContainText('Erledigt · 09:00');
+    await expect(unitRow(page, 'intervalle')).toContainText('Erledigt · 09:00');
 
     // auch nach Neustart
     await page.reload();
-    await expect(unitRow(page, 'push')).toContainText('Erledigt · 09:00');
+    await expect(unitRow(page, 'intervalle')).toContainText('Erledigt · 09:00');
   });
 
   test('Überspringen lässt sich rückgängig machen', async ({ page }) => {
@@ -107,9 +109,9 @@ test.describe('Rückgängig', () => {
   });
 
   test('Hinweis verschwindet beim Seitenwechsel', async ({ page }) => {
-    await openAt(page, MONDAY);
-    await check(page, 'Push');
-    await page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' }).click();
+    await openAt(page, WEDNESDAY);
+    await check(page, 'Intervalle');
+    await page.getByRole('button', { name: 'Intervalle: Abhaken zurücknehmen' }).click();
     await expect(toast(page)).toBeVisible();
     await page.getByRole('link', { name: 'Woche' }).click();
     await expect(toast(page)).toHaveCount(0);

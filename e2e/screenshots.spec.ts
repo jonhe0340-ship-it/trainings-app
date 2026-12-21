@@ -104,7 +104,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.waitForSelector('.unit-action');
     await settled();
     await full(`${dir}/${scheme}-heute-vorlagen.png`);
-    await page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' }).click();
+    await skip(page, 'Bauch', 'Müde');
     await page.waitForSelector('.toast');
     await settled();
     await page.screenshot({ path: `${dir}/${scheme}-toast.png` });

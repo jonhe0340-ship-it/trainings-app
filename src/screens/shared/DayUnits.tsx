@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
+import { UnitMenuSheet } from './UnitMenuSheet';
 import { clearEntry, markDone, restoreEntry } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { loadTemplates } from '../../db/templateRepo';
@@ -150,7 +151,12 @@ function UnitActions({
   return (
     <div class="unit-actions">
       {templates.map((t) => (
-        <a class="tpl-link" key={t.id} href={href(`training/vorlage/${t.id}`)} aria-label={`Übungen von ${t.name.trim() || 'ohne Namen'} ansehen`}>
+        <a
+          class="tpl-link"
+          key={t.id}
+          href={href(`training/vorlage/${t.id}`)}
+          aria-label={`Übungen von ${t.name.trim() || 'ohne Namen'} ansehen`}
+        >
           <Icon name="note" size={15} />
           <span>{t.name.trim() || 'Ohne Namen'}</span>
         </a>
@@ -180,9 +186,16 @@ function UnitRow({
   onStart: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState(false);
   const future = p.outcome === 'future';
+  // Kraft: kein Abhak-Kreis (zu leicht aus Versehen getroffen) – erledigt durch „Training starten“ und Beenden;
+  // Löschen, Neu anfangen und Überspringen im ⋯-Menü.
+  const kraft = p.unit.kind === 'kraft';
+  const linked = p.entry?.workoutId ? workouts.find((w) => w.id === p.entry?.workoutId) : undefined;
   const done = p.entry?.status === 'done';
   const skipped = p.entry?.status === 'skipped';
+  // Menü nur, wenn es etwas anzubieten hat
+  const hasMenu = done || onSkip !== undefined || (!p.entry && date < today);
 
   const toggle = async () => {
     setBusy(true);
@@ -208,17 +221,24 @@ function UnitRow({
 
   return (
     <li class={`unit-row state-${state}`} data-unit={p.unit.id} style={{ '--unit': p.unit.color }}>
-      <button
-        type="button"
-        class={`check check-${state}`}
-        aria-pressed={done}
-        aria-label={done ? `${p.unit.name}: Abhaken zurücknehmen` : `${p.unit.name} abhaken`}
-        disabled={future || busy}
-        onClick={toggle}
-      >
-        {done && <Icon name="check" size={22} />}
-        {skipped && <Icon name="skip" size={20} />}
-      </button>
+      {kraft ? (
+        <span class={`check check-${state} is-static`} aria-hidden="true">
+          {done && <Icon name="check" size={22} />}
+          {skipped && <Icon name="skip" size={20} />}
+        </span>
+      ) : (
+        <button
+          type="button"
+          class={`check check-${state}`}
+          aria-pressed={done}
+          aria-label={done ? `${p.unit.name}: Abhaken zurücknehmen` : `${p.unit.name} abhaken`}
+          disabled={future || busy}
+          onClick={toggle}
+        >
+          {done && <Icon name="check" size={22} />}
+          {skipped && <Icon name="skip" size={20} />}
+        </button>
+      )}
       <div class="unit-main">
         <div class="unit-name">
           <ColorDot color={p.unit.color} />
@@ -227,17 +247,42 @@ function UnitRow({
         <div class="unit-status">{statusText(p, date)}</div>
         <UnitActions p={p} date={date} today={today} templates={templates} workouts={workouts} runs={runs} onStart={onStart} />
       </div>
-      {onSkip && (
-        <button
-          type="button"
-          class="icon-btn"
-          aria-label={skipped ? `${p.unit.name}: Überspringen bearbeiten` : `${p.unit.name} überspringen`}
-          title="Überspringen"
-          disabled={future || busy}
-          onClick={onSkip}
-        >
-          <Icon name="skip" />
-        </button>
+      {kraft
+        ? hasMenu && (
+            <button
+              type="button"
+              class="icon-btn"
+              aria-label={`${p.unit.name}: Optionen`}
+              title="Optionen"
+              disabled={future}
+              onClick={() => setMenu(true)}
+            >
+              <Icon name="more" />
+            </button>
+          )
+        : onSkip && (
+            <button
+              type="button"
+              class="icon-btn"
+              aria-label={skipped ? `${p.unit.name}: Überspringen bearbeiten` : `${p.unit.name} überspringen`}
+              title="Überspringen"
+              disabled={future || busy}
+              onClick={onSkip}
+            >
+              <Icon name="skip" />
+            </button>
+          )}
+      {menu && (
+        <UnitMenuSheet
+          unit={p.unit}
+          date={date}
+          today={today}
+          entry={p.entry}
+          workout={linked}
+          onSkip={onSkip}
+          onStart={onStart}
+          onClose={() => setMenu(false)}
+        />
       )}
     </li>
   );

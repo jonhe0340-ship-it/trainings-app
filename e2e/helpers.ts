@@ -12,13 +12,66 @@ export function unitRow(page: Page, unitId: string) {
   return page.locator(`li.unit-row[data-unit="${unitId}"]`);
 }
 
+/**
+ * Einheit abhaken. Läufe per Kreis; Kraft-Einheiten haben keinen Abhak-Kreis mehr (erledigt durch
+ * ein beendetes Training) – dort trägt der Test den Haken direkt in die Datenbank ein und lädt neu.
+ */
 export async function check(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name: `${name} abhaken`, exact: true }).click();
-  await expect(page.getByRole('button', { name: `${name}: Abhaken zurücknehmen` })).toBeVisible();
+  const button = page.getByRole('button', { name: `${name} abhaken`, exact: true });
+  const row = page.locator('li.unit-row').filter({ has: page.locator('.unit-name span', { hasText: name }) }).first();
+  await expect(row).toBeVisible();
+  if (await button.count()) {
+    await button.click();
+    await expect(page.getByRole('button', { name: `${name}: Abhaken zurücknehmen` })).toBeVisible();
+    return;
+  }
+  const unitId = (await row.getAttribute('data-unit'))!;
+  await page.evaluate(async (unit) => {
+    const now = Date.now();
+    const d = new Date(now);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const date = /(\d{4}-\d{2}-\d{2})/.exec(location.hash)?.[1] ?? today;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('trainings-app');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const tx = db.transaction('entries', 'readwrite');
+    const store = tx.objectStore('entries');
+    const q = store.index('dateUnit').getKey([date, unit]);
+    q.onsuccess = () => {
+      if (q.result !== undefined) store.delete(q.result);
+      store.put({ id: `check-${date}-${unit}`, date, unitTypeId: unit, status: 'done', at: now, createdAt: now, updatedAt: now });
+    };
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, unitId);
+  await page.reload();
+  await expect(unitRow(page, unitId).locator('.check-done')).toBeVisible();
+}
+
+/** Kraft-Einheit: im ⋯-Menü „Abhaken zurücknehmen“ bzw. „Training löschen“ bestätigen. */
+export async function uncheckKraft(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: `${name}: Optionen` }).click();
+  await page.getByRole('dialog', { name }).getByRole('button', { name: /^(Abhaken zurücknehmen|Training löschen)$/ }).click();
+  await page.getByRole('dialog', { name: `${name} löschen?` }).getByRole('button', { name: 'Löschen', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 export async function skip(page: Page, name: string, reason: string, note?: string): Promise<void> {
-  await page.getByRole('button', { name: `${name} überspringen`, exact: true }).click();
+  const direct = page.getByRole('button', { name: `${name} überspringen`, exact: true });
+  const menu = page.getByRole('button', { name: `${name}: Optionen` });
+  await expect(direct.or(menu).first()).toBeVisible();
+  if (await direct.count()) await direct.click();
+  else {
+    // Kraft-Einheiten: über das ⋯-Menü
+    await page.getByRole('button', { name: `${name}: Optionen` }).click();
+    await page.getByRole('dialog', { name }).getByRole('button', { name: /^Überspringen/ }).click();
+  }
   const dialog = page.getByRole('dialog', { name: `${name} überspringen` });
   await dialog.getByText(reason, { exact: true }).click();
   if (note) await dialog.getByRole('textbox').fill(note);
