@@ -94,7 +94,7 @@ test.describe('Trainingsmodus', () => {
 
     // Einheit ist abgehakt und mit dem Training verknüpft
     await page.goto('/#/heute');
-    await expect(unitRow(page, 'push').locator('.check-done')).toBeVisible();
+    await expect(unitRow(page, 'push')).toContainText('Erledigt');
     await expect(unitRow(page, 'push')).toContainText('Erledigt · 09:00');
     await unitRow(page, 'push').getByRole('link', { name: 'Push: Training ansehen' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
@@ -344,7 +344,7 @@ test.describe('Verlauf', () => {
     await expect(page).toHaveURL(/#\/training\/verlauf$/);
     await expect(page.locator('.history-row')).toHaveCount(0);
     await page.goto('/#/heute');
-    await expect(unitRow(page, 'push').locator('.check-done')).toBeVisible();
+    await expect(unitRow(page, 'push')).toContainText('Erledigt');
     await expect(unitRow(page, 'push').getByRole('link', { name: 'Push: Training ansehen' })).toHaveCount(0);
   });
 });

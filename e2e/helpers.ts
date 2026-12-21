@@ -51,7 +51,7 @@ export async function check(page: Page, name: string): Promise<void> {
     db.close();
   }, unitId);
   await page.reload();
-  await expect(unitRow(page, unitId).locator('.check-done')).toBeVisible();
+  await expect(unitRow(page, unitId)).toContainText('Erledigt');
 }
 
 /** Kraft-Einheit: im ⋯-Menü „Abhaken zurücknehmen“ bzw. „Training löschen“ bestätigen. */

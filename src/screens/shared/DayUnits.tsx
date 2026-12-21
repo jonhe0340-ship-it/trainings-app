@@ -221,12 +221,8 @@ function UnitRow({
 
   return (
     <li class={`unit-row state-${state}`} data-unit={p.unit.id} style={{ '--unit': p.unit.color }}>
-      {kraft ? (
-        <span class={`check check-${state} is-static`} aria-hidden="true">
-          {done && <Icon name="check" size={22} />}
-          {skipped && <Icon name="skip" size={20} />}
-        </span>
-      ) : (
+      {/* Kraft: kein Kreis – Stand steht im Text, alles Weitere im ⋯-Menü */}
+      {kraft ? null : (
         <button
           type="button"
           class={`check check-${state}`}

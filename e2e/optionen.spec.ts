@@ -19,7 +19,7 @@ test.describe('Kraft-Einheiten auf Heute: kein Abhak-Kreis, ⋯-Menü', () => {
 
     // Training beendet (direkt angelegt) → erledigt
     await seedWorkouts(page, [{ date: '2026-12-14', unit: 'push', title: 'Push', exercises: [['Bankdrücken', [[60, 8]]]] }]);
-    await expect(unitRow(page, 'push').locator('.check-done')).toBeVisible();
+    await expect(unitRow(page, 'push')).toContainText('Erledigt');
     expect(await touchProblems(page)).toEqual([]);
 
     // Löschen: Rückfrage, Abbrechen ändert nichts
@@ -29,7 +29,7 @@ test.describe('Kraft-Einheiten auf Heute: kein Abhak-Kreis, ⋯-Menü', () => {
     await expect(ask).toContainText('nicht rückgängig');
     await ask.getByRole('button', { name: 'Abbrechen' }).click();
     await page.keyboard.press('Escape');
-    await expect(unitRow(page, 'push').locator('.check-done')).toBeVisible();
+    await expect(unitRow(page, 'push')).toContainText('Erledigt');
 
     // Neu anfangen: löscht Training, öffnet den Start
     await page.getByRole('button', { name: 'Push: Optionen' }).click();

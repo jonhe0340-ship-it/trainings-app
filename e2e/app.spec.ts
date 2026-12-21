@@ -36,7 +36,7 @@ test.describe('Abhaken und Überspringen', () => {
     await expect(page.locator('.streak-main')).toContainText('Heute trainiert');
 
     await page.reload();
-    await expect(unitRow(page, 'push').locator('.check-done')).toBeVisible();
+    await expect(unitRow(page, 'push')).toContainText('Erledigt');
 
     await check(page, 'Bauch');
     await expect(streakValue(page)).toHaveText('1 Tag');
@@ -190,7 +190,7 @@ test.describe('Backup und Wiederherstellung', () => {
     await expect(page2.locator('.snapshot-row').first()).toContainText('Vor Import');
 
     await page2.getByRole('link', { name: 'Heute' }).click();
-    await expect(unitRow(page2, 'push').locator('.check-done')).toBeVisible();
+    await expect(unitRow(page2, 'push')).toContainText('Erledigt');
     await expect(unitRow(page2, 'bauch')).toContainText('Übersprungen: Müde · Kaum geschlafen');
     await fresh.close();
   });

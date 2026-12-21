@@ -2678,8 +2678,3 @@ body:has(.resume-bar) .screen {
 .bw-toggle.is-on .bw-switch::after {
   transform: translateX(12px);
 }
-
-/* Kraft-Einheiten: Kreis zeigt nur den Stand, kein Abhaken per Antippen */
-.check.is-static {
-  cursor: default;
-}
