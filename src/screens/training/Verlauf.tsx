@@ -1,5 +1,4 @@
 import { loadCore } from '../../db/repo';
-import { useBodyweight } from '../../hooks/useBodyweight';
 import { loadRuns } from '../../db/runRepo';
 import { loadWorkouts } from '../../db/workoutRepo';
 import { formatDayMonth, weekdayShort } from '../../domain/dates';
@@ -30,7 +29,8 @@ function DayBadge({ date }: { date: DateKey }) {
   );
 }
 
-function WorkoutRow({ w, unit, records }: { w: Workout; unit: UnitType | undefined; records: number }) {
+function WorkoutRow({ w, unit, all }: { w: Workout; unit: UnitType | undefined; all: readonly Workout[] }) {
+  const records = findRecords(w, all).length;
   return (
     <a class="link-row history-row" href={href(`training/verlauf/${w.id}`)} style={{ '--unit': unit?.color }}>
       <DayBadge date={w.date} />
@@ -71,12 +71,7 @@ export function Verlauf() {
   const { data: workouts } = useQuery('workouts', loadWorkouts);
   const { data: runs } = useQuery('runs', loadRuns);
   const { data: core } = useQuery('core', loadCore);
-  const bw = useBodyweight();
-  if (!workouts || !runs || !core || !bw.ready) return <Loading />;
-
-  // Rekorde je Training; Körpergewichtsübungen mit Körpergewicht + Zusatzgewicht
-  const effective = bw.effective(workouts);
-  const recordCount = new Map(effective.map((w) => [w.id, findRecords(w, effective).length]));
+  if (!workouts || !runs || !core) return <Loading />;
 
   const types = new Map(core.unitTypes.map((u) => [u.id, u]));
   const items: Item[] = [
@@ -107,7 +102,7 @@ export function Verlauf() {
           <Card class="list-card">
             {m.items.map((it) =>
               it.kind === 'workout' ? (
-                <WorkoutRow key={it.workout.id} w={it.workout} unit={types.get(it.workout.unitTypeId)} records={recordCount.get(it.workout.id) ?? 0} />
+                <WorkoutRow key={it.workout.id} w={it.workout} unit={types.get(it.workout.unitTypeId)} all={workouts} />
               ) : (
                 <RunRow key={it.run.id} r={it.run} unit={types.get(it.run.unitTypeId)} />
               ),

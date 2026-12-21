@@ -221,7 +221,7 @@ test.describe('Datenbank-Update v2 → v3', () => {
 });
 
 test.describe('Körpergewichtsübungen', () => {
-  test('Schalter je Übung: Rekorde rechnen Körpergewicht (ohne Eintrag 70 kg) + Zusatzgewicht', async ({ page }) => {
+  test('Schalter je Übung: 1RM mit Körpergewicht (ohne Eintrag 70 kg), angezeigt als Zusatzgewicht', async ({ page }) => {
     await openAt(page, MONDAY);
     await seedWorkouts(page, [
       { date: '2026-12-07', unit: 'pull', title: 'Pull', exercises: [['Klimmzüge', [[0, 10]]]] },
@@ -243,14 +243,20 @@ test.describe('Körpergewichtsübungen', () => {
     await expect(toggle).toContainText('Körpergewicht 70 kg');
     expect(await touchProblems(page)).toEqual([]);
 
-    // 70 + 10 = 80 kg × 6
+    // Rekorde: weiter nur das Zusatzgewicht
     await page.goto('/#/mehr/rekorde');
-    await expect(page.locator('.pr-row', { hasText: 'Klimmzüge' })).toContainText('80 kg × 6');
+    await expect(page.locator('.pr-row', { hasText: 'Klimmzüge' })).toContainText('10 kg × 6');
 
-    // Mit eingetragenem Körpergewicht
+    // Analyse: Höchstgewicht +10 kg; 1RM (70 + 10) × 1,2 − 70 = +26 kg
+    const tiles = page.locator('.an-tile');
+    await page.goto('/#/analyse/uebung/Klimmz%C3%BCge');
+    await expect(tiles.filter({ hasText: 'Max-Gewicht' })).toContainText('+10 kg');
+    await expect(tiles.filter({ hasText: '1RM' })).toContainText('+26 kg');
+
+    // Mit eingetragenem Körpergewicht 82 kg: 92 × 1,2 − 82 = +28,4 kg
     await seedBodyWeight(page, '2026-12-01', 82);
-    await page.goto('/#/mehr/rekorde');
-    await expect(page.locator('.pr-row', { hasText: 'Klimmzüge' })).toContainText('92 kg × 6');
+    await page.goto('/#/analyse/uebung/Klimmz%C3%BCge');
+    await expect(tiles.filter({ hasText: '1RM' })).toContainText('+28,4 kg');
   });
 });
 

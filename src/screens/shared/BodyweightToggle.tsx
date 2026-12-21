@@ -3,8 +3,8 @@ import type { DateKey } from '../../domain/types';
 import { useBodyweight } from '../../hooks/useBodyweight';
 
 /**
- * Schalter „Körpergewicht“ unter dem Übungsnamen. An: Für 1RM, Höchstgewicht und Rekorde zählt
- * Körpergewicht + das eingetragene kg (dann Zusatzgewicht). Gilt für alle Trainings mit diesem Namen.
+ * Schalter „Körpergewicht“ unter dem Übungsnamen. An: Das kg-Feld ist Zusatzgewicht; das geschätzte 1RM
+ * rechnet mit Körpergewicht + Zusatz (angezeigt als Zusatzgewicht). Gilt für alle Trainings mit diesem Namen.
  */
 export function BodyweightToggle({ name, date }: { name: string; date: DateKey }) {
   const bw = useBodyweight();

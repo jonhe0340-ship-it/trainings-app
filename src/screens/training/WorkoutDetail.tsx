@@ -1,5 +1,4 @@
 import { useState } from 'preact/hooks';
-import { useBodyweight } from '../../hooks/useBodyweight';
 import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { loadTemplates } from '../../db/templateRepo';
@@ -142,8 +141,7 @@ function Detail({
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const unit = core.unitTypes.find((u) => u.id === draft.unitTypeId);
-  const bw = useBodyweight();
-  const records = findRecords(bw.effective([draft])[0], bw.effective(history));
+  const records = findRecords(draft, history);
   const { done, total } = setCounts(draft);
   const duration = workoutDuration(draft, Date.now());
   const minutes = Math.round(duration / 60_000);

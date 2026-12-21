@@ -72,7 +72,7 @@ function BestTiles({ h, today }: { h: ExerciseHistory; today: DateKey }) {
   const repsTile = (
     <Tile label="Beste Wdh" value={reps ? `${reps.value}` : '–'} date={reps ? shortDate(reps.session.date, today) : undefined} />
   );
-  if (h.bodyweight) {
+  if (h.bodyweight && !h.withBodyKg) {
     const last = h.sessions[h.sessions.length - 1];
     return (
       <div class="stat-tiles an-tiles-2">
@@ -83,17 +83,19 @@ function BestTiles({ h, today }: { h: ExerciseHistory; today: DateKey }) {
   }
   const kg = bestSession(h, (s) => s.maxKg);
   const orm = bestSession(h, (s) => s.best1RM);
+  // Körpergewichtsübung: Werte sind Zusatzgewicht
+  const plus = h.withBodyKg ? '+' : '';
   return (
     <div class="stat-tiles">
       <Tile
         label="Max-Gewicht"
-        value={kg ? `${formatKg(kg.value)} kg` : '–'}
+        value={kg ? `${plus}${formatKg(kg.value)} kg` : '–'}
         // Wiederholungen in der Zeile darunter, damit das Gewicht auf schmalen Handys ganz sichtbar bleibt
         date={kg ? [kg.session.repsAtMax !== null ? `× ${kg.session.repsAtMax}` : '', shortDate(kg.session.date, today)].filter(Boolean).join(' · ') : undefined}
       />
       <Tile
         label="1RM geschätzt"
-        value={orm ? `${formatKg(orm.value)} kg` : '–'}
+        value={orm ? `${plus}${formatKg(orm.value)} kg` : '–'}
         date={orm ? shortDate(orm.session.date, today) : undefined}
       />
       {repsTile}
@@ -182,8 +184,8 @@ export function UebungDetail({ name }: { name: string }) {
   const bw = useBodyweight();
   if (!workouts || !bw.ready) return <Loading />;
 
-  // Körpergewichtsübungen: Körpergewicht + Zusatzgewicht
-  const histories = exerciseHistories(bw.effective(workouts));
+  // Körpergewichtsübungen: 1RM mit Körpergewicht gerechnet, angezeigt als Zusatzgewicht
+  const histories = exerciseHistories(workouts, bw.bodyKgFor);
   const h = findHistory(histories, name);
   if (!h) {
     return (

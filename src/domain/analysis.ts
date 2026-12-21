@@ -74,6 +74,8 @@ export interface ExerciseHistory {
   name: string;
   /** Ohne Gewicht trainiert → Bewertung nach Wiederholungen. */
   bodyweight: boolean;
+  /** Als Körpergewichtsübung markiert: 1RM rechnet mit Körpergewicht, angezeigt wird nur das Zusatzgewicht. */
+  withBodyKg: boolean;
   /** Älteste zuerst. */
   sessions: ExerciseSession[];
 }
@@ -81,7 +83,17 @@ export interface ExerciseHistory {
 const hasKg = (s: WorkoutSet) => s.kg !== null && s.kg > 0;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-function sessionOf(w: Workout, sets: readonly WorkoutSet[]): ExerciseSession | null {
+/**
+ * 1RM einer Körpergewichtsübung als Zusatzgewicht: mit der ganzen bewegten Last rechnen
+ * (Körpergewicht + Zusatz), danach das Körpergewicht wieder abziehen.
+ * Beispiel: 70 kg + 7,5 kg × 9 → 77,5 × 1,3 = 100,8 → 1RM +30,8 kg.
+ */
+export function bodyweight1RM(bodyKg: number, extraKg: number, reps: number): number {
+  return round1(Math.max(0, epley1RM(bodyKg + extraKg, reps) - bodyKg));
+}
+
+/** `bodyKg`: Körpergewicht an diesem Tag, wenn die Übung als Körpergewichtsübung markiert ist. */
+function sessionOf(w: Workout, sets: readonly WorkoutSet[], bodyKg: number | null): ExerciseSession | null {
   const work = sets.filter(countsAsWork).filter((s) => s.reps !== null && s.reps > 0);
   if (work.length === 0) return null;
   let maxKg: number | null = null;
@@ -92,10 +104,11 @@ function sessionOf(w: Workout, sets: readonly WorkoutSet[]): ExerciseSession | n
   for (const s of work) {
     const reps = s.reps as number;
     bestReps = Math.max(bestReps ?? 0, reps);
+    if (bodyKg !== null) best1RM = Math.max(best1RM ?? 0, bodyweight1RM(bodyKg, s.kg ?? 0, reps));
     if (!hasKg(s)) continue;
     const kg = s.kg as number;
     volume += kg * reps;
-    best1RM = Math.max(best1RM ?? 0, epley1RM(kg, reps));
+    if (bodyKg === null) best1RM = Math.max(best1RM ?? 0, epley1RM(kg, reps));
     if (maxKg === null || kg > maxKg) {
       maxKg = kg;
       repsAtMax = reps;
@@ -106,15 +119,22 @@ function sessionOf(w: Workout, sets: readonly WorkoutSet[]): ExerciseSession | n
   return { workoutId: w.id, date: w.date, startedAt: w.startedAt, maxKg, repsAtMax, best1RM, volume: round1(volume), bestReps, sets: work };
 }
 
-/** Verlauf aller Übungen aus abgeschlossenen Trainings, alphabetisch sortiert. */
-export function exerciseHistories(workouts: readonly Workout[]): ExerciseHistory[] {
+/**
+ * Verlauf aller Übungen aus abgeschlossenen Trainings, alphabetisch sortiert.
+ * `bodyKgFor`: Körpergewicht für markierte Körpergewichtsübungen (Name normalisiert, Tag), sonst `null`.
+ */
+export function exerciseHistories(
+  workouts: readonly Workout[],
+  bodyKgFor: (key: string, date: DateKey) => number | null = () => null,
+): ExerciseHistory[] {
   const done = workouts.filter((w) => w.status === 'done').sort((a, b) => a.startedAt - b.startedAt);
   const map = new Map<string, ExerciseHistory>();
   for (const w of done) {
     for (const [key, { name, sets }] of setsByName(w.exercises)) {
-      const session = sessionOf(w, sets);
+      const bodyKg = bodyKgFor(key, w.date);
+      const session = sessionOf(w, sets, bodyKg);
       if (!session) continue;
-      const h = map.get(key) ?? { key, name, bodyweight: true, sessions: [] };
+      const h = map.get(key) ?? { key, name, bodyweight: true, withBodyKg: bodyKg !== null, sessions: [] };
       h.name = name;
       h.sessions.push(session);
       if (session.maxKg !== null) h.bodyweight = false;
@@ -140,6 +160,7 @@ export const METRIC_LABELS: Record<Metric, string> = {
 
 /** Sinnvolle Kennzahlen einer Übung: Körpergewicht nur nach Wiederholungen. */
 export function metricsFor(h: ExerciseHistory): Metric[] {
+  if (h.withBodyKg) return h.bodyweight ? ['1rm', 'wdh'] : ['kg', '1rm', 'volumen', 'wdh'];
   return h.bodyweight ? ['wdh'] : ['kg', '1rm', 'volumen', 'wdh'];
 }
 

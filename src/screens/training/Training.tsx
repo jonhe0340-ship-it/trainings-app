@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from "preact/hooks";
-import { useBodyweight } from "../../hooks/useBodyweight";
 import { loadCore } from "../../db/repo";
 import type { CoreData } from "../../db/repo";
 import { loadTemplates, saveTemplate } from "../../db/templateRepo";
@@ -243,11 +242,9 @@ function LiveTraining({
   const volume = workoutVolume(draft);
 
   // Rekorde: bisherige Bestwerte aus früheren Trainings; schon gemeldete Rekorde nicht doppelt melden.
-  // Körpergewichtsübungen: Körpergewicht + Zusatzgewicht
-  const bw = useBodyweight();
   const bests = useMemo(
-    () => previousBests(bw.effective(history), initial.id),
-    [history, initial.id, bw.names, bw.ready],
+    () => previousBests(history, initial.id),
+    [history, initial.id],
   );
   const announced = useRef(
     new Map<string, NonNullable<ReturnType<typeof bestSet>>>(),
@@ -255,11 +252,7 @@ function LiveTraining({
 
   const checkRecord = (exerciseName: string, set: WorkoutSet) => {
     const key = normName(exerciseName);
-    const candidate = bestSet([
-      bw.is(exerciseName) && set.reps !== null && set.reps > 0
-        ? { ...set, kg: Math.round((bw.bodyKg(draft.date) + (set.kg ?? 0)) * 10) / 10 }
-        : set,
-    ]);
+    const candidate = bestSet([set]);
     const previous = bests.get(key);
     if (!candidate || !previous || !beatsRecord(candidate, previous)) return;
     const already = announced.current.get(key);

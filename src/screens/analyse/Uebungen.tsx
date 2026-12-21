@@ -116,8 +116,8 @@ export function Uebungen() {
     );
   }
 
-  // Körpergewichtsübungen: Körpergewicht + Zusatzgewicht (Volumen je Woche bleibt wie eingetragen)
-  const histories = exerciseHistories(bw.effective(workouts));
+  // Körpergewichtsübungen: 1RM mit Körpergewicht gerechnet, angezeigt als Zusatzgewicht
+  const histories = exerciseHistories(workouts, bw.bodyKgFor);
   const hints = trainingHints(histories, today);
   const weeks = weeklyStats(workouts, today, WEEKS);
   const records = histories

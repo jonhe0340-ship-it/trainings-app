@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { loadBodyWeights } from '../db/bodyWeightRepo';
 import { loadSettings, saveSetting } from '../db/repo';
-import { bodyKgAt, effectiveWorkouts, isBodyweightExercise, toggleBodyweightName } from '../domain/bodyweightExercises';
-import type { BodyWeight, DateKey, Workout } from '../domain/types';
+import { bodyKgAt, isBodyweightExercise, toggleBodyweightName } from '../domain/bodyweightExercises';
+import type { BodyWeight, DateKey } from '../domain/types';
 import { useQuery } from './useQuery';
 
 /**
@@ -33,6 +33,7 @@ export function useBodyweight() {
     is: (name: string) => isBodyweightExercise(names, name),
     toggle,
     bodyKg: (date: DateKey) => bodyKgAt(list, date),
-    effective: (workouts: readonly Workout[]) => effectiveWorkouts(workouts, names, list),
+    /** Für `exerciseHistories`: Körpergewicht nur bei markierten Übungen. */
+    bodyKgFor: (key: string, date: DateKey) => (names.includes(key) ? bodyKgAt(list, date) : null),
   };
 }

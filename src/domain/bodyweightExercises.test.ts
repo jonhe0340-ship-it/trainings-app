@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { bodyKgAt, DEFAULT_BODY_KG, effectiveWorkout, isBodyweightExercise, normalizeBodyweightNames, toggleBodyweightName } from './bodyweightExercises';
+import { bodyweight1RM, exerciseHistories, metricsFor } from './analysis';
+import { bodyKgAt, DEFAULT_BODY_KG, isBodyweightExercise, normalizeBodyweightNames, toggleBodyweightName } from './bodyweightExercises';
 import { exerciseRecords } from './records';
 import type { BodyWeight, Workout } from './types';
-import { exerciseBest } from './workouts';
 
 const bwEntry = (date: string, kg: number): BodyWeight => ({ id: date, date, kg, createdAt: 0, updatedAt: 0 });
 
@@ -45,24 +45,35 @@ describe('Körpergewichtsübungen', () => {
     expect(normalizeBodyweightNames('kaputt')).toEqual([]);
   });
 
-  it('Körpergewicht + Zusatzgewicht für 1RM und Höchstgewicht', () => {
-    const w = workout('2026-12-10', [[null, 10], [10, 6], [null, null]]);
-    const eff = effectiveWorkout(w, ['klimmzüge'], [bwEntry('2026-12-01', 75)]);
-    expect(eff.exercises[0].sets.map((s) => s.kg)).toEqual([75, 85, null]);
-    const best = exerciseBest(eff.exercises[0].sets)!;
-    expect(best.maxKg).toBe(85);
-    expect(best.best1RM).toBeGreaterThan(85);
-    // Ausgeschaltet: unverändert
-    expect(effectiveWorkout(w, [], [])).toBe(w);
-    expect(effectiveWorkout(w, ['dips'], []).exercises[0].sets[0].kg).toBeNull();
+  it('1RM: mit ganzer Last rechnen, Körpergewicht wieder abziehen', () => {
+    // 70 + 7,5 kg × 9: 77,5 × 1,3 = 100,75 → +30,8 kg (vorher fälschlich 9,8 kg)
+    expect(bodyweight1RM(70, 7.5, 9)).toBe(30.8);
+    // ohne Zusatz: 12 Wdh → 70 × 1,4 − 70 = 28
+    expect(bodyweight1RM(70, 0, 12)).toBe(28);
+    // 1 Wdh = das Zusatzgewicht selbst
+    expect(bodyweight1RM(70, 20, 1)).toBe(20);
   });
 
-  it('Rekorde vergleichen mit Körpergewicht', () => {
-    const list = [workout('2026-12-01', [[null, 12]]), workout('2026-12-08', [[5, 8]])].map((w) =>
-      effectiveWorkout(w, ['klimmzüge'], []),
-    );
-    const [rec] = exerciseRecords(list);
-    expect(rec.best).toEqual({ kg: 75, reps: 8 });
-    expect(rec.date).toBe('2026-12-08');
+  it('Analyse: Höchstgewicht und Volumen nur Zusatz, 1RM mit Körpergewicht', () => {
+    const list = [workout('2026-12-10', [[7.5, 9], [null, 10]])];
+    const bodyKgFor = (key: string) => (key === 'klimmzüge' ? 70 : null);
+    const [h] = exerciseHistories(list, bodyKgFor);
+    const s = h.sessions[0];
+    expect(h.withBodyKg).toBe(true);
+    expect(s.maxKg).toBe(7.5);
+    expect(s.volume).toBe(67.5);
+    expect(s.best1RM).toBe(30.8);
+    expect(metricsFor(h)).toEqual(['kg', '1rm', 'volumen', 'wdh']);
+    // Ausgeschaltet: alte Rechnung nur mit dem Zusatzgewicht
+    expect(exerciseHistories(list)[0].sessions[0].best1RM).toBe(9.8);
+    // Nur ohne Zusatzgewicht trainiert: trotzdem 1RM
+    const [only] = exerciseHistories([workout('2026-12-10', [[null, 12]])], bodyKgFor);
+    expect(only.sessions[0].best1RM).toBe(28);
+    expect(metricsFor(only)).toEqual(['1rm', 'wdh']);
+  });
+
+  it('Rekorde zählen nur das Zusatzgewicht', () => {
+    const [rec] = exerciseRecords([workout('2026-12-01', [[null, 12]]), workout('2026-12-08', [[5, 8]])]);
+    expect(rec.best).toEqual({ kg: 5, reps: 8 });
   });
 });

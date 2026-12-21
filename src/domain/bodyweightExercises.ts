@@ -1,10 +1,11 @@
-import type { BodyWeight, DateKey, Workout, WorkoutExercise } from './types';
+import type { BodyWeight, DateKey } from './types';
 import { normName } from './workouts';
 
 /*
  * Körpergewichtsübungen (z. B. Klimmzüge, Dips): Je Übungsname einschaltbar.
- * Für 1RM, Höchstgewicht und Rekorde zählt dann Körpergewicht + eingetragenes Zusatzgewicht.
- * Im Training selbst bleibt im kg-Feld nur das Zusatzgewicht stehen.
+ * Das kg-Feld ist dann das Zusatzgewicht. Höchstgewicht, Volumen und Rekorde zählen nur das Zusatzgewicht;
+ * nur das geschätzte 1RM rechnet mit Körpergewicht + Zusatz und zieht das Körpergewicht danach ab
+ * (siehe `bodyweight1RM` in analysis.ts).
  *
  * Körpergewicht eines Tages: letzter Eintrag unter Analyse › Körpergewicht bis zu diesem Tag;
  * gibt es davor keinen, der früheste Eintrag; ganz ohne Eintrag 70 kg als Richtwert.
@@ -40,25 +41,4 @@ export function bodyKgAt(weights: readonly BodyWeight[], date: DateKey): number 
     found = w.kg;
   }
   return found;
-}
-
-const round1 = (n: number) => Math.round(n * 10) / 10;
-
-function effectiveExercise(ex: WorkoutExercise, bodyKg: number): WorkoutExercise {
-  return {
-    ...ex,
-    // Nur Sätze mit Wiederholungen bekommen das Körpergewicht dazu; leere Sätze bleiben leer.
-    sets: ex.sets.map((s) => (s.reps !== null && s.reps > 0 ? { ...s, kg: round1(bodyKg + (s.kg ?? 0)) } : s)),
-  };
-}
-
-/** Training mit Körpergewicht in den markierten Übungen – nur zum Rechnen, nie speichern. */
-export function effectiveWorkout(w: Workout, names: readonly string[], weights: readonly BodyWeight[]): Workout {
-  if (names.length === 0 || !w.exercises.some((e) => isBodyweightExercise(names, e.name))) return w;
-  const bodyKg = bodyKgAt(weights, w.date);
-  return { ...w, exercises: w.exercises.map((e) => (isBodyweightExercise(names, e.name) ? effectiveExercise(e, bodyKg) : e)) };
-}
-
-export function effectiveWorkouts(list: readonly Workout[], names: readonly string[], weights: readonly BodyWeight[]): Workout[] {
-  return list.map((w) => effectiveWorkout(w, names, weights));
 }
