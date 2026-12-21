@@ -18,6 +18,7 @@ import { DayUnits, plannedUnitsFor } from '../shared/DayUnits';
 import { GoalsCard, WeekDoneCard } from '../shared/GoalsCard';
 import { DoneCard, NextUp, WeekStrip } from './Overview';
 import { ActiveWeeksCard, StreakCard } from './Streaks';
+import { ANCHOR_NOTE, ANCHOR_UNITS, DoneTasks, OpenTasks, ScoreRow } from './TodayCheck';
 
 function BackupReminder({ core }: { core: CoreData }) {
   const now = Date.now();
@@ -76,6 +77,7 @@ export function Heute() {
   const allDone = progress.total > 0 && progress.done === progress.total;
   const mode = modeAt(core.settings.trainingModes, today);
   const monday = startOfWeek(today);
+  const todayNote = notes?.find((n) => n.date === today);
 
   return (
     <main class="screen">
@@ -85,17 +87,23 @@ export function Heute() {
         subtitle={formatLong(today, today)}
         actions={progress.total > 0 && <ProgressRing done={progress.done} total={progress.total} />}
       />
+      {notes && <ScoreRow today={today} notes={notes} />}
+      {notes && <OpenTasks core={core} today={today} note={todayNote} />}
       <BackupReminder core={core} />
       <WeekStrip core={core} today={today} />
       {allDone && <DoneCard />}
-      <Section>
-        <Card>
-          <DayUnits core={core} date={today} today={today} />
-        </Card>
-      </Section>
-      <Section title="Dein Tag">
-        <DayNoteCard date={today} today={today} />
-      </Section>
+      <div id={ANCHOR_UNITS}>
+        <Section>
+          <Card>
+            <DayUnits core={core} date={today} today={today} />
+          </Card>
+        </Section>
+      </div>
+      <div id={ANCHOR_NOTE}>
+        <Section title="Dein Tag">
+          <DayNoteCard date={today} today={today} />
+        </Section>
+      </div>
       {mode === 'ziele' && (
         <Section title="Ziele dieser Woche">
           <GoalsCard core={core} monday={monday} compact />
@@ -113,6 +121,7 @@ export function Heute() {
           <ActiveWeeksCard report={activeWeeks} />
         </div>
       </Section>
+      {notes && <DoneTasks core={core} today={today} note={todayNote} />}
     </main>
   );
 }

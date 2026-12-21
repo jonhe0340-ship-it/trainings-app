@@ -17,6 +17,7 @@ import './styles/daynote.css';
 import './styles/befinden.css';
 import './styles/sickday.css';
 import './styles/heatmap.css';
+import './styles/todaycheck.css';
 
 // Unerwartete Fehler nie verschlucken, sondern anzeigen (bereits gemeldete nicht doppelt).
 window.addEventListener('error', (e) => {

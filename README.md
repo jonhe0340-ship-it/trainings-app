@@ -68,6 +68,7 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
 | Wochenrückblick | *Woche → Rückblick*; laufende Woche zählt nur bereits fällige Einheiten („bisher“) |
 | Monatsrückblick | *Woche → Rückblick → Monat*; gleicher Inhalt wie die Woche, für den ganzen Monat, blätterbar |
 | Jahres-Heatmap | *Woche → Jahr*; jeder Tag ein Kästchen, je mehr erledigte Einheiten desto dunkler; Monat antippen öffnet den Kalender |
+| Tages-Checkliste | oben auf *Heute*: „Eintragen, wie es dir geht“ und „Trainieren“; antippen springt hin, erledigt wandert abgehakt nach unten. Befinden-Wert 1–100 (Stimmung 40 %, Energie 35 %, Schlaf 25 %; 7–9 h ideal) für heute und gestern |
 | Erfolge | *Analyse → Erfolge* |
 | Ohne Plan trainieren, Wochenziele | *Mehr → Trainingsmodus*; Einheiten dann unter *Heute → Einheit hinzufügen* |
 | Übungen einer Einheit (andere Tage) | im Tag den Namen unter der Einheit antippen |
