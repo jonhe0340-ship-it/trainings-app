@@ -16,7 +16,6 @@ import {
   byWeekday,
   correlations,
   formatR,
-  insights,
   METRIC_LABELS,
   METRICS,
   MIN_N,
@@ -35,9 +34,11 @@ import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
 import { href } from '../../router';
 import { LineChart } from '../../ui/charts';
-import { Button, Card, Loading, PageHeader, Section, Segmented } from '../../ui/components';
+import { Card, Loading, PageHeader, Section, Segmented } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { AnalyseNav } from './AnalyseNav';
+import { allEffects, reliableCount, scoreBySleep, scoreChange, scoreTrend, topPatterns } from '../../domain/patterns';
+import { NextDay, Patterns, ScoreBySleep, ScoreHistory, SleepDrivers, TrainingDrivers } from './BefindenMuster';
 import {
   BF_PERIODS,
   corrBar,
@@ -57,7 +58,6 @@ import {
 } from './befindenView';
 import type { BfPeriod } from './befindenView';
 
-const INSIGHT_LIMIT = 8;
 const METRIC_OPTIONS = METRICS.map((m) => ({ value: m, label: METRIC_LABELS[m] }));
 const fmtTick = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
@@ -79,13 +79,24 @@ export function Befinden() {
     const range = rangeFor(period, today, firstDataDate({ notes, entries: core.entries, workouts, runs }));
     const rows = buildDays({ ...base, from: range.from, to: range.to });
     const previous = buildDays({ ...base, from: range.prevFrom, to: range.prevTo });
+    // Muster: Einheitstypen, die im Zeitraum oft genug vorkamen, bekommen einen eigenen „Tag danach“.
+    const names = new Map(core.unitTypes.map((u) => [u.id, u.name]));
+    const unitCount = new Map<string, number>();
+    for (const row of rows) for (const id of row.units) unitCount.set(id, (unitCount.get(id) ?? 0) + 1);
+    const unitIds = [...unitCount].filter(([, n]) => n >= 5).map(([id]) => id);
+    const effects = allEffects(rows, { unitName: (id) => names.get(id) ?? 'Einheit', unitIds });
     return {
       any: hasAnyRating(notes, workouts),
       range,
       rows,
       rated: ratedDays(rows),
       summary: summarize(rows, previous),
-      insights: insights(rows),
+      effects,
+      patterns: topPatterns(effects),
+      patternCount: reliableCount(effects),
+      scoreTrend: scoreTrend(rows),
+      scoreChange: scoreChange(rows),
+      scoreBySleep: scoreBySleep(rows),
       comparisons: {
         trainingVsRest: trainingVsRest(rows),
         nextDay: nextDay(rows),
@@ -143,7 +154,12 @@ export function Befinden() {
       </p>
 
       <Overview analysis={analysis} />
-      <Insights list={analysis.insights} />
+      <Patterns list={analysis.patterns} found={analysis.patternCount} rated={analysis.rated} />
+      <ScoreHistory trend={analysis.scoreTrend} change={analysis.scoreChange} today={today} />
+      <SleepDrivers effects={analysis.effects} />
+      <TrainingDrivers effects={analysis.effects} />
+      <NextDay effects={analysis.effects} />
+      <ScoreBySleep buckets={analysis.scoreBySleep} />
       <History rows={rows} today={today} />
       <Comparisons comparisons={analysis.comparisons} />
 
@@ -225,40 +241,6 @@ function Overview({ analysis }: { analysis: Analysis }) {
 
 /* ---------- b) Erkenntnisse ---------- */
 
-function Insights({ list }: { list: ReturnType<typeof insights> }) {
-  const [all, setAll] = useState(false);
-  const visible = all ? list : list.slice(0, INSIGHT_LIMIT);
-  return (
-    <Section title="Erkenntnisse">
-      {list.length === 0 ? (
-        <Card class="pad bf-note">
-          <p>
-            Noch zu wenig Daten für sichere Aussagen. Für einen Vergleich braucht es mindestens {MIN_N} bewertete Tage je Gruppe
-            (z. B. {MIN_N} Tage mit und {MIN_N} ohne Training). Je mehr Tage du bewertest, desto genauer werden die Aussagen.
-          </p>
-        </Card>
-      ) : (
-        <Card class="bf-insights">
-          <ol class="bf-insight-list">
-            {visible.map((ins, i) => (
-              <li class="bf-insight" key={i}>
-                <span class="bf-insight-num" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <span class="bf-insight-text">{ins.text}</span>
-              </li>
-            ))}
-          </ol>
-          {list.length > INSIGHT_LIMIT && (
-            <Button variant="plain" block class="bf-more" onClick={() => setAll(!all)} aria-expanded={all}>
-              {all ? 'Weniger anzeigen' : `Mehr anzeigen (${list.length - INSIGHT_LIMIT} weitere)`}
-            </Button>
-          )}
-        </Card>
-      )}
-    </Section>
-  );
-}
 
 /* ---------- c) Verlauf ---------- */
 

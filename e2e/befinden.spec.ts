@@ -33,7 +33,7 @@ test.describe('Tagesnotizen und Befinden', () => {
     await expect(page.locator('.dn-card')).toHaveCount(0);
   });
 
-  test('Analyse Befinden: leerer Zustand, dann Erkenntnisse und Zusammenhänge aus 4 Wochen', async ({ page }) => {
+  test('Analyse Befinden: leerer Zustand, dann Muster und Zusammenhänge aus 4 Wochen', async ({ page }) => {
     await openAt(page, THURSDAY, '#/analyse/befinden');
     await expect(page.locator('.bf-empty')).toContainText('Noch keine Bewertungen');
 
@@ -54,12 +54,16 @@ test.describe('Tagesnotizen und Befinden', () => {
     await page.getByRole('navigation', { name: 'Analyse' }).getByRole('link', { name: 'Befinden' }).click();
     await expect(page).toHaveURL(/#\/analyse\/befinden$/);
     await page.getByRole('radio', { name: '30 Tage' }).click();
-    for (const h of ['Überblick', 'Erkenntnisse', 'Verlauf', 'Training und Befinden', 'Schlaf und Leistung', 'Energie und Leistung', 'Stimmung und Leistung', 'Zusammenhänge', 'Wochentage', 'Gründe fürs Überspringen']) {
+    for (const h of ['Überblick', 'Deine Muster', 'Befinden-Wert', 'Was wirkt auf deinen Schlaf?', 'Was wirkt auf dein Training?', 'Wie geht\'s dir am Tag danach?', 'Befinden je Schlafdauer', 'Verlauf', 'Training und Befinden', 'Schlaf und Leistung', 'Energie und Leistung', 'Stimmung und Leistung', 'Zusammenhänge', 'Wochentage', 'Gründe fürs Überspringen']) {
       await expect(page.getByRole('heading', { name: h, exact: true })).toBeVisible();
     }
     await expect(page.locator('.bf-rated')).toContainText('26 von 30 Tagen bewertet') // Zeitraum ab 18.11.;
-    await expect(page.locator('.bf-insight').first()).toBeVisible();
-    await expect(page.locator('.bf-insight-list')).toContainText('An Trainingstagen ist dein Wert für Energie');
+    // Muster als Sätze, höchstens 5; Wirkungen als Balken
+    const items = page.locator('.pt-item');
+    await expect(items.first()).toBeVisible();
+    expect(await items.count()).toBeLessThanOrEqual(5);
+    await expect(page.locator('.pt-list')).toContainText('Energie');
+    await expect(page.locator('.ef-row').first()).toBeVisible();
     await expect(page.locator('.bf-corr[data-id="sleep-energy"]')).toHaveClass(/bf-corr-stark/);
     await expect(page.locator('.bf-corr[data-id="sleep-energy"] .bf-corr-text')).toContainText('Mehr Schlaf geht mit mehr Energie einher.');
     await expect(page.locator('.bf-corr[data-id="sleep-pace"]')).toContainText('zu wenig Daten');

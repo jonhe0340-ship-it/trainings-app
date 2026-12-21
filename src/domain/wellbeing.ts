@@ -1,6 +1,7 @@
 import { addDays, isoWeekday } from './dates';
 import type { DateKey, DayNote, Entry, Run, SkipReason, UnitKind, Workout } from './types';
 import { findRecords, workoutDuration, workoutVolume } from './workouts';
+import { wellbeingScore } from './todayCheck';
 
 /*
  * Befinden und Training: Zusammenhänge zwischen Schlaf, Stimmung, Energie und Training.
@@ -44,6 +45,12 @@ export interface DayRow {
   /** Neue Übungsrekorde an diesem Tag. */
   records: number;
   skipReasons: SkipReason[];
+  /** Erledigte Einheitstypen des Tages (IDs). */
+  units: string[];
+  /** Spätester Beginn eines Krafttrainings (Stunde 0–23) oder `null`. */
+  trainHour: number | null;
+  /** Befindens-Wert 1–100 (siehe todayCheck) oder `null`, solange etwas fehlt. */
+  score: number | null;
 }
 
 export interface WellbeingInput {
@@ -80,6 +87,9 @@ export function buildDays(input: WellbeingInput): DayRow[] {
       pace: null,
       records: 0,
       skipReasons: [],
+      units: [],
+      trainHour: null,
+      score: null,
     });
   }
   for (const e of input.entries) {
@@ -88,6 +98,7 @@ export function buildDays(input: WellbeingInput): DayRow[] {
     if (e.status === 'done') {
       row.trained = true;
       row.unitsDone += 1;
+      if (!row.units.includes(e.unitTypeId)) row.units.push(e.unitTypeId);
       const kind = input.kindOf(e.unitTypeId);
       if (kind === 'kraft') row.kraft = true;
       if (kind === 'lauf') row.cardio = true;
@@ -102,6 +113,8 @@ export function buildDays(input: WellbeingInput): DayRow[] {
     row.sets += w.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.done && !s.warmup).length, 0);
     row.minutes += Math.round(workoutDuration(w, w.endedAt ?? w.startedAt) / 60000);
     row.records += findRecords(w, input.workouts).length;
+    const hour = new Date(w.startedAt).getHours();
+    row.trainHour = row.trainHour === null ? hour : Math.max(row.trainHour, hour);
     // Ersatzwerte aus dem Training, wenn der Tag nicht bewertet wurde
     if (row.sleep === null && typeof w.sleepHours === 'number') row.sleep = w.sleepHours;
     if (row.energy === null && typeof w.energy === 'number') row.energy = w.energy;
@@ -118,7 +131,12 @@ export function buildDays(input: WellbeingInput): DayRow[] {
     if (row.runKm > 0) row.pace = Math.round(sec / row.runKm);
   }
   // Wer trainiert hat, war nicht „krank zu Hause“.
-  for (const row of rows.values()) if (row.trained) row.sick = false;
+  for (const row of rows.values()) {
+    if (row.trained) row.sick = false;
+    if (row.sleep !== null && row.mood !== null && row.energy !== null) {
+      row.score = wellbeingScore({ date: row.date, updatedAt: 0, sleepHours: row.sleep, mood: row.mood, energy: row.energy });
+    }
+  }
   return [...rows.values()];
 }
 
@@ -421,16 +439,8 @@ export function correlations(rows: readonly DayRow[]): Correlation[] {
   });
 }
 
-/* ---------- Erkenntnisse in Sätzen ---------- */
+/* ---------- Texte ---------- */
 
-export interface Insight {
-  text: string;
-  /** Für die Reihenfolge: je größer, desto deutlicher. */
-  weight: number;
-  n: number;
-}
-
-const fmt1 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmt2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** „0,42“ bzw. „−0,35“ */
@@ -440,54 +450,3 @@ export function formatR(r: number): string {
 
 export const STRENGTH_ADJ: Record<Strength, string> = { keiner: 'kein', schwach: 'schwacher', mittel: 'mittlerer', stark: 'starker' };
 
-function metricValue(metric: Metric, v: number): string {
-  return metric === 'sleep' ? `${fmt1.format(v)} h` : fmt1.format(v);
-}
-
-/** Die deutlichsten Unterschiede und Zusammenhänge als Sätze, wichtigste zuerst. */
-export function insights(rows: readonly DayRow[]): Insight[] {
-  const out: Insight[] = [];
-  const compare = (list: Comparison[], intro: string, aLabel: string, bLabel: string) => {
-    for (const c of list) {
-      const [a, b] = c.groups;
-      if (a.avg === null || b.avg === null || a.n < MIN_N || b.n < MIN_N) continue;
-      const diff = a.avg - b.avg;
-      const scale = c.metric === 'sleep' ? 0.5 : 0.4; // ab hier ist ein Unterschied spürbar
-      if (Math.abs(diff) < scale) continue;
-      const word = diff > 0 ? 'höher' : 'niedriger';
-      out.push({
-        text: `${intro} ist dein Wert für ${METRIC_LABELS[c.metric]} im Schnitt ${metricValue(c.metric, Math.abs(diff))} ${word} (${metricValue(c.metric, a.avg)} ${aLabel} gegenüber ${metricValue(c.metric, b.avg)} ${bLabel}; ${a.n} und ${b.n} Tage).`,
-        weight: Math.abs(diff) / scale,
-        n: a.n + b.n,
-      });
-    }
-  };
-  compare(trainingVsRest(rows), 'An Trainingstagen', 'mit', 'ohne Training');
-  compare(nextDay(rows), 'Am Tag nach einem Training', 'danach', 'nach Pausentagen');
-  compare(recordDays(rows), 'An Tagen mit neuem Rekord', 'mit', 'ohne Rekord');
-  compare(sickDaysComparison(rows), 'An Kranktagen', 'krank', 'gesund');
-
-  for (const c of correlations(rows)) {
-    if (c.r === null || Math.abs(c.r) < 0.3 || c.n < 7) continue;
-    out.push({
-      text: `${c.r > 0 ? c.positive : c.negative} (${STRENGTH_ADJ[strengthOf(c.r)]} Zusammenhang, r = ${formatR(c.r)}, ${c.n} Tage)`,
-      weight: Math.abs(c.r) * 3,
-      n: c.n,
-    });
-  }
-
-  const sleep = bySleep(rows).filter((b) => b.n >= MIN_N && b.trainingRate !== null);
-  if (sleep.length >= 2) {
-    const best = sleep.reduce((a, b) => (b.trainingRate! > a.trainingRate! ? b : a));
-    const worst = sleep.reduce((a, b) => (b.trainingRate! < a.trainingRate! ? b : a));
-    const gap = best.trainingRate! - worst.trainingRate!;
-    if (gap >= 0.2) {
-      out.push({
-        text: `Mit ${best.label} Schlaf trainierst du an ${Math.round(best.trainingRate! * 100)} % der Tage, mit ${worst.label} nur an ${Math.round(worst.trainingRate! * 100)} %.`,
-        weight: gap * 4,
-        n: best.n + worst.n,
-      });
-    }
-  }
-  return out.sort((a, b) => b.weight - a.weight);
-}

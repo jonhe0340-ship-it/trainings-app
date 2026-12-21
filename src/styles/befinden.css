@@ -137,45 +137,6 @@
   font-weight: 600;
   color: var(--text);
 }
-.bf-insight-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.bf-insight {
-  display: flex;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: 15px;
-  line-height: 1.4;
-}
-.bf-insight:last-child {
-  border-bottom: 0;
-}
-.bf-insight-num {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
-}
-.bf-insight-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.bf-more {
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  color: var(--accent);
-  font-size: 15px;
-}
-
 /* --- c) Verlauf -------------------------------------------------------------------------- */
 
 .bf-chart + .bf-chart,
@@ -483,4 +444,171 @@
 }
 .bf-reason .bf-stats {
   margin-top: 6px;
+}
+
+/* ---------- Deine Muster ---------- */
+
+.pt-card {
+  padding: 4px 0;
+}
+.pt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pt-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.pt-item + .pt-item {
+  border-top: 1px solid var(--line);
+}
+.pt-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pt-icon.pt-schlaf {
+  background: color-mix(in srgb, #6f7fd6 18%, var(--surface));
+  color: #6f7fd6;
+}
+.pt-icon.pt-training {
+  background: var(--flame-soft);
+  color: var(--flame);
+}
+.pt-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pt-text {
+  line-height: 1.35;
+}
+.pt-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.pt-conf {
+  padding: 1px 7px;
+  border-radius: 8px;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.pt-conf-deutlich {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pt-conf-hinweis {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.pt-more {
+  margin: 0;
+  padding: 8px 16px 10px;
+  font-size: 13px;
+  color: var(--text-3);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Befinden-Wert ---------- */
+
+.pt-score-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pt-score-big {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.pt-score-sub {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.pt-up {
+  color: var(--accent);
+  font-weight: 600;
+}
+.pt-down {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- Wirkungen (Balken um eine Mittellinie) ---------- */
+
+.ef-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ef-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 70px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.ef-label {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.ef-track {
+  position: relative;
+  height: 14px;
+}
+.ef-axis {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.ef-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 2px;
+}
+.ef-bar.is-pos {
+  border-radius: 0 5px 5px 0;
+  background: var(--accent);
+}
+.ef-bar.is-neg {
+  border-radius: 5px 0 0 5px;
+  background: var(--flame);
+}
+.ef-value {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ef-row.is-unsure .ef-bar {
+  opacity: 0.35;
+}
+.ef-row.is-unsure .ef-value,
+.ef-row.is-unsure .ef-label {
+  color: var(--text-3);
+}
+.ef-sub {
+  margin-top: 18px;
 }

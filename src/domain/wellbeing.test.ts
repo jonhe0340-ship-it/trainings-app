@@ -11,10 +11,10 @@ import {
   bySkipReason,
   correlations,
   formatR,
-  insights,
   nextDay,
   pearson,
   ratedDays,
+  sickDaysComparison,
   strengthOf,
   summarize,
   trainingVsRest,
@@ -160,7 +160,7 @@ describe('Vergleiche und Stufen', () => {
     expect(bySkipReason(rows)[0]).toMatchObject({ reason: 'muede', row: { n: 4 } });
   });
 
-  it('Zusammenhänge und Erkenntnisse', () => {
+  it('Zusammenhänge', () => {
     const list = correlations(rows);
     const sleepEnergy = list.find((c) => c.id === 'sleep-energy')!;
     expect(sleepEnergy.n).toBe(28);
@@ -168,11 +168,6 @@ describe('Vergleiche und Stufen', () => {
     expect(list.find((c) => c.id === 'energy-trained')!.r!).toBeGreaterThan(0.8);
     // Pace: keine Läufe → nichts zu sagen
     expect(list.find((c) => c.id === 'sleep-pace')).toMatchObject({ r: null, n: 0 });
-    const texts = insights(rows).map((i) => i.text);
-    expect(texts.length).toBeGreaterThan(3);
-    expect(texts.some((t) => t.startsWith('An Trainingstagen ist dein Wert für Energie im Schnitt'))).toBe(true);
-    expect(texts.some((t) => t.includes('Mehr Schlaf geht mit mehr Energie einher. (starker Zusammenhang'))).toBe(true);
-    expect(texts.some((t) => /Mit 8 h und mehr Schlaf trainierst du an 100 % der Tage, mit unter 6 h nur an 0 %/.test(t))).toBe(true);
   });
 
   it('Überblick mit Vorzeitraum; zu wenig Daten → keine Aussage', () => {
@@ -183,14 +178,12 @@ describe('Vergleiche und Stufen', () => {
     expect(ratedDays(rows)).toBe(28);
     const few = rows.slice(0, 4);
     expect(correlations(few).every((c) => c.r === null)).toBe(true);
-    expect(insights(few)).toEqual([]);
   });
 
   it('leerer Zeitraum ohne Bewertungen', () => {
     const empty = buildDays({ ...base, from: '2026-12-01', to: addDays('2026-12-01', 6) });
     expect(ratedDays(empty)).toBe(0);
     expect(summarize(empty, [])[0]).toMatchObject({ avg: null, n: 0 });
-    expect(insights(empty)).toEqual([]);
   });
 });
 
@@ -211,6 +204,6 @@ describe('Kranktage in der Analyse', () => {
     const energy = trainingVsRest(rows).find((c) => c.metric === 'energy')!;
     expect(energy.groups[1]).toMatchObject({ n: 12, avg: 3 }); // ohne die 6 Kranktage
     expect(bySleep(rows).reduce((s, b) => s + b.n, 0)).toBe(24);
-    expect(insights(rows).some((i) => i.text.startsWith('An Kranktagen ist dein Wert für Energie'))).toBe(true);
+    expect(sickDaysComparison(rows).find((c) => c.metric === 'energy')!.groups[0]).toMatchObject({ n: 6, avg: 1 });
   });
 });

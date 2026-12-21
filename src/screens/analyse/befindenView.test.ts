@@ -36,6 +36,9 @@ const row = (date: string, extra: Partial<DayRow> = {}): DayRow => ({
   pace: null,
   records: 0,
   skipReasons: [],
+  units: [],
+  trainHour: null,
+  score: null,
   ...extra,
 });
 
