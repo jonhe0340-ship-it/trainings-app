@@ -138,11 +138,6 @@ export function ScoreRow({ today, notes }: { today: DateKey; notes: readonly Day
     >
       <ScoreRing label="Heute" score={todayScore} />
       <ScoreRing label="Gestern" score={yesterdayScore} />
-      <p class="wb-score-caption" aria-hidden="true">
-        Befinden
-        <br />
-        von 100
-      </p>
     </div>
   );
 }

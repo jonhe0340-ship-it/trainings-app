@@ -131,10 +131,3 @@
   font-weight: 600;
   color: var(--text-2);
 }
-.wb-score-caption {
-  margin-left: auto;
-  font-size: 13px;
-  line-height: 1.35;
-  text-align: right;
-  color: var(--text-3);
-}
