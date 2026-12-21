@@ -197,7 +197,7 @@ export function Daten() {
             </Button>
           )}
           <Button variant={shareSupported ? 'secondary' : 'primary'} icon="download" block disabled={busy} onClick={downloadBackup}>
-            Backup herunterladen
+            Backup exportieren
           </Button>
         </Card>
       </Section>

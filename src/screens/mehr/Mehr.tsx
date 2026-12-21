@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION } from '../../db/migrations';
+import { useOnline } from '../../hooks/useOnline';
 import { loadSettings } from '../../db/repo';
 import { modeAt } from '../../domain/modes';
 import type { TrainingMode } from '../../domain/types';
@@ -15,6 +16,7 @@ const MODE_SHORT: Record<TrainingMode, string> = {
 
 export function Mehr() {
   const today = useToday();
+  const online = useOnline();
   const { data: settings } = useQuery('settings', loadSettings);
   const mode = settings ? MODE_SHORT[modeAt(settings.trainingModes, today)] : undefined;
   return (
@@ -41,9 +43,9 @@ export function Mehr() {
         </Card>
       </Section>
       <p class="app-info">
-        Training · Version {__APP_VERSION__} · Datenschema {SCHEMA_VERSION}
+        Training · Version {__APP_VERSION__} · Stand {__APP_BUILD__} · Datenschema {SCHEMA_VERSION}
         <br />
-        Alle Daten bleiben auf diesem Gerät.
+        <span class="app-online">{online ? 'Online' : 'Offline'}</span> · Alle Daten bleiben auf diesem Gerät.
       </p>
     </main>
   );

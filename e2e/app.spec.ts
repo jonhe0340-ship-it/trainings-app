@@ -156,7 +156,7 @@ test.describe('Darstellung', () => {
 });
 
 test.describe('Backup und Wiederherstellung', () => {
-  test('Backup herunterladen und auf einem frischen Gerät einspielen', async ({ page, browser }) => {
+  test('Backup exportieren und auf einem frischen Gerät einspielen', async ({ page, browser }) => {
     await openAt(page, MONDAY);
     await check(page, 'Push');
     await skip(page, 'Bauch', 'Müde', 'Kaum geschlafen');
@@ -164,7 +164,7 @@ test.describe('Backup und Wiederherstellung', () => {
     await page.goto('/#/mehr/daten');
     await expect(page.getByTestId('last-backup')).toHaveText('Noch kein Backup erstellt.');
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Backup herunterladen' }).click();
+    await page.getByRole('button', { name: 'Backup exportieren' }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^training-backup-2026-12-14-0900\.json$/);
     const file = await download.path();

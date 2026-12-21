@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { useOnline } from '../hooks/useOnline';
 import { dismissError, getErrors, subscribeErrors } from '../db/errors';
 import type { AppError } from '../db/errors';
 import { applyUpdate, useNeedRefresh } from '../pwa';
@@ -69,9 +70,9 @@ function UpdateBanner() {
   return (
     <div class="update-banner">
       <Icon name="refresh" />
-      <span>Neue Version verfügbar.</span>
+      <span>Neue Version verfügbar</span>
       <Button variant="primary" onClick={applyUpdate}>
-        Neu laden
+        Jetzt laden
       </Button>
     </div>
   );
@@ -101,11 +102,24 @@ function ResumeBar({ workout }: { workout: Workout }) {
   );
 }
 
+/** Dezenter Hinweis, solange kein Internet da ist. Die App funktioniert trotzdem vollständig. */
+function OfflinePill() {
+  const online = useOnline();
+  if (online) return null;
+  return (
+    <div class="offline-pill">
+      <span class="offline-dot" aria-hidden="true" />
+      Offline – alles funktioniert weiter
+    </div>
+  );
+}
+
 /** Unterer Bereich über der Tab-Leiste bzw. dem Pausen-Timer: Hinweise, Update-Meldung, laufendes Training. */
 export function BottomStack({ resume, overRestBar = false }: { resume?: Workout; overRestBar?: boolean }) {
   return (
     <div class={`bottom-stack${overRestBar ? ' over-rest-bar' : ''}`}>
       <div class="bottom-stack-live" role="status" aria-live="polite">
+        <OfflinePill />
         <ToastView />
         {/* Während des Trainings kein „Neu laden“ – die Meldung kommt danach wieder. */}
         {!overRestBar && <UpdateBanner />}

@@ -2607,3 +2607,23 @@ body:has(.resume-bar) .screen {
   color: var(--text-3, var(--text-2));
   opacity: 1;
 }
+
+/* Offline-Hinweis: klein und ruhig, mittig über der Tab-Leiste */
+.offline-pill {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+.offline-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+}
