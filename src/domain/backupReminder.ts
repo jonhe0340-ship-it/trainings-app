@@ -1,3 +1,4 @@
+import { diffDays, toDateKey } from './dates';
 /** Nach so vielen Tagen ohne Backup erinnert die Startseite. */
 export const BACKUP_REMINDER_DAYS = 14;
 
@@ -12,7 +13,7 @@ export function isBackupDue(lastBackupAt: number | null, installedAt: number, ha
   return now - (lastBackupAt ?? installedAt) >= BACKUP_REMINDER_DAYS * DAY_MS;
 }
 
-/** Volle Tage seit einem Zeitpunkt. */
+/** Kalendertage seit einem Zeitpunkt (gestern 23 Uhr → heute 8 Uhr = 1). */
 export function daysSince(ms: number, now: number): number {
-  return Math.max(0, Math.floor((now - ms) / DAY_MS));
+  return Math.max(0, diffDays(toDateKey(new Date(ms)), toDateKey(new Date(now))));
 }

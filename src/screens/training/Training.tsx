@@ -281,6 +281,8 @@ function LiveTraining({
 
   const finish = async () => {
     await applyPermanent();
+    // Vorlage ist gespeichert: Falls das Beenden gleich scheitert, beim zweiten Versuch nicht noch einmal anwenden.
+    setEditing(null);
     cancel();
     const saved = await finishWorkout(latest.current);
     markJustFinished(saved.id);

@@ -206,15 +206,19 @@ export function App() {
 /** Läuft ein Training, ist es von überall erreichbar; der Trainingsmodus selbst hat keine Tab-Leiste. */
 function ReadyApp({ route }: { route: string[] }) {
   const { data: workouts } = useQuery('workouts', loadWorkouts);
+  const { data: settings } = useQuery('settings', loadSettings);
   const active = workouts?.find((w) => w.status === 'active');
   const trainingMode = route[0] === 'training' && route[1] === 'laufend';
+  const restEnabled = settings?.restEnabled ?? true;
+  // Pausen-Leiste sichtbar? (Timer aus und keine Pause mehr offen → keine Leiste, Hinweise rutschen nach unten)
+  const restBarShown = trainingMode && !!active && (restEnabled || !!active.rest);
 
   return (
     <>
       <ErrorBanners />
       <Screen route={route} />
-      <RestBeeper rest={active?.rest ?? null} />
-      <BottomStack overRestBar={trainingMode && !!active} resume={!trainingMode ? active : undefined} />
+      <RestBeeper rest={active?.rest ?? null} enabled={restEnabled} />
+      <BottomStack overRestBar={restBarShown} resume={!trainingMode ? active : undefined} />
       {!trainingMode && <TabBar active={activeTab(route)} route={route} />}
     </>
   );

@@ -141,7 +141,7 @@ function EffectChart({ effects, ariaLabel }: { effects: readonly Effect[]; ariaL
             <span class="ef-track" aria-hidden="true">
               <span class="ef-axis" />
               <span
-                class={`ef-bar ${e.effect >= 0 ? 'is-pos' : 'is-neg'}`}
+                class={`ef-bar ${(e.kind === 'pace' ? e.effect <= 0 : e.effect >= 0) ? 'is-pos' : 'is-neg'}`}
                 style={e.effect >= 0 ? { left: '50%', width: `${share}%` } : { right: '50%', width: `${share}%` }}
               />
             </span>

@@ -62,7 +62,7 @@ export function Jahr({ year: param }: { year?: string }) {
             </p>
             {summary.bestMonth && (
               <p class="hm-summary-sub">
-                Aktivster Monat: {formatMonth(summary.bestMonth).split(' ')[0]} ({summary.bestMonthDays} Tage)
+                Aktivster Monat: {formatMonth(summary.bestMonth).split(' ')[0]} ({summary.bestMonthDays} {summary.bestMonthDays === 1 ? 'Tag' : 'Tage'})
               </p>
             )}
           </Card>

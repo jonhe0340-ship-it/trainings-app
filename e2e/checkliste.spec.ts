@@ -48,3 +48,9 @@ test('Checkliste: krank/verletzt zählt als Training eingetragen', async ({ page
   await expect(page.locator('.tc-open .tc-label')).toHaveText(['Eintragen, wie es dir geht']);
   await expect(page.locator('.tc-done .tc-label')).toHaveText(['Trainieren']);
 });
+
+test('Ruhetag laut Plan: „Trainieren“ bleibt nicht offen', async ({ page }) => {
+  await openAt(page, '2026-12-19T10:00:00'); // Samstag: im Standardplan nichts geplant
+  await expect(page.locator('.tc-open .tc-label')).toHaveText(['Eintragen, wie es dir geht']);
+  await expect(page.locator('.tc-done .tc-label')).toHaveText(['Ruhetag']);
+});

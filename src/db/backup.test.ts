@@ -74,6 +74,11 @@ describe('Backup-Format', () => {
     dup.entries = [...(dup.entries ?? []), { ...(dup.entries![0] as object), id: 'c' }];
     expect(validateDump(dup)).toMatch(/Doppelter Eintrag/);
 
+    // Eintrag ohne Zeitpunkt würde später „Heute“ abstürzen lassen
+    const noAt = sampleDump();
+    delete (noAt.entries as Array<Record<string, unknown>>)[0].at;
+    expect(parseBackup(backupText(noAt)).ok).toBe(false);
+
     const noPlan = { ...sampleDump(), planVersions: [] };
     expect(validateDump(noPlan)).toMatch(/keinen Wochenplan/);
   });

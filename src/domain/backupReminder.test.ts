@@ -21,3 +21,10 @@ describe('Backup-Erinnerung', () => {
     expect(daysSince(installed, installed - DAY)).toBe(0);
   });
 });
+
+describe('Backup-Alter in Kalendertagen', () => {
+  it('gestern 23 Uhr, heute 8 Uhr → 1 Tag', () => {
+    expect(daysSince(new Date(2026, 11, 20, 23).getTime(), new Date(2026, 11, 21, 8).getTime())).toBe(1);
+    expect(daysSince(new Date(2026, 11, 21, 1).getTime(), new Date(2026, 11, 21, 23).getTime())).toBe(0);
+  });
+});

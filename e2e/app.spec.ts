@@ -21,7 +21,8 @@ test.describe('Startseite', () => {
 
   test('Samstag ist Ruhetag', async ({ page }) => {
     await openAt(page, '2026-12-19T10:00:00');
-    await expect(page.getByText('Ruhetag')).toBeVisible();
+    await expect(page.locator('strong', { hasText: 'Ruhetag' })).toBeVisible();
+    await expect(page.getByText('An diesem Tag ist nichts geplant.')).toBeVisible();
     await expect(page.locator('li.unit-row')).toHaveCount(0);
   });
 });

@@ -3,6 +3,8 @@ import { addDays } from '../../domain/dates';
 import { scoreLevel, trainingDone, wellbeingDone, wellbeingScore } from '../../domain/todayCheck';
 import type { DateKey, DayNote } from '../../domain/types';
 import { Card } from '../../ui/components';
+import { plannedUnitsFor } from '../shared/DayUnits';
+import { isFreeDay } from '../shared/dayResolver';
 import { Icon } from '../../ui/icons';
 import type { IconName } from '../../ui/icons';
 
@@ -21,6 +23,8 @@ interface Task {
 
 function tasksFor(core: CoreData, today: DateKey, note: DayNote | undefined): Task[] {
   const entries = core.entries.filter((e) => e.date === today);
+  // Ruhetag laut Plan: nichts abzuhaken – zählt als erledigt (wer trotzdem trainiert, trägt es unten ein).
+  const restDay = !isFreeDay(core, today) && plannedUnitsFor(core, today, today).length === 0;
   return [
     {
       id: 'befinden',
@@ -32,11 +36,11 @@ function tasksFor(core: CoreData, today: DateKey, note: DayNote | undefined): Ta
     },
     {
       id: 'training',
-      label: 'Trainieren',
-      hint: 'Einheit abhaken oder überspringen',
+      label: restDay && entries.length === 0 ? 'Ruhetag' : 'Trainieren',
+      hint: restDay && entries.length === 0 ? 'Heute ist kein Training geplant' : 'Einheit abhaken oder überspringen',
       icon: 'training',
       anchor: ANCHOR_UNITS,
-      done: trainingDone(entries, note),
+      done: restDay || trainingDone(entries, note),
     },
   ];
 }

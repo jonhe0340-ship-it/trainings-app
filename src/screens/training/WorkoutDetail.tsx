@@ -322,7 +322,8 @@ export function WorkoutDetail({ id }: { id: string }) {
   const { data: templates } = useQuery('templates', loadTemplates);
   const found = workouts.data?.find((w) => w.id === id);
 
-  if (!core || !templates || !workouts.data || (!found && workouts.loading)) return <Loading />;
+  // Direkt nach „Beenden“ steht im Zwischenspeicher noch „läuft“: kurz laden statt „läuft noch“ aufblitzen zu lassen.
+  if (!core || !templates || !workouts.data || ((!found || found.status === 'active') && workouts.loading)) return <Loading />;
   if (!found) {
     return (
       <main class="screen">

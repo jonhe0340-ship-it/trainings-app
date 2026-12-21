@@ -62,7 +62,7 @@ test.describe('Tagesnotizen und Befinden', () => {
     const items = page.locator('.pt-item');
     await expect(items.first()).toBeVisible();
     expect(await items.count()).toBeLessThanOrEqual(5);
-    await expect(page.locator('.pt-list')).toContainText('Energie');
+    await expect(page.locator('.pt-list')).toContainText('Training');
     await expect(page.locator('.ef-row').first()).toBeVisible();
     await expect(page.locator('.bf-corr[data-id="sleep-energy"]')).toHaveClass(/bf-corr-stark/);
     await expect(page.locator('.bf-corr[data-id="sleep-energy"] .bf-corr-text')).toContainText('Mehr Schlaf geht mit mehr Energie einher.');

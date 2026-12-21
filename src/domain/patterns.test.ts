@@ -226,3 +226,43 @@ describe('Verzerrungen herausrechnen', () => {
     expect(ids).toContain('schlaf-einheit-beine');
   });
 });
+
+describe('Fehler aus der Prüfung', () => {
+  function weeks(make: (i: number, wd: number) => Partial<DayRow>, days = 70): DayRow[] {
+    const rows: DayRow[] = [];
+    let d = '2026-06-01';
+    for (let i = 0; i < days; i++) {
+      rows.push(row(d, make(i, isoWeekday(d))));
+      d = addDays(d, 1);
+    }
+    return rows;
+  }
+
+  it('Prozent-Sätze bleiben zwischen 0 und 100 %', () => {
+    // Unter der Woche: viel Energie oft übersprungen, wenig Energie trainiert; am Wochenende alles trainiert
+    const rows = weeks((i, wd) => {
+      const high = i % 2 === 0;
+      const trained = wd >= 6 ? true : !high || i % 6 !== 0;
+      return { energy: high ? 5 : 1, trained, units: trained ? ['push'] : [], skipReasons: trained ? [] : ['muede'] };
+    });
+    for (const e of allEffects(rows, ctx).filter((x) => x.kind === 'rate')) {
+      for (const m of e.text.matchAll(/(\d+) %/g)) expect(Number(m[1])).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('10 von 10 gegen 7 von 10 gilt nicht schon als sicher', () => {
+    const rows = weeks((i) => {
+      const high = i < 10;
+      const trained = high || i % 10 < 7;
+      return { energy: high ? 5 : 1, trained, units: trained ? ['push'] : [], skipReasons: trained ? [] : ['muede'] };
+    }, 20);
+    const e = allEffects(rows, { ...ctx, early: false }).find((x) => x.id.startsWith('training-energie'));
+    expect(e).toBeDefined();
+    expect(isReliable(e!)).toBe(false);
+  });
+
+  it('Frühphase kommt aus dem Aufrufer, nicht nur aus dem Zeitraum', () => {
+    const rows = season().slice(0, 9);
+    expect(allEffects(rows, { ...ctx, early: false }).some((e) => e.early)).toBe(false);
+  });
+});

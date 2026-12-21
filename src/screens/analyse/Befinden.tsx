@@ -37,7 +37,7 @@ import { LineChart } from '../../ui/charts';
 import { Card, Loading, PageHeader, Section, Segmented } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { AnalyseNav } from './AnalyseNav';
-import { allEffects, EARLY_MIN_GROUP, isEarly, MIN_GROUP, reliableCount, scoreBySleep, scoreChange, scoreTrend, topPatterns } from '../../domain/patterns';
+import { allEffects, EARLY_DAYS, EARLY_MIN_GROUP, MIN_GROUP, ratedCount, reliableCount, scoreBySleep, scoreChange, scoreTrend, topPatterns } from '../../domain/patterns';
 import { NextDay, Patterns, ScoreBySleep, ScoreHistory, SleepDrivers, TrainingDrivers } from './BefindenMuster';
 import {
   BF_PERIODS,
@@ -79,12 +79,16 @@ export function Befinden() {
     const range = rangeFor(period, today, firstDataDate({ notes, entries: core.entries, workouts, runs }));
     const rows = buildDays({ ...base, from: range.from, to: range.to });
     const previous = buildDays({ ...base, from: range.prevFrom, to: range.prevTo });
+    // Frühphase richtet sich nach allen je bewerteten Tagen, nicht nach dem gewählten Zeitraum.
+    const allRange = rangeFor('alles', today, firstDataDate({ notes, entries: core.entries, workouts, runs }));
+    const ratedAll = ratedCount(buildDays({ ...base, from: allRange.from, to: allRange.to }));
+    const early = ratedAll < EARLY_DAYS;
     // Muster: Einheitstypen, die im Zeitraum oft genug vorkamen, bekommen einen eigenen „Tag danach“.
     const names = new Map(core.unitTypes.map((u) => [u.id, u.name]));
     const unitCount = new Map<string, number>();
     for (const row of rows) for (const id of row.units) unitCount.set(id, (unitCount.get(id) ?? 0) + 1);
-    const unitIds = [...unitCount].filter(([, n]) => n >= (isEarly(rows) ? EARLY_MIN_GROUP : MIN_GROUP)).map(([id]) => id);
-    const effects = allEffects(rows, { unitName: (id) => names.get(id) ?? 'Einheit', unitIds });
+    const unitIds = [...unitCount].filter(([, n]) => n >= (early ? EARLY_MIN_GROUP : MIN_GROUP)).map(([id]) => id);
+    const effects = allEffects(rows, { unitName: (id) => names.get(id) ?? 'Einheit', unitIds, early });
     return {
       any: hasAnyRating(notes, workouts),
       range,
@@ -94,7 +98,8 @@ export function Befinden() {
       effects,
       patterns: topPatterns(effects),
       patternCount: reliableCount(effects),
-      early: isEarly(rows),
+      early,
+      ratedAll,
       scoreTrend: scoreTrend(rows),
       scoreChange: scoreChange(rows),
       scoreBySleep: scoreBySleep(rows),
@@ -155,7 +160,7 @@ export function Befinden() {
       </p>
 
       <Overview analysis={analysis} />
-      <Patterns list={analysis.patterns} found={analysis.patternCount} rated={analysis.rated} early={analysis.early} />
+      <Patterns list={analysis.patterns} found={analysis.patternCount} rated={analysis.early ? analysis.ratedAll : analysis.rated} early={analysis.early} />
       <ScoreHistory trend={analysis.scoreTrend} change={analysis.scoreChange} today={today} />
       <SleepDrivers effects={analysis.effects} />
       <TrainingDrivers effects={analysis.effects} />

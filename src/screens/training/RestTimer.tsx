@@ -14,14 +14,15 @@ import { playRestDone } from '../../ui/sound';
  * Spielt den Signalton, wenn eine Pause endet – überall in der App, nicht nur im Trainingsmodus.
  * Lief die App beim Ende im Hintergrund, kommt kein verspäteter Ton; die Anzeige zeigt „Pause vorbei“.
  */
-export function RestBeeper({ rest }: { rest: RestState | null }) {
+export function RestBeeper({ rest, enabled = true }: { rest: RestState | null; enabled?: boolean }) {
   const now = useNow(rest ? 250 : 60_000);
   const handled = useRef<number | null>(null);
   const over = rest ? restRemaining(rest, now) <= 0 : false;
   useEffect(() => {
     if (!rest || !over || handled.current === rest.endsAt) return;
     handled.current = rest.endsAt;
-    if (document.visibilityState === 'visible' && Date.now() - rest.endsAt < 3000) playRestDone();
+    // Pausen-Timer unter Mehr ausgeschaltet: auch eine noch laufende Pause endet still.
+    if (enabled && document.visibilityState === 'visible' && Date.now() - rest.endsAt < 3000) playRestDone();
   }, [rest?.endsAt, over]);
   return null;
 }

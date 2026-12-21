@@ -262,6 +262,8 @@ export interface PatternContext {
   unitName: (id: string) => string;
   /** Einheitstypen, für die ein „Tag danach“ gesucht wird. */
   unitIds: readonly string[];
+  /** Frühphase? Standard: aus den übergebenen Tagen. Besser: aus allen je bewerteten Tagen (nicht nur dem Zeitraum). */
+  early?: boolean;
 }
 
 const WEEKDAY_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -351,21 +353,19 @@ interface Group {
 }
 
 /** Unterschied in einer Schicht (Mittelwerte bzw. Anteile) mit Standardfehler. */
-function stratum(g: Group, rate: boolean, early: boolean): { diff: number; se: number; w: number } {
+function stratum(g: Group, rate: boolean): { diff: number; se: number; w: number } {
   const na = g.a.length;
   const nb = g.b.length;
   const A = meanVar(g.a);
   const B = meanVar(g.b);
   let va = rate ? A.mean * (1 - A.mean) : A.variance;
   let vb = rate ? B.mean * (1 - B.mean) : B.variance;
-  if (early) {
-    // Bei 2–3 Tagen ist die Streuung je Gruppe oft zufällig 0 – dann sähe alles „sicher“ aus.
-    // Vorsichtiger: Streuung aller Tage beider Gruppen zusammen.
-    const all = meanVar([...g.a, ...g.b]);
-    const v = rate ? all.mean * (1 - all.mean) : all.variance;
-    va = Math.max(va, v);
-    vb = Math.max(vb, v);
-  }
+  // Kleine Gruppen haben oft zufällig keine Streuung (z. B. 10 von 10 Tagen trainiert) – dann sähe
+  // alles „sicher“ aus. Vorsichtiger: mindestens die Streuung aller Tage beider Gruppen zusammen.
+  const all = meanVar([...g.a, ...g.b]);
+  const v = rate ? all.mean * (1 - all.mean) : all.variance;
+  va = Math.max(va, v);
+  vb = Math.max(vb, v);
   return { diff: A.mean - B.mean, se: Math.sqrt(va / na + vb / nb), w: 1 / (1 / na + 1 / nb) };
 }
 
@@ -400,7 +400,7 @@ function evaluate(rows: readonly DayRow[], s: Spec, early: boolean): Effect | nu
   const nB = used.reduce((n, g) => n + g.b.length, 0);
   if (nA < minGroup || nB < minGroup) return null;
 
-  const parts = used.map((g) => stratum(g, rate, early));
+  const parts = used.map((g) => stratum(g, rate));
   const wSum = parts.reduce((x, p) => x + p.w, 0);
   const diff = parts.reduce((x, p) => x + p.w * p.diff, 0) / wSum;
   const se = Math.sqrt(parts.reduce((x, p) => x + p.w * p.w * p.se * p.se, 0)) / wSum;
@@ -409,10 +409,13 @@ function evaluate(rows: readonly DayRow[], s: Spec, early: boolean): Effect | nu
   // Vergleichswert passend zum bereinigten Unterschied
   const b = a - diff;
   const effect = s.kind === 'volume' ? (b > 0 ? diff / b : 0) : diff;
+  // Anteile im Satz: die tatsächlich gezählten Werte beider Gruppen (immer 0–100 %)
+  const pct = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 100);
+  const bRaw = meanVar(used.flatMap((g) => g.b)).mean;
   const text = s.custom
-    ? s.custom(effect, a, b)
+    ? s.custom(effect, a, bRaw)
     : rate
-      ? `${s.intro} ziehst du dein Training an ${Math.round(a * 100)} % der Tage durch, ${s.versus.replace(/^als /, '')} an ${Math.round(Math.max(0, b) * 100)} %.`
+      ? `${s.intro} ziehst du dein Training an ${pct(a)} % der Tage durch, ${s.versus.replace(/^als /, '')} an ${pct(bRaw)} %.`
       : `${s.intro} ${phrase(s.kind, effect, a, b)} ${s.versus}.`;
   return { id: s.id, family: s.family, topic: s.topic, kind: s.kind, label: s.label, effect, a, b, nA, nB, z, text, unit: s.unit, ...(early ? { early: true as const } : {}) };
 }
@@ -448,7 +451,7 @@ function dropShadowed(effects: Effect[], rows: readonly DayRow[], unitName: (id:
 /** Alle berechenbaren Unterschiede (auch unsichere) – Grundlage für Diagramme. */
 export function allEffects(rows: readonly DayRow[], ctx: PatternContext): Effect[] {
   return dropShadowed(
-    specs(rows, ctx).flatMap((s) => evaluate(rows, s, isEarly(rows)) ?? []),
+    specs(rows, ctx).flatMap((s) => evaluate(rows, s, ctx.early ?? isEarly(rows)) ?? []),
     rows,
     ctx.unitName,
   );

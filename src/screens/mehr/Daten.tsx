@@ -192,7 +192,7 @@ export function Daten() {
               : `Letztes Backup: ${formatMoment(settings.lastBackupAt)} (${agoText(daysSince(settings.lastBackupAt, now))})`}
           </p>
           {shareSupported && (
-            <Button variant="primary" icon="share" block disabled={busy || !prepared.data} onClick={shareBackup}>
+            <Button variant="primary" icon="share" block disabled={busy || !prepared.data || prepared.loading} onClick={shareBackup}>
               Backup teilen / sichern
             </Button>
           )}

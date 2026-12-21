@@ -146,7 +146,12 @@ test.describe('Trainingsmodus', () => {
     await expect(page.locator('.wo-prev')).toHaveText(['20 × 10', '42,5 × 8']);
     await expect(page.locator('.wo-last')).toHaveText('Letztes Mal: 14. Dez.');
     await page.getByLabel('Bankdrücken, Satz 2: kg').fill('45');
-    await page.getByRole('button', { name: 'Bankdrücken, Satz 2 abhaken' }).click();
+    // Leeres Wdh-Feld: beim Abhaken kommt der Wert vom letzten Mal – und muss auch im Feld stehen
+    await page.getByLabel('Bankdrücken, Satz 2: Wiederholungen').fill('');
+    // Wie auf dem iPhone: Antippen des Häkchens nimmt dem Feld den Fokus nicht
+    await page.getByRole('button', { name: 'Bankdrücken, Satz 2 abhaken' }).dispatchEvent('click');
+    await expect(page.getByLabel('Bankdrücken, Satz 2: Wiederholungen')).toBeFocused();
+    await expect(page.getByLabel('Bankdrücken, Satz 2: Wiederholungen')).toHaveValue('8');
     await finish(page);
     await expect(page.locator('.record-row')).toHaveCount(1);
     await expect(page.locator('.record-row')).toContainText('Bankdrücken');

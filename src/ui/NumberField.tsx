@@ -25,9 +25,11 @@ export function NumberField({
   const focused = useRef(false);
   const invalid = parse(text) === undefined;
 
-  // Wert von außen geändert (z. B. Satz darüber entfernt): anzeigen, solange hier niemand tippt.
+  // Wert von außen geändert (z. B. Satz darüber entfernt oder beim Abhaken vom letzten Mal übernommen):
+  // anzeigen, solange hier niemand tippt. Ein leeres Feld wird auch mit Fokus gefüllt – iOS nimmt
+  // den Fokus beim Antippen des Häkchens nicht weg, sonst bliebe die übernommene Zahl unsichtbar.
   useEffect(() => {
-    if (!focused.current && parse(text) !== value) setText(format(value));
+    if ((!focused.current || text.trim() === '') && parse(text) !== value) setText(format(value));
   }, [value]);
 
   return (
@@ -58,7 +60,8 @@ export function NumberField({
       }}
       onBlur={() => {
         focused.current = false;
-        if (parse(text) === undefined) setText(format(value));
+        // Ungültige Eingabe verwerfen, und immer den gespeicherten Wert zeigen
+        if (parse(text) !== value) setText(format(value));
       }}
     />
   );
