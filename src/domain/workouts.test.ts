@@ -17,6 +17,7 @@ import {
   normalizeWorkout,
   parseSleep,
   prefillSets,
+  fillFromPrevious,
   previousFor,
   restRemaining,
   setCounts,
@@ -293,5 +294,15 @@ describe('Gelesene Trainings absichern', () => {
     expect(w?.sleepHours).toBe(7.5);
     expect(w?.rest).toBeNull(); // abgeschlossene Trainings haben keine Pause
     expect(w?.templateId).toBeNull();
+  });
+});
+
+describe('Vorschlag vom letzten Mal beim Abhaken', () => {
+  const prev: WorkoutSet = { kg: 60, reps: 8, warmup: false, done: true };
+  it('füllt nur leere Felder', () => {
+    expect(fillFromPrevious({ kg: null, reps: null, warmup: false, done: false }, prev)).toMatchObject({ kg: 60, reps: 8 });
+    expect(fillFromPrevious({ kg: 62.5, reps: null, warmup: false, done: false }, prev)).toMatchObject({ kg: 62.5, reps: 8 });
+    expect(fillFromPrevious({ kg: null, reps: 10, warmup: false, done: false }, prev)).toMatchObject({ kg: 60, reps: 10 });
+    expect(fillFromPrevious({ kg: null, reps: null, warmup: false, done: false }, null)).toMatchObject({ kg: null, reps: null });
   });
 });

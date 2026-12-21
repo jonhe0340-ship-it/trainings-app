@@ -244,6 +244,15 @@ export function previousFor(sets: readonly WorkoutSet[], last: readonly WorkoutS
   return sets.map((s) => (s.warmup ? lastWarm[w++] : lastWork[k++]) ?? null);
 }
 
+/**
+ * Beim Abhaken: leere Felder bekommen den Wert vom letzten Mal (der grau angezeigte Vorschlag).
+ * So reicht ein Tippen auf den Haken, wenn man dasselbe wie letztes Mal schafft.
+ */
+export function fillFromPrevious(set: WorkoutSet, prev: WorkoutSet | null): WorkoutSet {
+  if (!prev) return set;
+  return { ...set, kg: set.kg ?? prev.kg, reps: set.reps ?? prev.reps };
+}
+
 /** Übungen für ein neues Training aus der Vorlage, vorbefüllt mit den Werten vom letzten Mal. */
 export function buildExercises(
   template: Template | null,

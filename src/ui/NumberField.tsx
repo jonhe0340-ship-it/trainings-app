@@ -9,11 +9,14 @@ export function NumberField({
   value,
   kind,
   label,
+  suggestion = null,
   onCommit,
 }: {
   value: number | null;
   kind: 'kg' | 'reps';
   label: string;
+  /** Vorschlag (Wert vom letzten Mal), grau im leeren Feld. */
+  suggestion?: number | null;
   onCommit: (value: number | null) => void;
 }) {
   const format = kind === 'kg' ? formatKg : formatReps;
@@ -35,7 +38,7 @@ export function NumberField({
       aria-label={label}
       aria-invalid={invalid ? 'true' : undefined}
       autocomplete="off"
-      placeholder="–"
+      placeholder={suggestion !== null ? format(suggestion) : '–'}
       value={text}
       onFocus={(e) => {
         focused.current = true;

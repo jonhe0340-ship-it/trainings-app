@@ -5,6 +5,7 @@ import type { Workout, WorkoutExercise, WorkoutSet } from '../../domain/types';
 import {
   addWorkoutSet,
   exerciseWorkVolume,
+  fillFromPrevious,
   formatSet,
   lastPerformance,
   newWorkoutExercise,
@@ -53,8 +54,14 @@ function ExerciseBlock({
 
   const toggleDone = (i: number) => {
     const done = !ex.sets[i].done;
-    setSet(i, { done }, true);
-    if (done) onSetDone?.(ex.name, { ...ex.sets[i], done: true });
+    if (!done) {
+      setSet(i, { done }, true);
+      return;
+    }
+    // Leere Felder übernehmen den Vorschlag vom letzten Mal
+    const filled = { ...fillFromPrevious(ex.sets[i], previous[i]), done: true };
+    setSet(i, { kg: filled.kg, reps: filled.reps, done: true }, true);
+    onSetDone?.(ex.name, filled);
   };
 
   const removeLastSet = () => {
@@ -124,11 +131,19 @@ function ExerciseBlock({
             <span key={`p${i}`} class={`wo-prev${rowClass}`} aria-label={prev ? `Satz ${i + 1} letztes Mal: ${formatSet(prev)}` : undefined}>
               {prev ? formatSet(prev) : '–'}
             </span>,
-            <NumberField key={`kg${i}`} kind="kg" value={s.kg} label={`${label}, Satz ${i + 1}: kg`} onCommit={(kg) => setSet(i, { kg })} />,
+            <NumberField
+              key={`kg${i}`}
+              kind="kg"
+              value={s.kg}
+              suggestion={prev?.kg ?? null}
+              label={`${label}, Satz ${i + 1}: kg`}
+              onCommit={(kg) => setSet(i, { kg })}
+            />,
             <NumberField
               key={`r${i}`}
               kind="reps"
               value={s.reps}
+              suggestion={prev?.reps ?? null}
               label={`${label}, Satz ${i + 1}: Wiederholungen`}
               onCommit={(reps) => setSet(i, { reps })}
             />,

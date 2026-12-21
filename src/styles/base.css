@@ -2597,3 +2597,9 @@ body:has(.resume-bar) .screen {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* Vorschlag vom letzten Mal im leeren Feld: grau, aber gut lesbar */
+.num-input::placeholder {
+  color: var(--text-3, var(--text-2));
+  opacity: 1;
+}
