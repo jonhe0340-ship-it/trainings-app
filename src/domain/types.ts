@@ -251,6 +251,8 @@ export interface Settings {
   restSeconds: number;
   /** Pausen-Timer nach jedem Satz starten? Aus = keine Pause, kein Ton. */
   restEnabled: boolean;
+  /** Übungen mit Körpergewicht (normalisierte Namen): 1RM und Rekorde rechnen Körpergewicht + Zusatzgewicht. */
+  bodyweightExercises: string[];
   /** Wechsel des Trainingsmodus; leer = immer Wochenplan. */
   trainingModes: ModeChange[];
   /** Wochenziele für den Modus „Ohne Plan, mit Zielen“. */

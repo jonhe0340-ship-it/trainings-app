@@ -1,4 +1,6 @@
 import { newId } from '../../db/ids';
+import { useBodyweight } from '../../hooks/useBodyweight';
+import { BodyweightToggle } from '../shared/BodyweightToggle';
 import { formatDayMonth } from '../../domain/dates';
 import { formatVolume, setLabels } from '../../domain/templates';
 import type { Workout, WorkoutExercise, WorkoutSet } from '../../domain/types';
@@ -46,6 +48,7 @@ function ExerciseBlock({
   const previous = previousFor(ex.sets, last?.sets ?? null);
   const numbers = setLabels(ex.sets);
   const volume = exerciseWorkVolume(ex);
+  const bodyweight = useBodyweight().is(ex.name);
 
   const update = (next: WorkoutExercise, urgent = false) =>
     change((w) => ({ ...w, exercises: w.exercises.map((e) => (e.id === ex.id ? next : e)) }), urgent);
@@ -105,12 +108,13 @@ function ExerciseBlock({
         )}
         {!locked && <IconButton icon="trash" label={`${label} entfernen`} onClick={removeExercise} />}
       </div>
+      <BodyweightToggle name={ex.name} date={workout.date} />
       {ex.note && <p class="wo-note">{ex.note}</p>}
       <p class="wo-last">{last ? `Letztes Mal: ${formatDayMonth(last.date)}` : ex.name.trim() ? 'Zum ersten Mal' : ''}</p>
       <div class="wo-grid" role="group" aria-label={`Sätze von ${label}`}>
         <span class="set-h">Satz</span>
         <span class="set-h wo-prev-h">Vorher</span>
-        <span class="set-h">kg</span>
+        <span class="set-h">{bodyweight ? '+kg' : 'kg'}</span>
         <span class="set-h">Wdh</span>
         <span class="set-h">
           <span class="visually-hidden">Erledigt</span>

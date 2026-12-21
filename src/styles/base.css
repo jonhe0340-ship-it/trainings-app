@@ -2631,3 +2631,50 @@ body:has(.resume-bar) .screen {
   border-radius: 50%;
   background: var(--warn);
 }
+
+/* Schalter „Körpergewichtsübung“ unter dem Übungsnamen */
+.bw-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -4px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.bw-switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--line-strong);
+  transition: background 0.2s;
+}
+.bw-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.bw-toggle.is-on {
+  color: var(--accent);
+  font-weight: 600;
+}
+.bw-toggle.is-on .bw-switch {
+  background: var(--accent);
+}
+.bw-toggle.is-on .bw-switch::after {
+  transform: translateX(12px);
+}

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { openAt, touchProblems } from './helpers';
+import { openAt, seedWorkouts, touchProblems } from './helpers';
 
 // Montag, 14.12.2026
 const MONDAY = '2026-12-14T09:00:00';
@@ -219,3 +219,57 @@ test.describe('Datenbank-Update v2 → v3', () => {
     await expect(page.locator('.snapshot-row', { hasText: 'Vor Datenbank-Update v2 → v3' })).toHaveCount(1);
   });
 });
+
+test.describe('Körpergewichtsübungen', () => {
+  test('Schalter je Übung: Rekorde rechnen Körpergewicht (ohne Eintrag 70 kg) + Zusatzgewicht', async ({ page }) => {
+    await openAt(page, MONDAY);
+    await seedWorkouts(page, [
+      { date: '2026-12-07', unit: 'pull', title: 'Pull', exercises: [['Klimmzüge', [[0, 10]]]] },
+      { date: '2026-12-10', unit: 'pull', title: 'Pull', exercises: [['Klimmzüge', [[10, 6]]]] },
+    ]);
+    await page.goto('/#/mehr/rekorde');
+    // Ausgeschaltet: 10 kg × 6 ist der beste Satz
+    await expect(page.locator('.pr-row', { hasText: 'Klimmzüge' })).toContainText('10 kg × 6');
+
+    // Einschalten in „Übungen festlegen“
+    await page.goto('/#/training');
+    await page.getByRole('button', { name: 'Pull bearbeiten' }).click();
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByLabel('Übung 1: Name').fill('Klimmzüge');
+    const toggle = page.getByRole('switch', { name: 'Klimmzüge: Körpergewichtsübung' });
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await expect(toggle).toContainText('Körpergewicht 70 kg');
+    expect(await touchProblems(page)).toEqual([]);
+
+    // 70 + 10 = 80 kg × 6
+    await page.goto('/#/mehr/rekorde');
+    await expect(page.locator('.pr-row', { hasText: 'Klimmzüge' })).toContainText('80 kg × 6');
+
+    // Mit eingetragenem Körpergewicht
+    await seedBodyWeight(page, '2026-12-01', 82);
+    await page.goto('/#/mehr/rekorde');
+    await expect(page.locator('.pr-row', { hasText: 'Klimmzüge' })).toContainText('92 kg × 6');
+  });
+});
+
+async function seedBodyWeight(page: Page, date: string, kg: number) {
+  await page.evaluate(
+    ([d, k]) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('trainings-app');
+        req.onsuccess = () => {
+          const tx = req.result.transaction('bodyWeights', 'readwrite');
+          tx.objectStore('bodyWeights').put({ id: `bw-${d}`, date: d, kg: k, createdAt: 0, updatedAt: 0 });
+          tx.oncomplete = () => {
+            req.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    [date, kg] as const,
+  );
+  await page.reload();
+}

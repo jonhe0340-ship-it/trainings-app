@@ -36,6 +36,7 @@ export function defaultSettings(now: Date): Settings {
     theme: 'system',
     restSeconds: DEFAULT_REST_SECONDS,
     restEnabled: true,
+    bodyweightExercises: [],
     trainingModes: [],
     weeklyGoals: [],
   };

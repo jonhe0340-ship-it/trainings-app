@@ -1,4 +1,5 @@
 import { useMemo } from 'preact/hooks';
+import { useBodyweight } from '../../hooks/useBodyweight';
 import { loadRuns } from '../../db/runRepo';
 import { loadWorkouts } from '../../db/workoutRepo';
 import { formatNumeric } from '../../domain/dates';
@@ -36,9 +37,11 @@ function RecordRow({ title, value, detail, link }: { title: string; value: strin
 export function Rekorde() {
   const { data: workouts } = useQuery('workouts', loadWorkouts);
   const { data: runs } = useQuery('runs', loadRuns);
-  const exercises = useMemo(() => (workouts ? exerciseRecords(workouts) : []), [workouts]);
+  const bw = useBodyweight();
+  // Körpergewichtsübungen: Körpergewicht + Zusatzgewicht
+  const exercises = useMemo(() => (workouts ? exerciseRecords(bw.effective(workouts)) : []), [workouts, bw.names, bw.ready]);
   const running = useMemo(() => runRecords(runs ?? []), [runs]);
-  if (!workouts || !runs) return <Loading />;
+  if (!workouts || !runs || !bw.ready) return <Loading />;
 
   return (
     <main class="screen">

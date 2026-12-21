@@ -1,4 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
+import { todayKey } from '../../domain/dates';
+import { BodyweightToggle } from '../shared/BodyweightToggle';
 import { newId } from '../../db/ids';
 import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
@@ -74,6 +76,7 @@ function ExerciseCard({
         <IconButton icon="chevronDown" label={`${label} nach unten`} disabled={index === count - 1} onClick={() => onMove(1)} />
         <IconButton icon="trash" label={`${label} löschen`} onClick={onDelete} />
       </div>
+      <BodyweightToggle name={ex.name} date={todayKey()} />
       <input
         type="text"
         class="exercise-note"

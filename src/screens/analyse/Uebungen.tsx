@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { useBodyweight } from '../../hooks/useBodyweight';
 import { loadWorkouts } from '../../db/workoutRepo';
 import {
   averagePerWeek,
@@ -98,8 +99,9 @@ export function Uebungen() {
   const today = useToday();
   const [weekMetric, setWeekMetric] = useState<WeekMetric>('volumen');
   const [allRecords, setAllRecords] = useState(false);
+  const bw = useBodyweight();
 
-  if (!workouts) return <Loading />;
+  if (!workouts || !bw.ready) return <Loading />;
 
   const hasDone = workouts.some((w) => w.status === 'done');
   if (!hasDone) {
@@ -114,7 +116,8 @@ export function Uebungen() {
     );
   }
 
-  const histories = exerciseHistories(workouts);
+  // Körpergewichtsübungen: Körpergewicht + Zusatzgewicht (Volumen je Woche bleibt wie eingetragen)
+  const histories = exerciseHistories(bw.effective(workouts));
   const hints = trainingHints(histories, today);
   const weeks = weeklyStats(workouts, today, WEEKS);
   const records = histories

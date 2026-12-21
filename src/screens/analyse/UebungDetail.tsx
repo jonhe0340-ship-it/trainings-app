@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { useBodyweight } from '../../hooks/useBodyweight';
 import { loadWorkouts } from '../../db/workoutRepo';
 import {
   METRIC_LABELS,
@@ -178,9 +179,11 @@ function Detail({ h, hints }: { h: ExerciseHistory; hints: readonly Hint[] }) {
 export function UebungDetail({ name }: { name: string }) {
   const { data: workouts } = useQuery('workouts', loadWorkouts);
   const today = useToday();
-  if (!workouts) return <Loading />;
+  const bw = useBodyweight();
+  if (!workouts || !bw.ready) return <Loading />;
 
-  const histories = exerciseHistories(workouts);
+  // Körpergewichtsübungen: Körpergewicht + Zusatzgewicht
+  const histories = exerciseHistories(bw.effective(workouts));
   const h = findHistory(histories, name);
   if (!h) {
     return (

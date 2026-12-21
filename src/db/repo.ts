@@ -1,4 +1,5 @@
 import { defaultSettings } from '../domain/defaults';
+import { normalizeBodyweightNames } from '../domain/bodyweightExercises';
 import { normalizeGoals, normalizeModes } from '../domain/modes';
 import type { DateKey, DayOverride, Entry, PlanVersion, SettingRecord, Settings, SkipReason, UnitType } from '../domain/types';
 import { read, write } from './db';
@@ -24,6 +25,7 @@ export function settingsFromRecords(records: readonly SettingRecord[], now: Date
   settings.trainingModes = normalizeModes(settings.trainingModes);
   settings.weeklyGoals = normalizeGoals(settings.weeklyGoals);
   settings.restEnabled = settings.restEnabled !== false;
+  settings.bodyweightExercises = normalizeBodyweightNames(settings.bodyweightExercises);
   return settings as unknown as Settings;
 }
 
