@@ -67,6 +67,7 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
 | Monatskalender | *Woche → Monat*; Tag antippen zum Nachtragen, wischen zum Blättern |
 | Wochenrückblick | *Woche → Rückblick*; laufende Woche zählt nur bereits fällige Einheiten („bisher“) |
 | Monatsrückblick | *Woche → Rückblick → Monat*; gleicher Inhalt wie die Woche, für den ganzen Monat, blätterbar |
+| Jahres-Heatmap | *Woche → Jahr*; jeder Tag ein Kästchen, je mehr erledigte Einheiten desto dunkler; Monat antippen öffnet den Kalender |
 | Erfolge | *Analyse → Erfolge* |
 | Ohne Plan trainieren, Wochenziele | *Mehr → Trainingsmodus*; Einheiten dann unter *Heute → Einheit hinzufügen* |
 | Vorlage zu einer Einheit (andere Tage) | im Tag den Vorlagennamen unter der Einheit antippen |

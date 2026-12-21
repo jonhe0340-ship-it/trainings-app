@@ -1,14 +1,15 @@
 import { href } from '../../router';
 
-export type WocheSection = 'woche' | 'monat' | 'rueckblick';
+export type WocheSection = 'woche' | 'monat' | 'jahr' | 'rueckblick';
 
 const LINKS: ReadonlyArray<{ id: WocheSection; path: string; label: string }> = [
   { id: 'woche', path: 'woche', label: 'Woche' },
   { id: 'monat', path: 'woche/monat', label: 'Monat' },
+  { id: 'jahr', path: 'woche/jahr', label: 'Jahr' },
   { id: 'rueckblick', path: 'woche/rueckblick', label: 'Rückblick' },
 ];
 
-/** Umschalter oben im Woche-Tab: Woche | Monat | Rückblick. */
+/** Umschalter oben im Woche-Tab: Woche | Monat | Jahr | Rückblick. */
 export function WocheNav({ active }: { active: WocheSection }) {
   return (
     <nav class="segmented seg-links" aria-label="Ansicht">

@@ -35,7 +35,8 @@ export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P
     const [, rerender] = useState(0);
     const [failed, setFailed] = useState(false);
     useEffect(() => {
-      if (Comp) return;
+      // Auch wenn das Laden zwischen Anzeige und diesem Effekt fertig wurde: neu zeichnen,
+      // sonst bliebe „Lädt …“ stehen.
       preload().then(
         () => rerender((n) => n + 1),
         () => setFailed(true),

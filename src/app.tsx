@@ -44,6 +44,7 @@ const VorlageEditor = lazyScreen(() => import('./screens/training/VorlageEditor'
 const Vorlagen = lazyScreen(() => import('./screens/training/Vorlagen').then((m) => m.Vorlagen));
 const WorkoutDetail = lazyScreen(() => import('./screens/training/WorkoutDetail').then((m) => m.WorkoutDetail));
 const Monat = lazyScreen(() => import('./screens/woche/Monat').then((m) => m.Monat));
+const Jahr = lazyScreen(() => import('./screens/woche/Jahr').then((m) => m.Jahr));
 const Rueckblick = lazyScreen(() => import('./screens/woche/Rueckblick').then((m) => m.Rueckblick));
 
 const TABS: ReadonlyArray<{ id: string; path: string; label: string; icon: IconName }> = [
@@ -99,6 +100,7 @@ function Screen({ route }: { route: string[] }) {
       return <Heute />;
     case 'woche':
       if (second === 'monat') return <Monat month={third} />;
+      if (second === 'jahr') return <Jahr year={third} />;
       if (second === 'rueckblick') {
         if (third === 'monat') return <Rueckblick scope="monat" param={fourth} />;
         return <Rueckblick param={third} />;
