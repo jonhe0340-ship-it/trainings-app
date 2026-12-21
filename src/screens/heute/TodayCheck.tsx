@@ -88,16 +88,44 @@ export function DoneTasks({ core, today, note }: { core: CoreData; today: DateKe
   );
 }
 
-function ScoreValue({ label, score }: { label: string; score: number | null }) {
+const RING_SIZE = 76;
+const TRACK = 3;
+const VALUE = 8;
+
+/** Kreisdiagramm: dünner Ring als Hintergrund, dicker Bogen für die Punkte, Zahl in der Mitte. */
+function ScoreRing({ label, score }: { label: string; score: number | null }) {
+  const r = (RING_SIZE - VALUE) / 2;
+  const c = 2 * Math.PI * r;
+  const mid = RING_SIZE / 2;
+  const level = score !== null ? scoreLevel(score) : null;
   return (
-    <span class="wb-score-item">
-      <span class="wb-score-label">{label}</span>
-      <span class={`wb-score-value${score !== null ? ` is-${scoreLevel(score)}` : ''}`}>{score ?? '–'}</span>
-    </span>
+    <div class={`wb-ring${level ? ` is-${level}` : ''}`}>
+      <div class="wb-ring-chart" style={{ width: `${RING_SIZE}px`, height: `${RING_SIZE}px` }}>
+        <svg width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} aria-hidden="true">
+          <circle class="wb-ring-track" cx={mid} cy={mid} r={r} stroke-width={TRACK} fill="none" />
+          {score !== null && (
+            <circle
+              class="wb-ring-value"
+              cx={mid}
+              cy={mid}
+              r={r}
+              stroke-width={VALUE}
+              fill="none"
+              stroke-linecap="round"
+              stroke-dasharray={c}
+              stroke-dashoffset={c * (1 - score / 100)}
+              transform={`rotate(-90 ${mid} ${mid})`}
+            />
+          )}
+        </svg>
+        <span class="wb-ring-number">{score ?? '–'}</span>
+      </div>
+      <span class="wb-ring-label">{label}</span>
+    </div>
   );
 }
 
-/** Befindens-Wert (1–100) von heute und gestern, klein unter der Überschrift. */
+/** Befindens-Wert (1–100) von heute und gestern als zwei Kreisdiagramme. */
 export function ScoreRow({ today, notes }: { today: DateKey; notes: readonly DayNote[] }) {
   const byDate = (d: DateKey) => notes.find((n) => n.date === d);
   const todayScore = wellbeingScore(byDate(today));
@@ -105,13 +133,16 @@ export function ScoreRow({ today, notes }: { today: DateKey; notes: readonly Day
   return (
     <div
       class="wb-score"
-      role="group"
+      role="img"
       aria-label={`Befinden: heute ${todayScore ?? 'noch nicht eingetragen'}, gestern ${yesterdayScore ?? 'nicht eingetragen'} von 100`}
     >
-      <span class="wb-score-title">Befinden</span>
-      <ScoreValue label="Heute" score={todayScore} />
-      <ScoreValue label="Gestern" score={yesterdayScore} />
-      <span class="wb-score-max">von 100</span>
+      <ScoreRing label="Heute" score={todayScore} />
+      <ScoreRing label="Gestern" score={yesterdayScore} />
+      <p class="wb-score-caption" aria-hidden="true">
+        Befinden
+        <br />
+        von 100
+      </p>
     </div>
   );
 }

@@ -77,39 +77,64 @@
   scroll-margin-top: calc(var(--safe-top) + 12px);
 }
 
+/* Zwei Kreisdiagramme: dünner Ring, dicker Bogen, Zahl in der Mitte */
 .wb-score {
   display: flex;
-  align-items: baseline;
-  gap: 14px;
-  margin: -6px 0 16px;
-  font-size: 14px;
-  color: var(--text-2);
+  align-items: center;
+  gap: 18px;
+  margin: -4px 0 18px;
 }
-.wb-score-title {
-  font-weight: 600;
+.wb-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  --wb: var(--text-3);
 }
-.wb-score-item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
+.wb-ring.is-gut {
+  --wb: var(--accent);
 }
-.wb-score-value {
-  font-size: 20px;
+.wb-ring.is-mittel {
+  --wb: var(--warn);
+}
+.wb-ring.is-schlecht {
+  --wb: var(--danger);
+}
+.wb-ring-chart {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.wb-ring-chart svg {
+  position: absolute;
+  inset: 0;
+}
+.wb-ring-track {
+  stroke: var(--line-strong);
+}
+.wb-ring-value {
+  stroke: var(--wb);
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.wb-ring-number {
+  position: relative;
+  font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--wb);
+}
+.wb-ring:not([class*='is-']) .wb-ring-number {
   color: var(--text-3);
 }
-.wb-score-value.is-gut {
-  color: var(--accent);
+.wb-ring-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
 }
-.wb-score-value.is-mittel {
-  color: var(--warn);
-}
-.wb-score-value.is-schlecht {
-  color: var(--danger);
-}
-.wb-score-max {
+.wb-score-caption {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: right;
   color: var(--text-3);
 }

@@ -5,7 +5,7 @@ test('Checkliste oben auf Heute: springt hin, wandert erledigt nach unten; Befin
   await openAt(page, '2026-12-17T18:00:00');
   // Gestern: 8 h, Stimmung 5, Energie 5 → 100
   await seedDayNotes(page, [{ date: '2026-12-16', sleepHours: 8, mood: 5, energy: 5 }]);
-  const score = page.getByRole('group', { name: /^Befinden:/ });
+  const score = page.getByRole('img', { name: /^Befinden:/ });
   await expect(score).toHaveAttribute('aria-label', 'Befinden: heute noch nicht eingetragen, gestern 100 von 100');
 
   const open = page.locator('.tc-open');
@@ -24,9 +24,9 @@ test('Checkliste oben auf Heute: springt hin, wandert erledigt nach unten; Befin
 
   await expect(open.locator('.tc-label')).toHaveText(['Trainieren']);
   await expect(page.locator('.tc-done .tc-label')).toHaveText(['Eintragen, wie es dir geht']);
-  // 5 h, Stimmung 4, Energie 3 → 60
-  await expect(score).toHaveAttribute('aria-label', 'Befinden: heute 60, gestern 100 von 100');
-  await expect(score.locator('.wb-score-value').first()).toHaveText('60');
+  // 5 h, Stimmung 4, Energie 3 → 54
+  await expect(score).toHaveAttribute('aria-label', 'Befinden: heute 54, gestern 100 von 100');
+  await expect(score.locator('.wb-ring-number').first()).toHaveText('54');
 
   // Training: irgendein Eintrag reicht
   await open.getByRole('button', { name: 'Trainieren' }).click();
@@ -38,7 +38,7 @@ test('Checkliste oben auf Heute: springt hin, wandert erledigt nach unten; Befin
   // Am nächsten Tag ist die Liste wieder offen
   await openAt(page, '2026-12-18T08:00:00');
   await expect(page.locator('.tc-open .tc-label')).toHaveText(['Eintragen, wie es dir geht', 'Trainieren']);
-  await expect(page.getByRole('group', { name: /^Befinden:/ })).toHaveAttribute('aria-label', 'Befinden: heute noch nicht eingetragen, gestern 60 von 100');
+  await expect(page.getByRole('img', { name: /^Befinden:/ })).toHaveAttribute('aria-label', 'Befinden: heute noch nicht eingetragen, gestern 54 von 100');
 });
 
 test('Checkliste: krank/verletzt zählt als Training eingetragen', async ({ page }) => {

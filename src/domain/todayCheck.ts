@@ -17,11 +17,15 @@ export function trainingDone(todayEntries: readonly Entry[], note: DayNote | und
   return todayEntries.length > 0 || note?.sick !== undefined;
 }
 
-/** Schlaf-Anteil 0–1: 7–9 h ideal, darunter bis 3 h auf 0, darüber bis 12 h auf 0,5. */
+/**
+ * Schlaf-Anteil 0–1: 8–10 h perfekt.
+ * Weniger zieht deutlich ab (je Stunde 0,25, ab 4 h und weniger 0),
+ * mehr nur leicht (je Stunde 0,1, mindestens 0,6) – 11 h sind also besser als 7 h.
+ */
 export function sleepFactor(hours: number): number {
-  if (hours >= 7 && hours <= 9) return 1;
-  if (hours < 7) return Math.max(0, (hours - 3) / 4);
-  return Math.max(0.5, 1 - ((hours - 9) / 3) * 0.5);
+  if (hours >= 8 && hours <= 10) return 1;
+  if (hours < 8) return Math.max(0, (hours - 4) / 4);
+  return Math.max(0.6, 1 - (hours - 10) * 0.1);
 }
 
 /** Gewichte des Befindens-Werts. */

@@ -21,15 +21,18 @@ describe('Tages-Checkliste', () => {
 });
 
 describe('Befindens-Wert', () => {
-  it('Schlaf: 7–9 h ideal', () => {
-    expect([3, 5, 7, 8, 9, 10.5, 12, 14].map(sleepFactor)).toEqual([0, 0.5, 1, 1, 1, 0.75, 0.5, 0.5]);
+  it('Schlaf: 8–10 h perfekt, zu wenig schlimmer als zu viel', () => {
+    expect([4, 6, 7, 8, 9, 10, 11, 12, 16].map(sleepFactor)).toEqual([0, 0.5, 0.75, 1, 1, 1, 0.9, 0.8, 0.6]);
+    expect(sleepFactor(11)).toBeLessThan(sleepFactor(10));
+    expect(sleepFactor(11)).toBeGreaterThan(sleepFactor(7));
   });
 
   it('1 bis 100, fest nach Formel', () => {
     expect(wellbeingScore(note({ sleepHours: 8, mood: 5, energy: 5 }))).toBe(100);
     expect(wellbeingScore(note({ sleepHours: 2, mood: 1, energy: 1 }))).toBe(1);
-    // 0,4·0,75 + 0,35·0,5 + 0,25·0,5 = 0,6 → 1 + 99·0,6 = 60,4
-    expect(wellbeingScore(note({ sleepHours: 5, mood: 4, energy: 3 }))).toBe(60);
+    // 0,4·0,75 + 0,35·0,5 + 0,25·0,25 = 0,5375 → 1 + 99·0,5375 = 54,2
+    expect(wellbeingScore(note({ sleepHours: 5, mood: 4, energy: 3 }))).toBe(54);
+    expect(wellbeingScore(note({ sleepHours: 10, mood: 5, energy: 5 }))).toBe(100);
     expect(wellbeingScore(note({ mood: 5, energy: 5 }))).toBeNull();
     expect(wellbeingScore(undefined)).toBeNull();
   });
