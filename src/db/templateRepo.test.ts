@@ -5,14 +5,8 @@ import { createBackupFile, importBackup } from './backupActions';
 import { closeDb, configureDb } from './db';
 import { dismissError, getErrors } from './errors';
 import { MIGRATIONS } from './migrations';
-import {
-  createTemplate,
-  deleteTemplate,
-  duplicateTemplateById,
-  loadTemplates,
-  moveTemplate,
-  saveTemplate,
-} from './templateRepo';
+import { createTemplate, createTraining, loadTemplates, saveTemplate } from './templateRepo';
+import { loadCore } from './repo';
 
 let n = 0;
 beforeEach(async () => {
@@ -38,43 +32,23 @@ describe('Vorlagen', () => {
     expect(saved.updatedAt).toBeGreaterThanOrEqual(t.createdAt);
   });
 
-  it('mehrere pro Typ, Reihenfolge änderbar', async () => {
-    await createTemplate('push', 'Push A');
-    const b = await createTemplate('push', 'Push B');
-    await createTemplate('pull', 'Pull A');
-    expect(await names()).toEqual(['Push A', 'Push B']);
-    await moveTemplate(b.id, -1);
-    expect(await names()).toEqual(['Push B', 'Push A']);
-    await moveTemplate(b.id, -1); // schon oben → bleibt
-    expect(await names()).toEqual(['Push B', 'Push A']);
-    expect(await names('pull')).toEqual(['Pull A']);
+  it('je Training genau eine Übungsliste', async () => {
+    const a = await createTemplate('push', 'Push');
+    const again = await createTemplate('push', 'Push 2');
+    expect(again.id).toBe(a.id);
+    expect(await names()).toEqual(['Push']);
   });
 
-  it('Duplikat landet direkt unter dem Original', async () => {
-    const a = await createTemplate('push', 'Push A');
-    await createTemplate('push', 'Push B');
-    const copy = await duplicateTemplateById(a.id);
-    expect(copy.name).toBe('Push A (Kopie)');
-    expect(await names()).toEqual(['Push A', 'Push A (Kopie)', 'Push B']);
-  });
-
-  it('Löschen zählt die Reihenfolge neu', async () => {
-    const a = await createTemplate('push', 'Push A');
-    await createTemplate('push', 'Push B');
-    await createTemplate('push', 'Push C');
-    await deleteTemplate(a.id);
-    const list = await loadTemplates();
-    expect(list.map((t) => [t.name, t.order])).toEqual([
-      ['Push B', 0],
-      ['Push C', 1],
-    ]);
-  });
-
-  it('verspätetes Speichern legt eine gelöschte Vorlage nicht wieder an', async () => {
-    const a = await createTemplate('push', 'Push A');
-    await deleteTemplate(a.id);
-    await saveTemplate({ ...a, name: 'Zombie' });
-    expect(await loadTemplates()).toEqual([]);
+  it('neues Training: Kraft-Einheit und leere Übungsliste zusammen', async () => {
+    const { unit, template } = await createTraining('  Oberkörper ', '#4f86c6');
+    expect(unit).toMatchObject({ name: 'Oberkörper', kind: 'kraft', archived: false });
+    expect(template).toMatchObject({ name: 'Oberkörper', unitTypeId: unit.id, exercises: [] });
+    const core = await loadCore();
+    expect(core.unitTypes.find((u) => u.id === unit.id)?.name).toBe('Oberkörper');
+    expect(await names(unit.id)).toEqual(['Oberkörper']);
+    // Name doppelt → nichts angelegt
+    await expect(createTraining('push', '#4f86c6')).rejects.toThrow();
+    expect((await loadCore()).unitTypes.filter((u) => u.name.toLowerCase() === 'push')).toHaveLength(1);
   });
 
   it('Typwechsel hängt die Vorlage hinten an; Editor-Stand überschreibt die Reihenfolge nicht', async () => {
@@ -90,7 +64,7 @@ describe('Vorlagen', () => {
     const a = await createTemplate('push', 'Push A');
     await saveTemplate({ ...a, exercises: [{ id: 'e1', name: 'Dips', sets: [{ kg: null, reps: 10 }] }] });
     const { file } = await createBackupFile();
-    await deleteTemplate(a.id);
+    await saveTemplate({ ...a, exercises: [] });
     const parsed = parseBackup(await file.text());
     if (!parsed.ok) throw new Error(parsed.error);
     await importBackup(parsed.value);

@@ -116,11 +116,11 @@ test.describe('Rückgängig', () => {
   });
 });
 
-test.describe('Vorlagen im Alltag', () => {
-  test('Heute verlinkt die Vorlagen der Einheit; Editor mit Vorschlägen, Volumen und Rückgängig', async ({ page }) => {
+test.describe('Übungen im Alltag', () => {
+  test('Heute verlinkt die Übungen der Einheit; Editor mit Vorschlägen, Volumen und Rückgängig', async ({ page }) => {
     await openAt(page, MONDAY, '#/training');
-    await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+    await page.getByRole('button', { name: 'Push bearbeiten' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
     await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
     await page.getByLabel('Übung 1: Name').fill('Bankdrücken');
     await page.getByLabel('Bankdrücken, Satz 1: kg').fill('60');
@@ -143,19 +143,19 @@ test.describe('Vorlagen im Alltag', () => {
     await page.getByRole('link', { name: 'Training' }).first().click();
     await expect(page.locator('.tpl-preview')).toHaveText('Bankdrücken · Dips');
 
-    // Neue Vorlage schlägt bekannte Übungsnamen vor
-    await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Push B' })).toBeVisible();
+    // Ein anderes Training schlägt bekannte Übungsnamen vor
+    await page.getByRole('button', { name: 'Pull bearbeiten' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Pull' })).toBeVisible();
     await expect(page.locator('datalist#exercise-names option')).toHaveCount(2);
     await expect(page.locator('datalist#exercise-names option[value="Bankdrücken"]')).toHaveCount(1);
 
-    // Andere Tage: Vorlagen direkt an der Einheit (heute steht dort „Training starten“)
+    // Andere Tage: Übungen direkt an der Einheit (heute steht dort „Training starten“)
     await page.goto('/#/tag/2026-12-17');
     const links = unitRow(page, 'push').locator('.tpl-link');
-    await expect(links).toHaveText(['Push A', 'Push B']);
+    await expect(links).toHaveText(['Push']);
     expect(await touchProblems(page)).toEqual([]);
-    await unitRow(page, 'push').getByRole('link', { name: 'Vorlage Push A ansehen' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+    await unitRow(page, 'push').getByRole('link', { name: 'Übungen von Push ansehen' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
     await page.goto('/#/heute');
     await expect(unitRow(page, 'push').getByRole('button', { name: 'Push: Training starten' })).toBeVisible();
     await expect(unitRow(page, 'bauch').locator('.tpl-link')).toHaveCount(0);

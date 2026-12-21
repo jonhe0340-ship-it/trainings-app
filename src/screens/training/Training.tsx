@@ -103,7 +103,7 @@ function ScopeSheet({
         <button type="button" class="start-option" onClick={() => onChoose('day')}>
           <span class="start-text">
             <span class="start-name">Nur heute</span>
-            <span class="start-meta">Nur dieses Training. Die Vorlage bleibt, wie sie ist.</span>
+            <span class="start-meta">Nur dieses Training. Die gespeicherten Übungen bleiben, wie sie sind.</span>
           </span>
           <Icon name="chevronRight" size={20} />
         </button>
@@ -111,13 +111,13 @@ function ScopeSheet({
           <button type="button" class="start-option" onClick={() => onChoose('permanent')}>
             <span class="start-text">
               <span class="start-name">Für immer</span>
-              <span class="start-meta">Ändert auch die Vorlage {name} für alle nächsten Trainings.</span>
+              <span class="start-meta">Ändert auch die Übungen von {name} für alle nächsten Trainings.</span>
             </span>
             <Icon name="chevronRight" size={20} />
           </button>
         )}
       </div>
-      {!template && <p class="hint">Dieses Training wurde ohne Vorlage gestartet – Änderungen gelten nur heute.</p>}
+      {!template && <p class="hint">Dieses Training wurde leer gestartet – Änderungen gelten nur heute.</p>}
     </Sheet>
   );
 }
@@ -158,7 +158,7 @@ function LiveTraining({
     const after = latest.current.exercises;
     if (!structureChanged(editing.before, after)) return;
     await saveTemplate({ ...template, exercises: applyToTemplate(template.exercises, editing.before, after, newId) });
-    showToast(`Vorlage „${template.name.trim() || 'Ohne Namen'}“ geändert`);
+    showToast(`Übungen von „${template.name.trim() || 'Ohne Namen'}“ geändert`);
   };
 
   const doneEditing = async () => {
@@ -211,7 +211,8 @@ function LiveTraining({
   };
 
   return (
-    <main class="screen training-screen">
+    // Jede Berührung hält den Ton für das Pausenende freigeschaltet (iOS pausiert ihn im Hintergrund).
+    <main class="screen training-screen" onPointerDown={unlockAudio}>
       <PageHeader
         kicker={`${unit?.name ?? 'Training'} · seit ${formatTime(draft.startedAt)}`}
         title={draft.title || unit?.name || 'Training'}
@@ -242,7 +243,7 @@ function LiveTraining({
           {!editing
             ? 'Übungen und Sätze sind gesperrt'
             : editing.scope === 'permanent'
-              ? `Bearbeiten · für immer (Vorlage „${template?.name.trim() || 'Ohne Namen'}“)`
+              ? `Bearbeiten · für immer („${template?.name.trim() || 'Ohne Namen'}“)`
               : 'Bearbeiten · nur heute'}
         </span>
         {editing ? (

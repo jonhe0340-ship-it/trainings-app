@@ -11,6 +11,13 @@ function getContext(): AudioContext | null {
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
   try {
+    // iOS 17+: als „Wiedergabe“ melden, damit der Ton auch bei Lautlos-Schalter zu hören ist.
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'playback';
+  } catch {
+    // ältere iOS-Versionen kennen das nicht
+  }
+  try {
     ctx = new Ctor();
   } catch {
     ctx = null;

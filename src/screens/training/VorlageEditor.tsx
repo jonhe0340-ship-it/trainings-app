@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { newId } from '../../db/ids';
 import { loadCore } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
-import { deleteTemplate, duplicateTemplateById, loadTemplates, saveTemplate } from '../../db/templateRepo';
+import { loadTemplates, saveTemplate } from '../../db/templateRepo';
 import {
   exerciseVolume,
   formatVolume,
@@ -16,10 +16,7 @@ import type { Template, TemplateExercise, TemplateSet } from '../../domain/types
 import { useAutosave } from '../../hooks/useAutosave';
 import type { SaveStatus } from '../../hooks/useAutosave';
 import { useQuery } from '../../hooks/useQuery';
-import { navigate } from '../../router';
-import { Button, Card, IconButton, Loading, PageHeader, Section } from '../../ui/components';
-import { ConfirmSheet } from '../../ui/ConfirmSheet';
-import { Icon } from '../../ui/icons';
+import { Button, IconButton, Loading, PageHeader, Section } from '../../ui/components';
 import { NumberField, SetNumberButton } from '../../ui/NumberField';
 import { showUndo } from '../../ui/toast';
 
@@ -66,7 +63,7 @@ function ExerciseCard({
           class="exercise-name"
           value={ex.name}
           maxLength={60}
-          autocomplete="off"
+          autocomplete="off" autocorrect="off" spellcheck={false}
           placeholder="Name der Übung"
           list="exercise-names"
           autocapitalize="words"
@@ -134,9 +131,7 @@ function ExerciseCard({
 function Editor({ initial, core, exerciseNames }: { initial: Template; core: CoreData; exerciseNames: string[] }) {
   const [draft, setDraft] = useState(initial);
   const latest = useRef(initial);
-  const { status, update, flush, cancel } = useAutosave(saveTemplate);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { status, update } = useAutosave(saveTemplate);
 
   const change = (fn: (t: Template) => Template) => {
     const next = fn(latest.current);
@@ -162,65 +157,11 @@ function Editor({ initial, core, exerciseNames }: { initial: Template; core: Cor
     );
   };
 
-  const types = core.unitTypes.filter((u) => (u.kind === 'kraft' && !u.archived) || u.id === draft.unitTypeId);
-
-  const duplicate = async () => {
-    setBusy(true);
-    try {
-      await flush();
-      const copy = await duplicateTemplateById(draft.id);
-      navigate(`training/vorlage/${copy.id}`);
-    } catch {
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    cancel();
-    await deleteTemplate(draft.id);
-    navigate('training');
-  };
+  const title = core.unitTypes.find((u) => u.id === draft.unitTypeId)?.name ?? (draft.name.trim() || 'Training');
 
   return (
     <main class="screen">
-      <PageHeader title={draft.name.trim() || 'Vorlage'} subtitle={STATUS_TEXT[status]} back={BACK} />
-      <Section>
-        <Card class="pad">
-          <label class="field first">
-            <span class="field-label">Name</span>
-            <input
-              type="text"
-              value={draft.name}
-              maxLength={40}
-              autocomplete="off"
-              onInput={(e) => {
-                const name = e.currentTarget.value;
-                change((t) => ({ ...t, name }));
-              }}
-            />
-          </label>
-          <label class="field">
-            <span class="field-label">Einheit</span>
-            <span class="select-wrap">
-              <select
-                value={draft.unitTypeId}
-                onChange={(e) => {
-                  const unitTypeId = e.currentTarget.value;
-                  change((t) => ({ ...t, unitTypeId }));
-                }}
-              >
-                {types.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevronDown" size={18} class="select-icon" />
-            </span>
-          </label>
-        </Card>
-      </Section>
-
+      <PageHeader title={title} subtitle={STATUS_TEXT[status]} back={BACK} />
       <Section
         title="Übungen"
         footer="kg leer lassen = Körpergewicht; dann zählen die Wiederholungen. Satznummer antippen = Aufwärmsatz (A), zählt nicht fürs Volumen."
@@ -249,27 +190,11 @@ function Editor({ initial, core, exerciseNames }: { initial: Template; core: Cor
         </div>
       </Section>
 
-      <Section>
-        <div class="stack">
-          <Button icon="copy" block disabled={busy} onClick={duplicate}>
-            Duplizieren
-          </Button>
-          <Button variant="danger" icon="trash" block disabled={busy} onClick={() => setConfirmDelete(true)}>
-            Vorlage löschen
-          </Button>
-        </div>
-      </Section>
-
-      {confirmDelete && (
-        <ConfirmSheet title="Vorlage löschen?" confirmLabel="Löschen" onConfirm={remove} onClose={() => setConfirmDelete(false)}>
-          „{draft.name.trim() || 'Ohne Namen'}“ wird mit allen Übungen gelöscht. Das lässt sich nicht rückgängig machen.
-        </ConfirmSheet>
-      )}
     </main>
   );
 }
 
-/** Vorlage bearbeiten. Speichert automatisch. */
+/** Übungen eines Trainings bearbeiten. Speichert automatisch. */
 export function VorlageEditor({ id }: { id: string }) {
   const templates = useQuery('templates', loadTemplates);
   const { data: core } = useQuery('core', loadCore);
@@ -279,8 +204,8 @@ export function VorlageEditor({ id }: { id: string }) {
   if (!found) {
     return (
       <main class="screen">
-        <PageHeader title="Vorlage nicht gefunden" back={BACK} />
-        <p class="hint">Sie wurde vielleicht gelöscht.</p>
+        <PageHeader title="Training nicht gefunden" back={BACK} />
+        <p class="hint">Es wurde vielleicht gelöscht.</p>
       </main>
     );
   }

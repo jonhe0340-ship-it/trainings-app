@@ -60,12 +60,15 @@
 
 /* Stufen über die Akzentfarbe, damit Hell und Dunkel stimmen */
 .hm-l1 {
+  background: var(--accent);
   background: color-mix(in srgb, var(--accent) 30%, var(--surface-2));
 }
 .hm-l2 {
+  background: var(--accent);
   background: color-mix(in srgb, var(--accent) 55%, var(--surface-2));
 }
 .hm-l3 {
+  background: var(--accent);
   background: color-mix(in srgb, var(--accent) 78%, var(--surface-2));
 }
 .hm-l4 {

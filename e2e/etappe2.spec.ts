@@ -153,11 +153,12 @@ test.describe('Einheitstypen', () => {
   });
 });
 
-test.describe('Vorlagen', () => {
-  test('anlegen mit Übungen, Sätzen (kg mit Komma) und Notiz; bleibt nach Neustart', async ({ page }) => {
+test.describe('Trainings', () => {
+  test('Übungen festlegen mit Sätzen (kg mit Komma) und Notiz; bleibt nach Neustart', async ({ page }) => {
     await openAt(page, MONDAY, '#/training');
-    await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Push bearbeiten' })).toContainText('Noch keine Übungen');
+    await page.getByRole('button', { name: 'Push bearbeiten' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
     await page.getByLabel('Übung 1: Name').fill('Bankdrücken');
@@ -192,52 +193,42 @@ test.describe('Vorlagen', () => {
     await expect(page.getByLabel('Dips, Satz 1: kg')).toHaveValue('');
 
     await page.getByRole('link', { name: 'Training' }).first().click();
-    await expect(page.locator('.tpl-row')).toContainText('Push A');
-    await expect(page.locator('.tpl-row')).toContainText('2 Übungen · 3 Sätze');
+    const row = page.getByRole('link', { name: 'Push bearbeiten' });
+    await expect(row.locator('.link-row-label')).toHaveText('Push');
+    await expect(row).toContainText('2 Übungen · 3 Sätze');
+    // Erneut öffnen: dieselbe Übungsliste, keine zweite
+    await row.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
+    await expect(page.getByLabel('Übung 1: Name')).toHaveValue('Dips');
   });
 
   test('Änderung kurz vor dem Verlassen geht nicht verloren', async ({ page }) => {
     await openAt(page, MONDAY, '#/training');
-    await page.getByRole('button', { name: 'Neue Vorlage für Pull' }).click();
-    await page.getByRole('textbox', { name: 'Name' }).fill('Rücken schwer');
+    await page.getByRole('button', { name: 'Pull bearbeiten' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Pull' })).toBeVisible();
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByLabel('Übung 1: Name').fill('Rudern schwer');
     // sofort weg, ohne die Speicherpause abzuwarten
     await page.getByRole('link', { name: 'Training' }).first().click();
-    await expect(page.locator('.tpl-row')).toContainText('Rücken schwer');
+    await expect(page.getByRole('link', { name: 'Pull bearbeiten' })).toContainText('Rudern schwer');
   });
 
-  test('duplizieren, sortieren, löschen', async ({ page }) => {
+  test('keine Vorlagen-Verwaltung mehr: kein Duplizieren, Sortieren oder Löschen', async ({ page }) => {
     await openAt(page, MONDAY, '#/training');
-    const names = page.locator('.tpl-row .link-row-label');
-    await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
-    await page.getByRole('link', { name: 'Training' }).first().click();
-    await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Push B' })).toBeVisible();
-    await page.getByRole('button', { name: 'Duplizieren' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Push B (Kopie)' })).toBeVisible();
-    await page.getByRole('textbox', { name: 'Name' }).fill('Push C');
-    await page.getByRole('link', { name: 'Training' }).first().click();
-    await expect(names).toHaveText(['Push A', 'Push B', 'Push C']);
-
-    await page.getByRole('button', { name: 'Sortieren' }).click();
-    await page.getByRole('button', { name: 'Push C nach oben' }).click();
-    await page.getByRole('button', { name: 'Push C nach oben' }).click();
-    await expect(page.getByRole('button', { name: 'Push C nach oben' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Fertig' }).click();
-    await expect(names).toHaveText(['Push C', 'Push A', 'Push B']);
-    await page.reload();
-    await expect(names).toHaveText(['Push C', 'Push A', 'Push B']);
-
-    await page.locator('.tpl-row', { hasText: 'Push A' }).click();
-    await page.getByRole('button', { name: 'Vorlage löschen' }).click();
-    await page.getByRole('dialog', { name: 'Vorlage löschen?' }).getByRole('button', { name: 'Löschen' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Training' })).toBeVisible();
-    await expect(names).toHaveText(['Push C', 'Push B']);
+    await expect(page.locator('.tpl-row')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'Sortieren' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Neue Vorlage/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Push bearbeiten' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Duplizieren' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Vorlage löschen' })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
+    await expect(page.getByRole('combobox')).toHaveCount(0);
   });
 
   test('Editor und Blätter sind iPhone-tauglich', async ({ page }) => {
     await openAt(page, MONDAY, '#/training');
-    await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
+    await page.getByRole('button', { name: 'Push bearbeiten' }).click();
     await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
     await page.getByRole('button', { name: 'Übung 1: Satz hinzufügen' }).click();
     expect(await touchProblems(page)).toEqual([]);

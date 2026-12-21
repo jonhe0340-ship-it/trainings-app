@@ -1,12 +1,13 @@
-import { duplicateTemplate, moveItem, normalizeTemplate } from '../domain/templates';
-import type { Template } from '../domain/types';
+import { normalizeTemplate } from '../domain/templates';
+import type { Template, UnitType } from '../domain/types';
+import { UnitTypeError } from './planRepo';
+import { validateUnitName } from '../domain/unitTypes';
 import { read, write } from './db';
 import type { WriteTx } from './db';
 import { newId } from './ids';
 
 /*
- * Trainingsvorlagen. Die Reihenfolge (`order`) verwaltet nur diese Schicht:
- * Der Editor speichert Inhalte, Sortieren läuft über moveTemplate.
+ * Übungslisten der Kraft-Trainings (intern „Vorlagen“). Jedes Training hat genau eine.
  */
 
 function byOrder(a: Template, b: Template): number {
@@ -26,17 +27,14 @@ async function templatesOfType(tx: WriteTx, unitTypeId: string): Promise<Templat
   return raw.flatMap((r) => normalizeTemplate(r) ?? []).sort(byOrder);
 }
 
-/** Reihenfolge 0, 1, 2 … neu durchzählen und nur Geänderte schreiben. */
-async function renumber(tx: WriteTx, list: Template[]): Promise<void> {
-  const store = tx.objectStore('templates');
-  for (let i = 0; i < list.length; i++) {
-    if (list[i].order !== i) await store.put({ ...list[i], order: i });
-  }
-}
-
+/**
+ * Übungsliste für ein Training anlegen. Jedes Training hat genau eine:
+ * gibt es schon eine, wird diese zurückgegeben.
+ */
 export function createTemplate(unitTypeId: string, name: string, now: number = Date.now()): Promise<Template> {
-  return write('Vorlage anlegen', ['templates'], async (tx) => {
+  return write('Übungen anlegen', ['templates'], async (tx) => {
     const siblings = await templatesOfType(tx, unitTypeId);
+    if (siblings.length) return siblings[0];
     const template: Template = {
       id: newId(),
       name,
@@ -48,6 +46,29 @@ export function createTemplate(unitTypeId: string, name: string, now: number = D
     };
     await tx.objectStore('templates').put(template);
     return template;
+  });
+}
+
+/** Neues Kraft-Training: Einheitstyp und leere Übungsliste in einem Schritt. */
+export function createTraining(name: string, color: string, now: number = Date.now()): Promise<{ unit: UnitType; template: Template }> {
+  return write('Training anlegen', ['unitTypes', 'templates'], async (tx) => {
+    const types = tx.objectStore('unitTypes');
+    const all = await types.getAll();
+    const problem = validateUnitName(name, all);
+    if (problem) throw new UnitTypeError(problem);
+    const unit: UnitType = {
+      id: newId(),
+      name: name.trim(),
+      color,
+      kind: 'kraft',
+      archived: false,
+      order: all.reduce((max, t) => Math.max(max, t.order), -1) + 1,
+      createdAt: now,
+    };
+    const template: Template = { id: newId(), name: unit.name, unitTypeId: unit.id, order: 0, exercises: [], createdAt: now, updatedAt: now };
+    await types.put(unit);
+    await tx.objectStore('templates').put(template);
+    return { unit, template };
   });
 }
 
@@ -69,37 +90,5 @@ export function saveTemplate(t: Template, now: number = Date.now()): Promise<voi
   });
 }
 
-export function deleteTemplate(id: string): Promise<void> {
-  return write('Vorlage löschen', ['templates'], async (tx) => {
-    const existing = await tx.objectStore('templates').get(id);
-    if (!existing) return;
-    await tx.objectStore('templates').delete(id);
-    await renumber(tx, await templatesOfType(tx, existing.unitTypeId));
-  });
-}
 
-/** Kopie direkt unter dem Original. */
-export function duplicateTemplateById(id: string, now: number = Date.now()): Promise<Template> {
-  return write('Vorlage duplizieren', ['templates'], async (tx) => {
-    const source = normalizeTemplate(await tx.objectStore('templates').get(id));
-    if (!source) throw new Error('Die Vorlage gibt es nicht mehr.');
-    const all = (await tx.objectStore('templates').getAll()).flatMap((r) => normalizeTemplate(r) ?? []);
-    const copy = duplicateTemplate(source, newId, now, all.map((t) => t.name));
-    const siblings = await templatesOfType(tx, source.unitTypeId);
-    const index = siblings.findIndex((t) => t.id === id);
-    // order −1 ist „noch nicht gespeichert“: renumber schreibt die Kopie dadurch in jedem Fall.
-    siblings.splice(index + 1, 0, { ...copy, order: -1 });
-    await renumber(tx, siblings);
-    return { ...copy, order: index + 1 };
-  });
-}
 
-/** Innerhalb des Einheitstyps nach oben (−1) oder unten (+1) schieben. */
-export function moveTemplate(id: string, delta: number): Promise<void> {
-  return write('Sortieren', ['templates'], async (tx) => {
-    const existing = await tx.objectStore('templates').get(id);
-    if (!existing) return;
-    const siblings = await templatesOfType(tx, existing.unitTypeId);
-    await renumber(tx, moveItem(siblings, siblings.findIndex((t) => t.id === id), delta));
-  });
-}

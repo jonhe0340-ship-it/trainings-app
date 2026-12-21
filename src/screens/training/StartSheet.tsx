@@ -92,15 +92,15 @@ export function StartSheet({
           ))}
         </div>
       ) : (
-        <p>Für {unit.name} gibt es noch keine Vorlage. Du kannst ohne Vorlage starten und die Übungen unterwegs eintragen.</p>
+        <p>Für {unit.name} sind noch keine Übungen festgelegt. Du kannst trotzdem starten und die Übungen unterwegs eintragen.</p>
       )}
       <div class="sheet-actions">
         <Button block icon="plus" disabled={busy} onClick={() => start(null)}>
-          Ohne Vorlage starten
+          {ordered.length > 0 ? 'Leer starten' : 'Starten'}
         </Button>
         {ordered.length === 0 && (
           <Button variant="plain" block onClick={() => go('training')}>
-            Vorlage anlegen
+            Übungen festlegen
           </Button>
         )}
       </div>

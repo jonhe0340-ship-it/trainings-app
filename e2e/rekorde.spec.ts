@@ -26,7 +26,7 @@ test.describe('Persönliche Rekorde', () => {
     // Training: gleiches Gewicht, eine Wiederholung mehr → Meldung
     await page.goto('/#/heute');
     await unitRow(page, 'push').getByRole('button', { name: 'Push: Training starten' }).click();
-    await page.getByRole('dialog', { name: 'Push starten' }).getByRole('button', { name: 'Ohne Vorlage starten' }).click();
+    await page.getByRole('dialog', { name: 'Push starten' }).getByRole('button', { name: 'Starten', exact: true }).click();
     await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
     await page.getByLabel('Übung 1: Name').fill('Bankdrücken');
     await page.getByLabel('Bankdrücken, Satz 1: kg').fill('60');

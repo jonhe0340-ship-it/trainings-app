@@ -43,7 +43,12 @@ export function NumberField({
       onFocus={(e) => {
         focused.current = true;
         // Antippen markiert den Wert: neue Zahl tippen ersetzt ihn direkt.
-        e.currentTarget.select();
+        // iOS setzt den Cursor erst nach dem Fokus – darum einen Frame später markieren.
+        const el = e.currentTarget;
+        el.select();
+        requestAnimationFrame(() => {
+          if (document.activeElement === el) el.setSelectionRange(0, el.value.length);
+        });
       }}
       onInput={(e) => {
         const t = e.currentTarget.value;

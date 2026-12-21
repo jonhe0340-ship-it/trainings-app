@@ -167,3 +167,33 @@
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
+
+/* Lange Übungsnamen in Listen umbrechen statt abschneiden */
+.tpl-text .link-row-label,
+.tpl-text .tpl-meta {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Sehr schmale iPhones (SE 1. Generation): Kacheln und Umschalter etwas kleiner */
+@media (max-width: 359px) {
+  .an-tile {
+    padding: 10px 8px;
+  }
+  .an-tile .stat-value {
+    font-size: 18px;
+  }
+  .an-chart-card .segmented button,
+  .an-metric .segmented button {
+    font-size: 12px;
+    padding: 0 2px;
+  }
+  .bf-delta,
+  .stat-label {
+    font-size: 12px;
+  }
+}
+.an-record-text strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

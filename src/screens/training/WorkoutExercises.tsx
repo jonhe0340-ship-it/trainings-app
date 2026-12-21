@@ -95,7 +95,7 @@ function ExerciseBlock({
             class="exercise-name"
             value={ex.name}
             maxLength={60}
-            autocomplete="off"
+            autocomplete="off" autocorrect="off" spellcheck={false}
             placeholder="Name der Übung"
             list="exercise-names"
             autocapitalize="words"

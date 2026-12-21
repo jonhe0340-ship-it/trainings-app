@@ -68,7 +68,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
 
     await page.goto('/#/training');
-    await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
+    await page.getByRole('button', { name: 'Push bearbeiten' }).click();
     await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
     await page.getByLabel('Übung 1: Name').fill('Bankdrücken');
     await page.getByLabel('Notiz zu Bankdrücken').fill('Griff schulterbreit, Bank flach');
@@ -82,11 +82,14 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByLabel('Dips, Satz 1: Wiederholungen').blur();
     await page.waitForSelector('text=Gespeichert');
     await full(`${dir}/${scheme}-vorlage.png`);
-    await page.getByRole('button', { name: 'Duplizieren' }).click();
-    await page.getByRole('heading', { level: 1, name: 'Push A (Kopie)' }).waitFor();
     await page.getByRole('link', { name: 'Training' }).first().click();
     await page.waitForSelector('.tpl-row');
     await full(`${dir}/${scheme}-training.png`);
+    await page.getByRole('button', { name: 'Neues Training' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('Oberkörper');
+    await settled();
+    await page.screenshot({ path: `${dir}/${scheme}-neues-training.png` });
+    await page.keyboard.press('Escape');
 
     await page.goto('/#/mehr/einheiten');
     await full(`${dir}/${scheme}-einheiten.png`);
@@ -96,7 +99,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: `${dir}/${scheme}-einheit-sheet.png` });
     await page.keyboard.press('Escape');
 
-    // Verbesserungen: Vorlagen an der Einheit, „Rückgängig“-Hinweis
+    // Verbesserungen: Übungen an der Einheit, „Rückgängig“-Hinweis
     await page.goto('/#/heute');
     await page.waitForSelector('.unit-action');
     await settled();
@@ -111,7 +114,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Push: Training starten' }).click();
     await settled();
     await page.screenshot({ path: `${dir}/${scheme}-start.png` });
-    await page.getByRole('dialog').getByRole('button', { name: 'Push A starten' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Push starten', exact: true }).click();
     await page.waitForSelector('.rest-bar');
     await page.getByRole('button', { name: 'Bankdrücken, Satz 1 abhaken' }).click();
     await page.getByRole('button', { name: 'Bankdrücken, Satz 2 abhaken' }).click();
@@ -139,7 +142,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await full(`${dir}/${scheme}-verlauf.png`);
     await page.goto('/#/heute');
     await page.getByRole('button', { name: 'Beine: Training starten' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Ohne Vorlage starten' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Starten', exact: true }).click();
     await page.waitForSelector('.rest-bar');
     await page.goto('/#/heute');
     await page.waitForSelector('.resume-bar');

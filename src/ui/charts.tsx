@@ -178,6 +178,10 @@ export function LineChart(props: {
         role="group"
         aria-label={ariaLabel}
         onPointerDown={onPointerDown}
+        // Mit dem Finger seitlich über das Diagramm fahren zeigt die Werte nacheinander.
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse' || e.buttons) onPointerDown(e);
+        }}
         onKeyDown={onKeyDown}
         style={{ height: `${height}px` }}
       >

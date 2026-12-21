@@ -17,7 +17,7 @@ import { Icon } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
 
 const KIND_HINTS: Record<UnitKind, string> = {
-  kraft: 'Kraft-Einheiten bekommen Trainingsvorlagen mit Übungen und Sätzen.',
+  kraft: 'Kraft-Einheiten bekommen unter Training eine Übungsliste mit Sätzen.',
   lauf: 'Bei Cardio-Einheiten trägst du Distanz und Zeit ein.',
   sonstiges: 'Wird nur abgehakt oder übersprungen.',
 };
@@ -64,7 +64,7 @@ function UnitTypeSheet({ types, unit, onClose }: { types: UnitType[]; unit: Unit
           type="text"
           value={name}
           maxLength={MAX_UNIT_NAME}
-          autocomplete="off"
+          autocomplete="off" autocorrect="off" spellcheck={false}
           aria-invalid={touched && error ? 'true' : undefined}
           onInput={(e) => setName(e.currentTarget.value)}
           onBlur={() => setTouched(true)}

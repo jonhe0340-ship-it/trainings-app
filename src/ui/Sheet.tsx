@@ -24,6 +24,8 @@ export function Sheet({
       if (!panel.current || !vv) return;
       const keyboard = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
       panel.current.style.setProperty('--kb', `${keyboard}px`);
+      // Bei offener Tastatur braucht es keinen Abstand für die Home-Leiste.
+      panel.current.classList.toggle('kb-open', keyboard > 0);
     };
     vv?.addEventListener('resize', update);
     vv?.addEventListener('scroll', update);

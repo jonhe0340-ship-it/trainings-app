@@ -68,7 +68,7 @@ function GoalSheet({ core, goal, onClose }: { core: CoreData; goal: WeeklyGoal |
           type="text"
           value={name}
           maxLength={MAX_GOAL_NAME}
-          autocomplete="off"
+          autocomplete="off" autocorrect="off" spellcheck={false}
           aria-invalid={touched && nameError ? 'true' : undefined}
           onInput={(e) => {
             setName(e.currentTarget.value);

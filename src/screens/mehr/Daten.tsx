@@ -207,7 +207,7 @@ export function Daten() {
           <Button icon="upload" block disabled={busy} onClick={() => fileInput.current?.click()}>
             Backup importieren …
           </Button>
-          <input ref={fileInput} type="file" class="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={onFileChosen} data-testid="import-input" />
+          <input ref={fileInput} type="file" accept="application/json,.json" class="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={onFileChosen} data-testid="import-input" />
           {importError && (
             <Banner tone="danger" title="Import nicht möglich">
               {importError}

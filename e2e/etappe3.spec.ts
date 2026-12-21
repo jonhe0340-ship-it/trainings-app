@@ -11,11 +11,11 @@ const restTime = (page: Page) => page.locator('.rest-bar .rest-time');
 const restBar = (page: Page) => page.locator('.rest-bar');
 const tabBar = (page: Page) => page.getByRole('navigation', { name: 'Hauptnavigation' });
 
-/** Vorlage für Push anlegen: Übungen als [Name, kg, Wdh, Anzahl Sätze]. */
+/** Übungen für Push festlegen: Übungen als [Name, kg, Wdh, Anzahl Sätze]. */
 async function createPushTemplate(page: Page, exercises: Array<[string, string, string, number]>) {
   await page.goto('/#/training');
-  await page.getByRole('button', { name: 'Neue Vorlage für Push' }).click();
-  await expect(page.locator('h1')).toHaveText(/Push [A-Z]/);
+  await page.getByRole('button', { name: 'Push bearbeiten' }).click();
+  await expect(page.locator('h1')).toHaveText('Push');
   for (const [i, [name, kg, reps, sets]] of exercises.entries()) {
     await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
     await page.getByLabel(`Übung ${i + 1}: Name`).fill(name);
@@ -31,8 +31,8 @@ async function startFromToday(page: Page, unit: string, template?: string) {
   await unitRow(page, unit.toLowerCase()).getByRole('button', { name: `${unit}: Training starten` }).click();
   const dialog = page.getByRole('dialog', { name: `${unit} starten` });
   await expect(dialog).toBeVisible();
-  if (template) await dialog.getByRole('button', { name: `${template} starten` }).click();
-  else await dialog.getByRole('button', { name: 'Ohne Vorlage starten' }).click();
+  if (template) await dialog.getByRole('button', { name: `${template} starten`, exact: true }).click();
+  else await dialog.getByRole('button', { name: /^(Starten|Leer starten)$/ }).click();
   await expect(page).toHaveURL(/#\/training\/laufend$/);
 }
 
@@ -51,10 +51,10 @@ test.describe('Trainingsmodus', () => {
       ['Bankdrücken', '40', '8', 3],
       ['Dips', '', '10', 1],
     ]);
-    await startFromToday(page, 'Push', 'Push A');
+    await startFromToday(page, 'Push', 'Push');
 
-    // Vollbild ohne Tab-Leiste, Werte aus der Vorlage vorbefüllt
-    await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+    // Vollbild ohne Tab-Leiste, Werte aus den gespeicherten Übungen vorbefüllt
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
     await expect(tabBar(page)).toHaveCount(0);
     await expect(page.getByLabel('Bankdrücken, Satz 3: kg')).toHaveValue('40');
     await expect(page.locator('.wo-last').first()).toHaveText('Zum ersten Mal');
@@ -94,7 +94,7 @@ test.describe('Trainingsmodus', () => {
     await expect(page.getByRole('button', { name: 'Push: Abhaken zurücknehmen' })).toBeVisible();
     await expect(unitRow(page, 'push')).toContainText('Erledigt · 09:00');
     await unitRow(page, 'push').getByRole('link', { name: 'Push: Training ansehen' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Push A' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
     await expect(page.getByText('Training gespeichert')).toHaveCount(0); // nur direkt nach dem Beenden
 
     await page.goto('/#/training/verlauf');
@@ -102,7 +102,7 @@ test.describe('Trainingsmodus', () => {
     await expect(page.locator('.history-row')).toContainText('980 kg');
   });
 
-  test('nächstes Mal: Werte vom letzten Mal, Vorher-Spalte, Aufwärmsatz, Rekord und A/B-Vorschlag', async ({ page }) => {
+  test('nächstes Mal: Werte vom letzten Mal, Vorher-Spalte, Aufwärmsatz, Rekord', async ({ page }) => {
     await openAt(page, MONDAY, '#/training');
     await createPushTemplate(page, [['Bankdrücken', '20', '10', 2]]);
     // Erster Satz wird Aufwärmsatz; zählt nicht fürs Volumen
@@ -112,16 +112,18 @@ test.describe('Trainingsmodus', () => {
     await expect(page.getByRole('button', { name: 'Bankdrücken, Satz 1: Aufwärmsatz' })).toHaveText('A');
     await expect(page.locator('.exercise-volume')).toHaveText('320 kg Volumen');
     await expect(page.locator('.page-subtitle')).toHaveText('Gespeichert');
-    await createPushTemplate(page, [['Schulterdrücken', '20', '10', 1]]);
 
-    // Zwei Vorlagen, beide nie benutzt: die obere ist der Vorschlag
+    // Nur eine Übungsliste je Training: eine Option plus „Leer starten“, kein A/B-Vorschlag
     await page.goto('/#/heute');
     await page.getByRole('button', { name: 'Push: Training starten' }).click();
-    await expect(page.locator('.start-option.is-suggested')).toContainText('Push A');
-    await expect(page.locator('.start-option').first()).toContainText('noch nie gemacht');
+    await expect(page.locator('.start-option')).toHaveCount(1);
+    await expect(page.locator('.start-option')).toContainText('noch nie gemacht');
+    await expect(page.locator('.start-option.is-suggested')).toHaveCount(0);
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Leer starten' })).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Ohne Vorlage starten' })).toHaveCount(0);
     await page.keyboard.press('Escape');
 
-    await startFromToday(page, 'Push', 'Push A');
+    await startFromToday(page, 'Push', 'Push');
     await expect(page.getByRole('button', { name: 'Bankdrücken, Satz 1: Aufwärmsatz' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByLabel('Bankdrücken, Satz 2: kg').fill('42,5');
     await page.getByRole('button', { name: 'Bankdrücken, Satz 1 abhaken' }).click();
@@ -130,15 +132,14 @@ test.describe('Trainingsmodus', () => {
     await finish(page);
     await expect(page.getByText('Neuer Rekord')).toHaveCount(0); // beim ersten Mal nichts zum Vergleichen
 
-    // Eine Woche später: Push B ist dran (am längsten nicht benutzt)
+    // Eine Woche später: zuletzt benutzt wird angezeigt
     await page.clock.setFixedTime(at(NEXT_MONDAY));
     await page.goto('/#/heute');
     await page.reload();
     await page.getByRole('button', { name: 'Push: Training starten' }).click();
-    await expect(page.locator('.start-option.is-suggested')).toContainText('Push B');
-    await expect(page.locator('.start-option').first()).toContainText('Push B');
-    await expect(page.locator('.start-option', { hasText: 'Push A' })).toContainText('zuletzt vor 7 Tagen');
-    await page.getByRole('dialog').getByRole('button', { name: 'Push A starten' }).click();
+    await expect(page.locator('.start-option')).toHaveCount(1);
+    await expect(page.locator('.start-option')).toContainText('zuletzt vor 7 Tagen');
+    await page.getByRole('dialog').getByRole('button', { name: 'Push starten', exact: true }).click();
 
     // Vorbefüllt mit den Werten vom letzten Mal, die stehen auch in „Vorher“
     await expect(page.getByLabel('Bankdrücken, Satz 2: kg')).toHaveValue('42,5');
@@ -237,14 +238,14 @@ test.describe('Trainingsmodus', () => {
 });
 
 test.describe('Training bearbeiten', () => {
-  test('gesperrt bis „Bearbeiten“; nur heute ändert die Vorlage nicht, für immer schon', async ({ page }) => {
+  test('gesperrt bis „Bearbeiten“; nur heute ändert die Übungen nicht, für immer schon', async ({ page }) => {
     await openAt(page, MONDAY);
     await createPushTemplate(page, [
       ['Bankdrücken', '60', '8', 2],
       ['Dips', '', '12', 1],
     ]);
 
-    await startFromToday(page, 'Push', 'Push A');
+    await startFromToday(page, 'Push', 'Push');
     // Gesperrt: nur kg, Wiederholungen und Haken
     await expect(page.locator('.wo-edit-bar')).toContainText('Übungen und Sätze sind gesperrt');
     await expect(page.getByRole('button', { name: 'Übung hinzufügen' })).toHaveCount(0);
@@ -258,7 +259,8 @@ test.describe('Training bearbeiten', () => {
     // Nur heute: Extrasatz bei Dips
     await page.getByRole('button', { name: 'Bearbeiten' }).click();
     const sheet = page.getByRole('dialog', { name: 'Training bearbeiten' });
-    await expect(sheet).toContainText('Ändert auch die Vorlage „Push A“');
+    await expect(sheet).toContainText('Ändert auch die Übungen von „Push“ für alle nächsten Trainings.');
+    await expect(sheet).toContainText('Nur dieses Training. Die gespeicherten Übungen bleiben, wie sie sind.');
     await sheet.getByRole('button', { name: /Nur heute/ }).click();
     await expect(page.locator('.wo-edit-bar')).toContainText('Bearbeiten · nur heute');
     await page.getByRole('button', { name: 'Dips: Satz hinzufügen' }).click();
@@ -269,17 +271,17 @@ test.describe('Training bearbeiten', () => {
     // Für immer: Bankdrücken einen Satz weniger, neue Übung Fliegende
     await page.getByRole('button', { name: 'Bearbeiten' }).click();
     await page.getByRole('dialog', { name: 'Training bearbeiten' }).getByRole('button', { name: /Für immer/ }).click();
-    await expect(page.locator('.wo-edit-bar')).toContainText('Bearbeiten · für immer (Vorlage „Push A“)');
+    await expect(page.locator('.wo-edit-bar')).toContainText('Bearbeiten · für immer („Push“)');
     await page.getByRole('button', { name: 'Bankdrücken: letzten Satz entfernen' }).click();
     await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
     await page.getByLabel('Übung 3: Name').fill('Fliegende');
     await page.getByRole('button', { name: 'Fertig' }).click();
-    await expect(page.getByText('Vorlage „Push A“ geändert')).toBeVisible();
+    await expect(page.getByText('Übungen von „Push“ geändert')).toBeVisible();
     await finish(page);
 
-    // Vorlage: Bankdrücken 1 Satz, Dips weiter 1 Satz (Extrasatz war nur heute), Fliegende neu
+    // Gespeicherte Übungen: Bankdrücken 1 Satz, Dips weiter 1 Satz (Extrasatz war nur heute), Fliegende neu
     await page.goto('/#/training');
-    await page.locator('a', { hasText: 'Push A' }).first().click();
+    await page.getByRole('link', { name: 'Push bearbeiten' }).click();
     await expect(page.getByLabel('Übung 1: Name')).toHaveValue('Bankdrücken');
     await expect(page.getByLabel('Bankdrücken, Satz 2: kg')).toHaveCount(0);
     await expect(page.getByLabel('Dips, Satz 2: Wiederholungen')).toHaveCount(0);

@@ -5,7 +5,7 @@ test('Training: Werte vom letzten Mal als Vorschlag, ein Tippen auf den Haken ü
   await openAt(page, '2026-12-17T18:00:00');
   await seedWorkouts(page, [{ date: '2026-12-14', exercises: [['Bankdrücken', [[60, 10], [62.5, 8]]]] }]);
   await unitRow(page, 'push').getByRole('button', { name: 'Push: Training starten' }).click();
-  await page.getByRole('dialog', { name: 'Push starten' }).getByRole('button', { name: 'Ohne Vorlage starten' }).click();
+  await page.getByRole('dialog', { name: 'Push starten' }).getByRole('button', { name: 'Starten', exact: true }).click();
   await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
   await page.getByLabel('Übung 1: Name').fill('Bankdrücken');
 

@@ -14,15 +14,15 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
   eigene Einheitstypen (Name, Farbe, Art), Trainingsvorlagen mit Übungen, Notizen und Sätzen
   (kg mit Komma, Wdh) – sortieren, duplizieren, löschen, mehrere pro Typ.
 - Zwischenschritt „Alltag & Design“: Startseite mit Tagesring, Wochenstreifen, „Als Nächstes“ und
-  „Tag geschafft“; „Rückgängig“ nach Abhaken/Überspringen/Übung löschen; Vorlagen direkt an der Einheit;
-  Woche und Tage per Wischen blättern; Übungsnamen-Vorschläge und Volumen im Vorlagen-Editor;
+  „Tag geschafft“; „Rückgängig“ nach Abhaken/Überspringen/Übung löschen; Übungen direkt an der Einheit;
+  Woche und Tage per Wischen blättern; Übungsnamen-Vorschläge und Volumen im Übungs-Editor;
   Streak-Kacheln mit Abstand zum Rekord; Farbakzente je Einheitstyp und dezente Animationen.
 - Etappe 3: Trainingsmodus (Vollbild) mit Werten vom letzten Mal und Spalte „Vorher“, Sätze abhaken,
   kg/Wdh live ändern, Sätze/Übungen hinzufügen, Aufwärmsätze (zählen nicht in Volumen und 1RM);
   Pausen-Timer nach jedem Satz (rechnet mit Zeitstempeln, Signalton per Web Audio), Bildschirm wach
   halten (Wake Lock), laufendes Training übersteht Neustart; Zusammenfassung mit Dauer, Volumen und
   neuen Rekorden, Einheit wird automatisch abgehakt; Notiz mit Schlaf und Energie 1–5;
-  Verlauf mit Bearbeiten und Löschen; Vorlagen-Vorschlag im Wechsel (am längsten nicht benutzte).
+  Verlauf mit Bearbeiten und Löschen; Je Training genau eine Übungsliste.
 - Etappe 4: Analyse pro Übung (Max-Gewicht, 1RM nach Epley, Volumen, beste Wdh; Zeitraum 4 Wochen bis
   Alles; Punkte antippbar), persönliche Rekorde mit Datum, Wochenvolumen und Trainings pro Woche,
   Hinweise (zweimal ≥ 10 Wdh → Gewicht erhöhen; dreimal gleicher bester Satz → Stagnation),
@@ -40,7 +40,7 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
   sie nur ein, der 4. Tag ohne Training beendet sie. Krank/Verletzt zählt nicht als Pause.
 - Streak „Aktive Wochen“: Wochen in Folge mit mindestens einer Kraft- und einer Cardio-Einheit.
 - Laufendes Training ist gesperrt (nur kg, Wdh, Haken). *Bearbeiten* fragt „Nur heute“ oder „Für immer“;
-  „Für immer“ übernimmt Übungen, Sätze und Aufwärmsätze beim Tippen auf *Fertig* in die Vorlage.
+  „Für immer“ übernimmt Übungen, Sätze und Aufwärmsätze beim Tippen auf *Fertig* in die gespeicherten Übungen des Trainings.
 - Rekorde (*Mehr → Rekorde*): bester Satz je Übung (Gewicht vor Wiederholungen), schnellste 5 km, längster Lauf;
   Hinweis beim Abhaken eines Rekordsatzes und beim Eintragen eines Rekordlaufs.
 - Krank / Verletzt (*Heute* und Tagesansicht): ganzer Tag; mit Plan werden offene Einheiten übersprungen; Streak eingefroren.
@@ -54,7 +54,7 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
 |---|---|
 | Einheit abhaken / überspringen | *Heute* oder *Woche → Tag*; versehentlich? unten *Rückgängig* tippen |
 | Wochen / Tage blättern | nach links oder rechts wischen; im Tag oben ‹ › |
-| Training starten | auf *Heute* an der Kraft-Einheit *Training starten* → Vorlage wählen (Vorschlag oben) |
+| Training starten | auf *Heute* an der Kraft-Einheit *Training starten* → starten (oder *Leer starten*) |
 | Satz abhaken / Pause | Kreis rechts antippen → Pause läuft unten; −15 / +15 / *Fertig* |
 | Aufwärmsatz | Satznummer antippen → „A“ |
 | Pausenzeit | im Training unten, solange keine Pause läuft, oder *Mehr → Pausen-Timer* |
@@ -70,12 +70,12 @@ Jeder Push auf `main` testet, baut und veröffentlicht automatisch neu (GitHub A
 | Jahres-Heatmap | *Woche → Jahr*; jeder Tag ein Kästchen, je mehr erledigte Einheiten desto dunkler; Monat antippen öffnet den Kalender |
 | Erfolge | *Analyse → Erfolge* |
 | Ohne Plan trainieren, Wochenziele | *Mehr → Trainingsmodus*; Einheiten dann unter *Heute → Einheit hinzufügen* |
-| Vorlage zu einer Einheit (andere Tage) | im Tag den Vorlagennamen unter der Einheit antippen |
+| Übungen einer Einheit (andere Tage) | im Tag den Namen unter der Einheit antippen |
 | Nach oben springen | aktiven Tab unten nochmals antippen |
 | Einen Tag anders planen | *Plan ändern* unter den Einheiten → „Nur dieser Tag“ oder „Dauerhaft“ |
 | Wochentag dauerhaft ändern | *Mehr → Wochenplan* → Tag antippen (gilt ab heute) |
 | Eigene Einheitstypen | *Mehr → Einheitstypen* (benutzte Typen werden archiviert statt gelöscht) |
-| Trainingsvorlagen | Tab *Training* → *Neue Vorlage*; speichert automatisch |
+| Trainings | Tab *Training*: Training antippen = Übungen bearbeiten; *Neues Training* legt ein weiteres an; speichert automatisch |
 
 ## Technik
 

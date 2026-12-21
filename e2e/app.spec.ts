@@ -170,7 +170,7 @@ test.describe('Backup und Wiederherstellung', () => {
     const file = await download.path();
     const json = JSON.parse(await readFile(file, 'utf8'));
     expect(json.app).toBe('trainings-app');
-    expect(json.schemaVersion).toBe(2);
+    expect(json.schemaVersion).toBe(3);
     expect(json.data.entries).toHaveLength(2);
     await expect(page.getByTestId('last-backup')).toContainText('Letztes Backup: 14.12.2026, 09:00');
 

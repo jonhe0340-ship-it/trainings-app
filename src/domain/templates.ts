@@ -49,43 +49,6 @@ export function formatVolume(kg: number): string {
   return fmtVolume.format(kg);
 }
 
-/** Nächster freier Name „Push A“, „Push B“, … */
-export function nextTemplateName(typeName: string, existing: readonly string[]): string {
-  const taken = new Set(existing.map((n) => n.trim().toLowerCase()));
-  for (let i = 0; i < 26; i++) {
-    const name = `${typeName} ${String.fromCharCode(65 + i)}`;
-    if (!taken.has(name.toLowerCase())) return name;
-  }
-  let n = 27;
-  while (taken.has(`${typeName} ${n}`.toLowerCase())) n++;
-  return `${typeName} ${n}`;
-}
-
-/** „Push A“ → „Push A (Kopie)“, bei Bedarf „(Kopie 2)“ usw. */
-export function copyName(name: string, existing: readonly string[]): string {
-  const taken = new Set(existing.map((n) => n.trim().toLowerCase()));
-  let candidate = `${name} (Kopie)`;
-  for (let i = 2; taken.has(candidate.toLowerCase()); i++) candidate = `${name} (Kopie ${i})`;
-  return candidate;
-}
-
-/** Eigenständige Kopie mit neuen IDs für Vorlage und Übungen. */
-export function duplicateTemplate(
-  source: Template,
-  newId: () => string,
-  now: number,
-  existingNames: readonly string[],
-): Template {
-  return {
-    ...structuredClone(source),
-    id: newId(),
-    name: copyName(source.name, existingNames),
-    exercises: source.exercises.map((e) => ({ ...structuredClone(e), id: newId() })),
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
 /** Verschiebt ein Element um `delta` Plätze. Außerhalb der Liste: unverändert. */
 export function moveItem<T>(list: readonly T[], index: number, delta: number): T[] {
   const target = index + delta;

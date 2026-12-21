@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  copyName,
   describeStats,
-  duplicateTemplate,
   exerciseVolume,
   formatKg,
   formatVolume,
   moveItem,
-  nextTemplateName,
   normalizeTemplate,
   parseKg,
   parseReps,
@@ -78,19 +75,6 @@ describe('Volumen', () => {
   });
 });
 
-describe('Namen', () => {
-  it('nächster freier Buchstabe', () => {
-    expect(nextTemplateName('Push', [])).toBe('Push A');
-    expect(nextTemplateName('Push', ['Push A'])).toBe('Push B');
-    expect(nextTemplateName('Push', ['push a', 'Push C'])).toBe('Push B');
-  });
-
-  it('Kopie-Namen sind eindeutig', () => {
-    expect(copyName('Push A', ['Push A'])).toBe('Push A (Kopie)');
-    expect(copyName('Push A', ['Push A', 'Push A (Kopie)'])).toBe('Push A (Kopie 2)');
-  });
-});
-
 const tpl: Template = {
   id: 't1',
   name: 'Push A',
@@ -105,19 +89,6 @@ const tpl: Template = {
 };
 
 describe('Vorlagen', () => {
-  it('Duplizieren erzeugt neue IDs und lässt das Original unverändert', () => {
-    let n = 0;
-    const before = structuredClone(tpl);
-    const copy = duplicateTemplate(tpl, () => `neu${++n}`, 99, ['Push A']);
-    expect(copy.id).toBe('neu1');
-    expect(copy.name).toBe('Push A (Kopie)');
-    expect(copy.exercises.map((e) => e.id)).toEqual(['neu2', 'neu3']);
-    expect(copy.exercises[0].sets).toEqual(tpl.exercises[0].sets);
-    expect(copy.createdAt).toBe(99);
-    copy.exercises[0].sets[0].kg = 1;
-    expect(tpl).toEqual(before);
-  });
-
   it('neuer Satz übernimmt den letzten', () => {
     const e = withAddedSet(tpl.exercises[0]);
     expect(e.sets).toEqual([{ kg: 60, reps: 10 }, { kg: 62.5, reps: 8 }, { kg: 62.5, reps: 8 }]);

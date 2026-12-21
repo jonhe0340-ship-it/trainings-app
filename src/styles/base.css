@@ -216,6 +216,7 @@ label {
   z-index: 20;
   display: flex;
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: var(--surface); /* Fallback für iOS < 16.2 */
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
@@ -1229,6 +1230,9 @@ textarea {
   background: var(--surface);
   outline: none;
   animation: sheet-in 0.2s ease-out;
+}
+.sheet.kb-open {
+  padding-bottom: 16px;
 }
 
 [data-theme='dark'] .sheet {

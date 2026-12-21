@@ -150,7 +150,7 @@ function UnitActions({
   return (
     <div class="unit-actions">
       {templates.map((t) => (
-        <a class="tpl-link" key={t.id} href={href(`training/vorlage/${t.id}`)} aria-label={`Vorlage ${t.name.trim() || 'ohne Namen'} ansehen`}>
+        <a class="tpl-link" key={t.id} href={href(`training/vorlage/${t.id}`)} aria-label={`Übungen von ${t.name.trim() || 'ohne Namen'} ansehen`}>
           <Icon name="note" size={15} />
           <span>{t.name.trim() || 'Ohne Namen'}</span>
         </a>

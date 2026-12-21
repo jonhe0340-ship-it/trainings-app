@@ -51,7 +51,38 @@ export const MIGRATIONS: readonly MigrationStep[] = [
       db.createObjectStore('dayNotes', { keyPath: 'date' });
     },
   },
+  {
+    version: 3,
+    description: 'Ein Training = eine Übungsliste: je Einheit bleibt nur die erste Vorlage',
+    schema() {
+      // keine neuen Stores
+    },
+    data: onlyFirstTemplate,
+  },
 ];
+
+/**
+ * v3: Je Einheitstyp bleibt nur die erste Vorlage (kleinste Reihenfolge, dann älteste).
+ * Trainings im Verlauf, die eine gelöschte Vorlage nutzten, zeigen auf die verbleibende.
+ */
+export function onlyFirstTemplate(dump: Dump): Dump {
+  type Tpl = { id: string; unitTypeId: string; order?: number; createdAt?: number };
+  const templates = (dump.templates ?? []) as Tpl[];
+  const sorted = [...templates].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.createdAt ?? 0) - (b.createdAt ?? 0));
+  const keep = new Map<string, Tpl>();
+  for (const t of sorted) if (!keep.has(t.unitTypeId)) keep.set(t.unitTypeId, t);
+  const kept = new Set([...keep.values()].map((t) => t.id));
+  const replacement = new Map(templates.filter((t) => !kept.has(t.id)).map((t) => [t.id, keep.get(t.unitTypeId)!.id]));
+  return {
+    ...dump,
+    templates: templates.filter((t) => kept.has(t.id)).map((t) => ({ ...t, order: 0 })),
+    workouts: (dump.workouts ?? []).map((w) => {
+      const wo = w as { templateId?: string | null };
+      const to = wo.templateId ? replacement.get(wo.templateId) : undefined;
+      return to ? { ...wo, templateId: to } : w;
+    }),
+  };
+}
 
 export function latestVersion(steps: readonly MigrationStep[] = MIGRATIONS): number {
   return steps[steps.length - 1].version;

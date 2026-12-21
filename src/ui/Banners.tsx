@@ -107,7 +107,8 @@ export function BottomStack({ resume, overRestBar = false }: { resume?: Workout;
     <div class={`bottom-stack${overRestBar ? ' over-rest-bar' : ''}`}>
       <div class="bottom-stack-live" role="status" aria-live="polite">
         <ToastView />
-        <UpdateBanner />
+        {/* Während des Trainings kein „Neu laden“ – die Meldung kommt danach wieder. */}
+        {!overRestBar && <UpdateBanner />}
       </div>
       {resume && <ResumeBar workout={resume} />}
     </div>
