@@ -88,18 +88,21 @@ export function DoneTasks({ core, today, note }: { core: CoreData; today: DateKe
   );
 }
 
-const RING_SIZE = 76;
-const TRACK = 3;
-const VALUE = 8;
+/** Heute groß, gestern klein: Durchmesser, Strich des leeren und des gefüllten Rings. */
+const RINGS = {
+  gross: { size: 108, track: 3, value: 10 },
+  klein: { size: 58, track: 2, value: 6 },
+} as const;
 
 /** Kreisdiagramm: dünner Ring als Hintergrund, dicker Bogen für die Punkte, Zahl in der Mitte. */
-function ScoreRing({ label, score }: { label: string; score: number | null }) {
+function ScoreRing({ label, score, size }: { label: string; score: number | null; size: keyof typeof RINGS }) {
+  const { size: RING_SIZE, track: TRACK, value: VALUE } = RINGS[size];
   const r = (RING_SIZE - VALUE) / 2;
   const c = 2 * Math.PI * r;
   const mid = RING_SIZE / 2;
   const level = score !== null ? scoreLevel(score) : null;
   return (
-    <div class={`wb-ring${level ? ` is-${level}` : ''}`}>
+    <div class={`wb-ring wb-ring-${size}${level ? ` is-${level}` : ''}`}>
       <div class="wb-ring-chart" style={{ width: `${RING_SIZE}px`, height: `${RING_SIZE}px` }}>
         <svg width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} aria-hidden="true">
           <circle class="wb-ring-track" cx={mid} cy={mid} r={r} stroke-width={TRACK} fill="none" />
@@ -136,8 +139,8 @@ export function ScoreRow({ today, notes }: { today: DateKey; notes: readonly Day
       role="img"
       aria-label={`Befinden: heute ${todayScore ?? 'noch nicht eingetragen'}, gestern ${yesterdayScore ?? 'nicht eingetragen'} von 100`}
     >
-      <ScoreRing label="Heute" score={todayScore} />
-      <ScoreRing label="Gestern" score={yesterdayScore} />
+      <ScoreRing label="Gestern" score={yesterdayScore} size="klein" />
+      <ScoreRing label="Heute" score={todayScore} size="gross" />
     </div>
   );
 }

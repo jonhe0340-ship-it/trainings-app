@@ -78,11 +78,22 @@
 }
 
 /* Zwei Kreisdiagramme: dünner Ring, dicker Bogen, Zahl in der Mitte */
+/* Heute groß in der Mitte, gestern kleiner und blasser links daneben */
 .wb-score {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 18px;
   margin: -4px 0 18px;
+}
+.wb-ring-klein {
+  grid-column: 1;
+  justify-self: end;
+  margin-right: 22px;
+  opacity: 0.75;
+}
+.wb-ring-gross {
+  grid-column: 2;
+  grid-row: 1;
 }
 .wb-ring {
   display: flex;
@@ -118,7 +129,7 @@
 }
 .wb-ring-number {
   position: relative;
-  font-size: 22px;
+  font-size: 30px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--wb);
@@ -127,7 +138,15 @@
   color: var(--text-3);
 }
 .wb-ring-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-2);
+}
+.wb-ring-klein .wb-ring-number {
+  font-size: 17px;
+}
+.wb-ring-klein .wb-ring-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
 }
