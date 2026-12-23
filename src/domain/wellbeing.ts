@@ -51,6 +51,11 @@ export interface DayRow {
   trainHour: number | null;
   /** Befindens-Wert 1–100 (siehe todayCheck) oder `null`, solange etwas fehlt. */
   score: number | null;
+  /**
+   * In der Sauna gewesen? `false` nur an bewerteten Tagen ab dem ersten Sauna-Eintrag –
+   * davor und an nicht ausgefüllten Tagen ist es unbekannt (`null`).
+   */
+  sauna: boolean | null;
 }
 
 export interface WellbeingInput {
@@ -67,6 +72,12 @@ export interface WellbeingInput {
 export function buildDays(input: WellbeingInput): DayRow[] {
   const notes = new Map(input.notes.map((n) => [n.date, n]));
   const rows = new Map<DateKey, DayRow>();
+  const firstSauna = input.notes.reduce<DateKey | null>((min, n) => (n.sauna && (min === null || n.date < min) ? n.date : min), null);
+  const saunaOf = (n: DayNote | undefined): boolean | null => {
+    if (!n || firstSauna === null || n.date < firstSauna) return null;
+    if (n.sauna) return true;
+    return n.sleepHours !== undefined || n.mood !== undefined || n.energy !== undefined ? false : null;
+  };
   for (let d = input.from; d <= input.to; d = addDays(d, 1)) {
     const n = notes.get(d);
     rows.set(d, {
@@ -90,6 +101,7 @@ export function buildDays(input: WellbeingInput): DayRow[] {
       units: [],
       trainHour: null,
       score: null,
+      sauna: saunaOf(n),
     });
   }
   for (const e of input.entries) {

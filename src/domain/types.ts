@@ -201,6 +201,8 @@ export interface DayNote {
   sleepHours?: number;
   mood?: number;
   energy?: number;
+  /** An diesem Tag in der Sauna gewesen. Fehlt = nicht angetippt. */
+  sauna?: true;
   note?: string;
   updatedAt: number;
 }

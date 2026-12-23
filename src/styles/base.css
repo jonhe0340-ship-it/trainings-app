@@ -2669,3 +2669,14 @@ body:has(.resume-bar) .screen {
 .bw-toggle.is-on .bw-switch::after {
   transform: translateX(12px);
 }
+
+/* Sauna-Schalter in „Dein Tag“: gleiche Form, etwas größer */
+.dn-sauna {
+  display: flex;
+  width: 100%;
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+.dn-sauna:not(.is-on) {
+  color: var(--text-2);
+}

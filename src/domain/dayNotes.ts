@@ -2,7 +2,7 @@ import { isDateKey } from './dates';
 import type { DateKey, DayNote, SickReason } from './types';
 
 /*
- * Tagesnotizen: Schlaf (Stunden der Nacht davor), Stimmung und Energie (1–5) und ein freier Text.
+ * Tagesnotizen: Schlaf (Stunden der Nacht davor), Stimmung und Energie (1–5), Sauna und ein freier Text.
  */
 
 export const RATING_MIN = 1;
@@ -33,7 +33,7 @@ export function isSleep(v: unknown): v is number {
 
 /** Hat die Notiz irgendeinen Inhalt? */
 export function hasContent(n: Partial<DayNote>): boolean {
-  return n.sick !== undefined || n.sleepHours !== undefined || n.mood !== undefined || n.energy !== undefined || !!n.note?.trim();
+  return n.sick !== undefined || n.sleepHours !== undefined || n.mood !== undefined || n.energy !== undefined || n.sauna === true || !!n.note?.trim();
 }
 
 /** Liest eine Tagesnotiz aus Datenbank oder Backup; ungültige Felder fallen weg. */
@@ -45,6 +45,7 @@ export function normalizeDayNote(raw: unknown): DayNote | null {
   if (isSleep(r.sleepHours)) note.sleepHours = Math.round(r.sleepHours * 10) / 10;
   if (isRating(r.mood)) note.mood = r.mood;
   if (isRating(r.energy)) note.energy = r.energy;
+  if (r.sauna === true) note.sauna = true;
   if (typeof r.note === 'string' && r.note.trim()) note.note = r.note.slice(0, MAX_NOTE_LENGTH);
   return note;
 }

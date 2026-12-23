@@ -11,7 +11,7 @@ export function loadDayNotes(): Promise<DayNote[]> {
   });
 }
 
-export type DayNoteFields = Partial<Pick<DayNote, 'sick' | 'sleepHours' | 'mood' | 'energy' | 'note'>>;
+export type DayNoteFields = Partial<Pick<DayNote, 'sick' | 'sleepHours' | 'mood' | 'energy' | 'sauna' | 'note'>>;
 
 /**
  * Felder einer Tagesnotiz ändern. `undefined` im Patch löscht das Feld.
@@ -22,7 +22,7 @@ export function saveDayNote(date: DateKey, patch: DayNoteFields, now: number = D
     const store = tx.objectStore('dayNotes');
     const current = normalizeDayNote(await store.get(date)) ?? { date, updatedAt: now };
     const next: DayNote = { ...current, ...patch, date, updatedAt: now };
-    for (const key of ['sick', 'sleepHours', 'mood', 'energy', 'note'] as const) if (next[key] === undefined) delete next[key];
+    for (const key of ['sick', 'sleepHours', 'mood', 'energy', 'sauna', 'note'] as const) if (next[key] === undefined) delete next[key];
     const clean = normalizeDayNote(next);
     if (!clean || !hasContent(clean)) {
       await store.delete(date);

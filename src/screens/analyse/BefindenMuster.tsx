@@ -1,6 +1,6 @@
 import { formatLong } from '../../domain/dates';
-import { CONFIDENCE_LABELS, EARLY_DAYS, EARLY_MIN_GROUP, effectsFor, formatEffect, isReliable, MIN_EFFECT } from '../../domain/patterns';
-import type { Effect, Pattern, PatternTopic } from '../../domain/patterns';
+import { CONFIDENCE_LABELS, EARLY_DAYS, EARLY_MIN_GROUP, effectsFor, formatEffect, isReliable, MIN_EFFECT, MIN_GROUP } from '../../domain/patterns';
+import type { Effect, EffectKind, Pattern, PatternTopic } from '../../domain/patterns';
 import type { DateKey } from '../../domain/types';
 import { BarChart, LineChart } from '../../ui/charts';
 import { Card, Section } from '../../ui/components';
@@ -126,7 +126,15 @@ export function ScoreHistory({
 
 /* ---------- Wirkungen als Balken ---------- */
 
-function EffectChart({ effects, ariaLabel }: { effects: readonly Effect[]; ariaLabel: string }) {
+function EffectChart({
+  effects,
+  ariaLabel,
+  labelOf = (e) => e.label,
+}: {
+  effects: readonly Effect[];
+  ariaLabel: string;
+  labelOf?: (e: Effect) => string;
+}) {
   if (effects.length === 0) return <p class="hint pad">Noch zu wenig Tage für einen Vergleich.</p>;
   // Gleiche Skala für alle Balken eines Diagramms, gemessen an der „spürbaren“ Größe.
   const max = Math.max(...effects.map((e) => Math.abs(e.effect) / MIN_EFFECT[e.kind]), 1);
@@ -137,7 +145,7 @@ function EffectChart({ effects, ariaLabel }: { effects: readonly Effect[]; ariaL
         const sure = isReliable(e);
         return (
           <li class={`ef-row${sure ? '' : ' is-unsure'}`} key={e.id}>
-            <span class="ef-label">{e.label}</span>
+            <span class="ef-label">{labelOf(e)}</span>
             <span class="ef-track" aria-hidden="true">
               <span class="ef-axis" />
               <span
@@ -192,6 +200,42 @@ export function NextDay({ effects }: { effects: readonly Effect[] }) {
     <Section title="Wie geht's dir am Tag danach?" footer="Befinden-Wert am Folgetag im Vergleich zu einem Tag nach einer Pause (in Punkten). Blasse Balken: noch unsicher.">
       <Card class="pad">
         <EffectChart effects={list} ariaLabel="Befinden am Tag nach einem Training" />
+      </Card>
+    </Section>
+  );
+}
+
+const SAUNA_LABELS: Record<EffectKind, string> = {
+  sleep: 'Schlaf in der Nacht danach',
+  score: 'Befinden am nächsten Tag',
+  energy: 'Energie am nächsten Tag',
+  mood: 'Stimmung am nächsten Tag',
+  rate: 'Training durchgezogen',
+  volume: 'Volumen beim Krafttraining',
+  pace: 'Pace beim Laufen',
+};
+
+/** Wirkt die Sauna? Erscheint, sobald im Zeitraum mindestens ein Saunatag eingetragen ist. */
+export function SaunaDrivers({ effects, days, early }: { effects: readonly Effect[]; days: number; early: boolean }) {
+  if (days === 0) return null;
+  const need = early ? EARLY_MIN_GROUP : MIN_GROUP;
+  return (
+    <Section
+      title="Wirkt die Sauna?"
+      footer="Nacht und Tag nach der Sauna, verglichen mit bewerteten Tagen ohne Sauna seit deinem ersten Saunatag. Blasse Balken: noch unsicher."
+    >
+      <Card class="pad">
+        <h3 class="bf-sub">
+          {days} {days === 1 ? 'Saunatag' : 'Saunatage'} im Zeitraum
+        </h3>
+        {effects.length > 0 ? (
+          <EffectChart effects={effects} ariaLabel="Wirkungen der Sauna" labelOf={(e) => SAUNA_LABELS[e.kind]} />
+        ) : (
+          <p class="hint pad">
+            Noch zu wenig für einen Vergleich. Dafür braucht es mindestens {need} Tage mit und {need} Tage ohne Sauna, an denen du auch am
+            Tag danach dein Befinden einträgst.
+          </p>
+        )}
       </Card>
     </Section>
   );

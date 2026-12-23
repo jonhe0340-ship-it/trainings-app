@@ -180,7 +180,7 @@ export function streakValue(page: Page) {
 }
 
 /** Legt Tagesnotizen direkt in der Datenbank an (die App muss schon offen sein) und lädt neu. */
-export async function seedDayNotes(page: Page, notes: Array<{ date: string; sleepHours?: number; mood?: number; energy?: number }>): Promise<void> {
+export async function seedDayNotes(page: Page, notes: Array<{ date: string; sleepHours?: number; mood?: number; energy?: number; sauna?: true }>): Promise<void> {
   await page.evaluate(async (list) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('trainings-app');

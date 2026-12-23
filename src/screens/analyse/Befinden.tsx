@@ -37,8 +37,8 @@ import { LineChart } from '../../ui/charts';
 import { Card, Loading, PageHeader, Section, Segmented } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { AnalyseNav } from './AnalyseNav';
-import { allEffects, EARLY_DAYS, EARLY_MIN_GROUP, MIN_GROUP, ratedCount, reliableCount, scoreBySleep, scoreChange, scoreTrend, topPatterns } from '../../domain/patterns';
-import { NextDay, Patterns, ScoreBySleep, ScoreHistory, SleepDrivers, TrainingDrivers } from './BefindenMuster';
+import { allEffects, EARLY_DAYS, EARLY_MIN_GROUP, MIN_GROUP, ratedCount, reliableCount, saunaEffects, scoreBySleep, scoreChange, scoreTrend, topPatterns } from '../../domain/patterns';
+import { NextDay, Patterns, SaunaDrivers, ScoreBySleep, ScoreHistory, SleepDrivers, TrainingDrivers } from './BefindenMuster';
 import {
   BF_PERIODS,
   corrBar,
@@ -165,6 +165,7 @@ export function Befinden() {
       <SleepDrivers effects={analysis.effects} />
       <TrainingDrivers effects={analysis.effects} />
       <NextDay effects={analysis.effects} />
+      <SaunaDrivers effects={saunaEffects(analysis.effects)} days={rows.filter((r) => r.sauna).length} early={analysis.early} />
       <ScoreBySleep buckets={analysis.scoreBySleep} />
       <History rows={rows} today={today} />
       <Comparisons comparisons={analysis.comparisons} />

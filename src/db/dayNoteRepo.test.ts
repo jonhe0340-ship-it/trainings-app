@@ -94,3 +94,12 @@ describe('Ganzer Tag krank/verletzt', () => {
     expect(await loadDayNotes()).toEqual([]);
   });
 });
+
+describe('Sauna', () => {
+  it('wird gespeichert, bleibt bei anderen Änderungen und lässt sich zurücknehmen', async () => {
+    expect(await saveDayNote(DAY, { sauna: true }, T0)).toEqual({ date: DAY, sauna: true, updatedAt: T0 });
+    await saveDayNote(DAY, { mood: 4 }, T0 + 1);
+    expect((await loadDayNotes())[0]).toMatchObject({ sauna: true, mood: 4 });
+    expect(await saveDayNote(DAY, { sauna: undefined }, T0 + 2)).toEqual({ date: DAY, mood: 4, updatedAt: T0 + 2 });
+  });
+});

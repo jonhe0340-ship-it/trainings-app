@@ -20,6 +20,7 @@ const corr = (id: string, r: number | null, n: number): Correlation => ({ id, ti
 
 const row = (date: string, extra: Partial<DayRow> = {}): DayRow => ({
   date,
+  sauna: null,
   weekday: 1,
   sleep: null,
   mood: null,

@@ -269,6 +269,14 @@ export interface PatternContext {
 const WEEKDAY_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const WEEKDAY_PLURAL = ['montags', 'dienstags', 'mittwochs', 'donnerstags', 'freitags', 'samstags', 'sonntags'];
 
+/** IDs aller Sauna-Vergleiche beginnen so. */
+const SAUNA_PREFIX = 'sauna-';
+
+/** Nur die Sauna-Vergleiche, in fester Reihenfolge (Schlaf, Befinden, Training). */
+export function saunaEffects(effects: readonly Effect[]): Effect[] {
+  return effects.filter((e) => e.id.startsWith(SAUNA_PREFIX));
+}
+
 function specs(rows: readonly DayRow[], ctx: PatternContext): Spec[] {
   const list: Spec[] = [];
   const add = (s: Spec) => list.push(s);
@@ -339,6 +347,19 @@ function specs(rows: readonly DayRow[], ctx: PatternContext): Spec[] {
       add({ id: 'energie-langer-lauf', family: 'befinden-lauf', topic: 'befinden', kind: 'energy', label: 'Langer Lauf am Vortag', intro: 'Am Tag nach einem langen Lauf', versus: 'als nach kurzen Läufen', a: (r, i) => (r[i - 1]?.runKm ?? 0) >= km[1], b: (r, i) => (r[i - 1]?.runKm ?? 0) > 0 && r[i - 1]!.runKm <= km[0] });
     }
   }
+  /* --- Sauna: Nacht danach und nächster Tag --- */
+  const sauna = { intro: 'Nach Saunatagen', versus: 'als nach Tagen ohne Sauna', label: 'Sauna am Vortag', shift: 1 as const };
+  const withSauna: Cond = (r, i) => healthy(r[i]) && r[i].sauna === true;
+  const withoutSauna: Cond = (r, i) => healthy(r[i]) && r[i].sauna === false;
+  const addSauna = (kind: EffectKind, topic: PatternTopic, family: string) =>
+    add({ ...sauna, id: `${SAUNA_PREFIX}${kind}`, family, topic, kind, a: withSauna, b: withoutSauna });
+  addSauna('sleep', 'schlaf', 'schlaf-sauna');
+  addSauna('score', 'befinden', 'befinden-sauna');
+  addSauna('energy', 'befinden', 'befinden-sauna');
+  addSauna('mood', 'befinden', 'befinden-sauna');
+  addSauna('rate', 'training', 'training-sauna');
+  addSauna('volume', 'training', 'volumen-sauna');
+  addSauna('pace', 'training', 'pace-sauna');
   for (let wd = 1; wd <= 7; wd++) {
     add({ id: `score-wochentag-${wd}`, family: 'befinden-wochentag', topic: 'befinden', kind: 'score', label: WEEKDAY_LONG[wd - 1], intro: `${WEEKDAY_PLURAL[wd - 1][0].toUpperCase()}${WEEKDAY_PLURAL[wd - 1].slice(1)}`, versus: 'als an anderen Tagen', a: (r, i) => r[i]?.weekday === wd, b: (r, i) => r[i]?.weekday !== wd, raw: true });
   }

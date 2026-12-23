@@ -19,7 +19,7 @@ function isComplete(n: DayNote | undefined): boolean {
   return n?.sleepHours !== undefined && n.mood !== undefined && n.energy !== undefined;
 }
 
-/** Tagesbewertung: Schlaf, Stimmung, Energie und eine kurze Notiz. Speichert sofort. */
+/** Tagesbewertung: Schlaf, Stimmung, Energie, Sauna und eine kurze Notiz. Speichert sofort. */
 export function DayNoteCard({ date, today }: { date: DateKey; today: DateKey }) {
   const { data: notes } = useQuery('dayNotes', loadDayNotes);
   // Zukunft lässt sich noch nicht bewerten; vor dem Laden nichts zeigen (kein Aufblitzen).
@@ -44,6 +44,9 @@ function DayNoteBody({ date, today, note }: { date: DateKey; today: DateKey; not
     });
   };
 
+  // Sauna ist oft erst abends dran: Der Schalter bleibt auch in der zusammengeklappten Karte und klappt sie nicht auf.
+  const sauna = <SaunaToggle on={note?.sauna === true} onChange={(on) => void saveDayNote(date, { sauna: on ? true : undefined })} />;
+
   const isToday = date === today;
   const title = isToday ? 'Wie geht’s dir?' : 'Wie ging’s dir?';
   const complete = isComplete(note);
@@ -60,6 +63,7 @@ function DayNoteBody({ date, today, note }: { date: DateKey; today: DateKey; not
           </Button>
         </div>
         {note!.note && <p class="dn-summary-note">{note!.note}</p>}
+        {sauna}
       </Card>
     );
   }
@@ -89,6 +93,7 @@ function DayNoteBody({ date, today, note }: { date: DateKey; today: DateKey; not
         value={note?.energy}
         onChange={(v) => save({ energy: v })}
       />
+      {sauna}
       <NoteInput value={note?.note} onCommit={(v) => save({ note: v })} />
       {complete && (
         <div class="dn-done">
@@ -98,6 +103,15 @@ function DayNoteBody({ date, today, note }: { date: DateKey; today: DateKey; not
         </div>
       )}
     </Card>
+  );
+}
+
+function SaunaToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" class={`bw-toggle dn-sauna${on ? ' is-on' : ''}`} role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+      <span class="bw-switch" aria-hidden="true" />
+      <span>In der Sauna gewesen</span>
+    </button>
   );
 }
 

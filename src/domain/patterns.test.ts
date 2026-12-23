@@ -8,6 +8,7 @@ import {
   formatMinutes,
   isEarly,
   isReliable,
+  saunaEffects,
   reliableCount,
   scoreBySleep,
   scoreChange,
@@ -43,6 +44,7 @@ function row(date: string, p: Partial<DayRow> = {}): DayRow {
     units: [],
     trainHour: null,
     score: null,
+    sauna: null,
     ...p,
   };
 }
@@ -264,5 +266,33 @@ describe('Fehler aus der Prüfung', () => {
   it('Frühphase kommt aus dem Aufrufer, nicht nur aus dem Zeitraum', () => {
     const rows = season().slice(0, 9);
     expect(allEffects(rows, { ...ctx, early: false }).some((e) => e.early)).toBe(false);
+  });
+});
+
+describe('Sauna', () => {
+  /** 90 Tage, jeden 4. Tag Sauna; danach `bonus` Stunden mehr Schlaf. */
+  const saunaSeason = (bonus: number) => {
+    const rows: DayRow[] = [];
+    let d = '2026-06-01';
+    for (let i = 0; i < 90; i++) {
+      const after = rows[i - 1]?.sauna === true;
+      rows.push(row(d, { sleep: 7.2 + wobble(i) + (after ? bonus : 0), mood: 3, energy: 3, score: 60 + wobble(i) * 10, sauna: i % 4 === 0 }));
+      d = addDays(d, 1);
+    }
+    return rows;
+  };
+
+  it('findet längeren Schlaf nach Saunatagen und schreibt ihn als Satz', () => {
+    const effects = allEffects(saunaSeason(0.8), ctx);
+    const sleep = saunaEffects(effects).find((e) => e.kind === 'sleep')!;
+    expect(sleep.effect).toBeGreaterThan(0.6);
+    expect(isReliable(sleep)).toBe(true);
+    expect(sleep.text).toMatch(/^Nach Saunatagen schläfst du \d+ min länger als nach Tagen ohne Sauna\.$/);
+    expect(topPatterns(effects).some((p) => p.id === 'sauna-sleep')).toBe(true);
+  });
+
+  it('behauptet nichts, wenn die Sauna nichts ändert, und schweigt ohne Einträge', () => {
+    expect(saunaEffects(allEffects(saunaSeason(0), ctx)).filter(isReliable)).toEqual([]);
+    expect(saunaEffects(allEffects(season(), ctx))).toEqual([]);
   });
 });

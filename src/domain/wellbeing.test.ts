@@ -207,3 +207,18 @@ describe('Kranktage in der Analyse', () => {
     expect(sickDaysComparison(rows).find((c) => c.metric === 'energy')!.groups[0]).toMatchObject({ n: 6, avg: 1 });
   });
 });
+
+describe('Sauna je Tag', () => {
+  it('„keine Sauna“ nur an bewerteten Tagen ab dem ersten Eintrag, sonst unbekannt', () => {
+    const notes = [
+      { date: '2026-12-01', mood: 3, updatedAt: 0 },
+      { date: '2026-12-02', sauna: true as const, updatedAt: 0 },
+      { date: '2026-12-03', mood: 4, updatedAt: 0 },
+      { date: '2026-12-04', note: 'nur Text', updatedAt: 0 },
+    ];
+    const input = { notes, entries: [], workouts: [], runs: [], kindOf: () => undefined };
+    expect(buildDays({ ...input, from: '2026-12-01', to: '2026-12-05' }).map((r) => r.sauna)).toEqual([null, true, false, null, null]);
+    // Erster Saunatag liegt vor dem Zeitraum: gilt trotzdem
+    expect(buildDays({ ...input, from: '2026-12-03', to: '2026-12-03' })[0].sauna).toBe(false);
+  });
+});
