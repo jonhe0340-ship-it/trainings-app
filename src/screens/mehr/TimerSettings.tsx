@@ -115,9 +115,9 @@ function TimerSettingsView({
                 Während des Trainings hält sie den Bildschirm dafür wach.
               </p>
               <p>
-                Ist der Lautlos-Schalter an, bleibt der Ton auf dem iPhone
-                möglicherweise stumm – die Anzeige zeigt das Ende der Pause
-                trotzdem deutlich.
+                Deine Musik läuft dabei weiter. Ist das iPhone auf lautlos
+                gestellt, bleibt der Ton stumm – die Anzeige zeigt das Ende der
+                Pause trotzdem deutlich.
               </p>
             </Card>
           </Section>

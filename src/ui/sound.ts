@@ -11,9 +11,9 @@ function getContext(): AudioContext | null {
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
   try {
-    // iOS 17+: als „Wiedergabe“ melden, damit der Ton auch bei Lautlos-Schalter zu hören ist.
+    // iOS: mit anderer Musik (z. B. Spotify) mischen. „playback“ würde sie stoppen; dafür schweigt der Ton bei Lautlos.
     const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = 'playback';
+    if (session) session.type = 'ambient';
   } catch {
     // ältere iOS-Versionen kennen das nicht
   }
