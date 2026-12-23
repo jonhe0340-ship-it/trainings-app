@@ -19,7 +19,7 @@ import { Sheet } from '../../ui/Sheet';
 const KIND_HINTS: Record<UnitKind, string> = {
   kraft: 'Kraft-Einheiten bekommen unter Training eine Übungsliste mit Sätzen.',
   lauf: 'Bei Cardio-Einheiten trägst du Distanz und Zeit ein.',
-  sonstiges: 'Wird nur abgehakt oder übersprungen.',
+  sonstiges: 'Wird über das Menü ⋯ als erledigt eingetragen oder übersprungen.',
 };
 
 function UnitTypeSheet({ types, unit, onClose }: { types: UnitType[]; unit: UnitType | null; onClose: () => void }) {

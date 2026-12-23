@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { openAt, seedWorkouts, touchProblems, unitRow } from './helpers';
+import { openAt, openMenu, seedWorkouts, touchProblems, unitRow } from './helpers';
 
 // Montag, 14.12.2026: Push + Bauch geplant
 const MONDAY = '2026-12-14T19:30:00';
 
-test.describe('Kraft-Einheiten auf Heute: kein Abhak-Kreis, ⋯-Menü', () => {
+test.describe('Einheiten auf Heute: kein Abhak-Kreis, ⋯-Menü', () => {
   test('nur „Training starten“; erledigt durch Training; Löschen und Neu anfangen mit Rückfrage', async ({ page }) => {
     await openAt(page, MONDAY);
     // Kein Antippen zum Abhaken mehr – nur Training starten
@@ -42,5 +42,50 @@ test.describe('Kraft-Einheiten auf Heute: kein Abhak-Kreis, ⋯-Menü', () => {
     // Training wirklich weg
     await page.goto('/#/training/verlauf');
     await expect(page.locator('.history-row')).toHaveCount(0);
+  });
+
+  test('Läufe: auch ohne Kreis; Lauf im ⋯-Menü löschen macht die Einheit wieder offen', async ({ page }) => {
+    await openAt(page, '2026-12-16T19:30:00'); // Mittwoch: Intervalle
+    const row = unitRow(page, 'intervalle');
+    await expect(row).toContainText('Offen');
+    await expect(page.locator('.unit-row .check')).toHaveCount(0);
+
+    await row.getByRole('link', { name: 'Intervalle: Lauf eintragen' }).click();
+    await page.getByLabel('Distanz (km)').fill('6');
+    await page.getByLabel('Zeit', { exact: true }).fill('33:00');
+    await page.getByRole('button', { name: 'Lauf speichern' }).click();
+    await expect(page.locator('.stat-tile', { hasText: 'Distanz' })).toContainText('6 km');
+    // Zurück-Pfeil nach dem Eintragen: Heute
+    await page.locator('a.back-link', { hasText: 'Heute' }).click();
+    await expect(page).toHaveURL(/#\/heute$/);
+    await expect(row).toContainText('Erledigt');
+
+    await openMenu(page, 'Intervalle', 'Lauf löschen');
+    const ask = page.getByRole('dialog', { name: 'Intervalle löschen?' });
+    await expect(ask).toContainText('Der gespeicherte Lauf wird gelöscht');
+    await ask.getByRole('button', { name: 'Löschen', exact: true }).click();
+    await expect(row).toContainText('Offen');
+    await page.goto('/#/training/verlauf');
+    await expect(page.locator('.run-history-row')).toHaveCount(0);
+  });
+
+  test('Zurück-Pfeil im Training führt dorthin, wo man herkam', async ({ page }) => {
+    await openAt(page, MONDAY);
+    await seedWorkouts(page, [{ date: '2026-12-14', unit: 'push', title: 'Push', exercises: [['Bankdrücken', [[60, 8]]]] }]);
+    const back = page.locator('a.back-link');
+    // Von Heute → zurück zu Heute, auch nach Bearbeiten
+    await page.getByRole('link', { name: 'Push: Training ansehen' }).click();
+    await page.getByRole('button', { name: 'Bearbeiten' }).click();
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(back).toHaveText('Heute');
+    await back.click();
+    await expect(page).toHaveURL(/#\/heute$/);
+    // Aus dem Verlauf → zurück zum Verlauf
+    await page.goto('/#/training/verlauf');
+    await page.locator('.history-row').click();
+    await expect(back).toHaveText('Verlauf');
+    // App direkt auf der Seite neu geöffnet → Heute
+    await page.reload();
+    await expect(back).toHaveText('Heute');
   });
 });

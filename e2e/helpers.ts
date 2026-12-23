@@ -27,19 +27,18 @@ export function unitRow(page: Page, unitId: string) {
 }
 
 /**
- * Einheit abhaken. Läufe per Kreis; Kraft-Einheiten haben keinen Abhak-Kreis mehr (erledigt durch
- * ein beendetes Training) – dort trägt der Test den Haken direkt in die Datenbank ein und lädt neu.
+ * Einheit als erledigt eintragen. Läufe über das ⋯-Menü; Krafttraining ist erst durch ein beendetes
+ * Training erledigt – dort trägt der Test den Haken direkt in die Datenbank ein und lädt neu.
  */
 export async function check(page: Page, name: string): Promise<void> {
-  const button = page.getByRole('button', { name: `${name} abhaken`, exact: true });
   const row = page.locator('li.unit-row').filter({ has: page.locator('.unit-name span', { hasText: name }) }).first();
   await expect(row).toBeVisible();
-  if (await button.count()) {
-    await button.click();
-    await expect(page.getByRole('button', { name: `${name}: Abhaken zurücknehmen` })).toBeVisible();
+  const unitId = (await row.getAttribute('data-unit'))!;
+  if (['intervalle', 'shortrun', 'longrun'].includes(unitId)) {
+    await openMenu(page, name, 'Als erledigt eintragen');
+    await expect(unitRow(page, unitId)).toContainText('Erledigt');
     return;
   }
-  const unitId = (await row.getAttribute('data-unit'))!;
   await page.evaluate(async (unit) => {
     const now = Date.now();
     const d = new Date(now);
@@ -68,24 +67,14 @@ export async function check(page: Page, name: string): Promise<void> {
   await expect(unitRow(page, unitId)).toContainText('Erledigt');
 }
 
-/** Kraft-Einheit: im ⋯-Menü „Abhaken zurücknehmen“ bzw. „Training löschen“ bestätigen. */
-export async function uncheckKraft(page: Page, name: string): Promise<void> {
+/** ⋯-Menü einer Einheit öffnen und einen Punkt wählen. */
+export async function openMenu(page: Page, name: string, item: string | RegExp): Promise<void> {
   await page.getByRole('button', { name: `${name}: Optionen` }).click();
-  await page.getByRole('dialog', { name }).getByRole('button', { name: /^(Abhaken zurücknehmen|Training löschen)$/ }).click();
-  await page.getByRole('dialog', { name: `${name} löschen?` }).getByRole('button', { name: 'Löschen', exact: true }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('dialog', { name }).getByRole('button', { name: item }).click();
 }
 
 export async function skip(page: Page, name: string, reason: string, note?: string): Promise<void> {
-  const direct = page.getByRole('button', { name: `${name} überspringen`, exact: true });
-  const menu = page.getByRole('button', { name: `${name}: Optionen` });
-  await expect(direct.or(menu).first()).toBeVisible();
-  if (await direct.count()) await direct.click();
-  else {
-    // Kraft-Einheiten: über das ⋯-Menü
-    await page.getByRole('button', { name: `${name}: Optionen` }).click();
-    await page.getByRole('dialog', { name }).getByRole('button', { name: /^Überspringen/ }).click();
-  }
+  await openMenu(page, name, /^Überspringen/);
   const dialog = page.getByRole('dialog', { name: `${name} überspringen` });
   await dialog.getByText(reason, { exact: true }).click();
   if (note) await dialog.getByRole('textbox').fill(note);

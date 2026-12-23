@@ -44,7 +44,7 @@ test.describe('Läufe', () => {
 
     // Einheit ist abgehakt und verlinkt
     await page.goto('/#/tag/2026-12-16');
-    await expect(page.getByRole('button', { name: 'Intervalle: Abhaken zurücknehmen' })).toBeVisible();
+    await expect(unitRow(page, 'intervalle')).toContainText('Erledigt');
     await expect(unitRow(page, 'intervalle').getByRole('link', { name: 'Intervalle: Lauf ansehen' })).toContainText('6 km · 5:30 /km');
 
     // Short Run am Freitag, Zeit mit Komma (iPhone-Ziffernfeld)
@@ -87,7 +87,7 @@ test.describe('Läufe', () => {
     await expect(page).toHaveURL(/#\/training\/verlauf$/);
     await expect(page.locator('.run-history-row')).toHaveCount(1);
     await page.goto('/#/tag/2026-12-16');
-    await expect(page.getByRole('button', { name: 'Intervalle: Abhaken zurücknehmen' })).toBeVisible();
+    await expect(unitRow(page, 'intervalle')).toContainText('Erledigt');
     await expect(unitRow(page, 'intervalle').getByRole('link', { name: 'Intervalle: Lauf ansehen' })).toHaveCount(0);
   });
 
@@ -169,7 +169,7 @@ test.describe('Übungs-Analyse', () => {
     await page.locator('.an-session-row').first().click();
     await page.getByRole('button', { name: 'Training löschen' }).click();
     await page.getByRole('dialog', { name: 'Training löschen?' }).getByRole('button', { name: 'Löschen' }).click();
-    await expect(page).toHaveURL(/#\/training\/verlauf$/);
+    await expect(page).toHaveURL(/#\/analyse\/uebung\/Dips$/); // zurück, wo man herkam
     await page.goto('/#/analyse');
     // Rekord-Datum der meisten Bankdrücken-Wdh springt vom 14.12. (12 Wdh) auf den 7.12. (11 Wdh)
     await page.getByRole('link', { name: /bankdrücken auswerten/i }).click();

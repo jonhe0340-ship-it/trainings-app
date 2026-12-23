@@ -37,7 +37,7 @@ function tasksFor(core: CoreData, today: DateKey, note: DayNote | undefined): Ta
     {
       id: 'training',
       label: restDay && entries.length === 0 ? 'Ruhetag' : 'Trainieren',
-      hint: restDay && entries.length === 0 ? 'Heute ist kein Training geplant' : 'Einheit abhaken oder überspringen',
+      hint: restDay && entries.length === 0 ? 'Heute ist kein Training geplant' : 'Training starten oder Lauf eintragen',
       icon: 'training',
       anchor: ANCHOR_UNITS,
       done: restDay || trainingDone(entries, note),

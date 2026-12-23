@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { check, openAt, seedDayNotes, seedWorkouts, skip } from './helpers';
+import { check, openAt, openMenu, seedDayNotes, seedWorkouts, skip } from './helpers';
 import type { SeedExercise } from './helpers';
 
 // Nur auf Wunsch: SCREENSHOTS=1 npx playwright test screenshots
@@ -41,7 +41,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await check(page, 'Push');
     await settled();
     await full(`${dir}/${scheme}-heute.png`);
-    await page.getByRole('button', { name: 'Beine überspringen', exact: true }).click();
+    await openMenu(page, 'Beine', 'Überspringen');
     await page.getByRole('dialog').getByText('Müde', { exact: true }).click();
     await page.screenshot({ path: `${dir}/${scheme}-skip.png` });
     await page.keyboard.press('Escape');

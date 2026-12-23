@@ -136,7 +136,7 @@ test.describe('Etappe 5', () => {
     await page.goto('/#/training/verlauf/seed-1-2026-12-17');
     await page.getByRole('button', { name: 'Training löschen' }).click();
     await page.getByRole('dialog', { name: 'Training löschen?' }).getByRole('button', { name: 'Löschen' }).click();
-    await expect(page).toHaveURL(/#\/training\/verlauf$/);
+    await expect(page).toHaveURL(/#\/heute$/);
     await page.goto('/#/analyse/erfolge');
     await expect(page.locator('.bd-volumen .bd-badge.is-reached')).toHaveCount(0);
     await expect(page.locator('.bd-volumen .bd-value')).toContainText('855 kg');

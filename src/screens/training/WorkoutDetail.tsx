@@ -20,14 +20,13 @@ import {
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
 import { useWorkoutDraft } from '../../hooks/useWorkoutDraft';
-import { href, navigate } from '../../router';
+import { href, navigate, useBackTarget } from '../../router';
 import { Button, Card, Loading, PageHeader, Section } from '../../ui/components';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { Icon } from '../../ui/icons';
 import { NumberField } from '../../ui/NumberField';
 import { WorkoutExercises, collectExerciseNames } from './WorkoutExercises';
 
-const BACK = { path: 'training/verlauf', label: 'Verlauf' };
 const ENERGY = [1, 2, 3, 4, 5] as const;
 
 function pad(n: number): string {
@@ -140,6 +139,7 @@ function Detail({
   const { draft, change, cancel } = useWorkoutDraft(initial);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const back = useBackTarget();
   const unit = core.unitTypes.find((u) => u.id === draft.unitTypeId);
   const records = findRecords(draft, history);
   const { done, total } = setCounts(draft);
@@ -149,7 +149,7 @@ function Detail({
   const remove = async () => {
     cancel();
     await deleteWorkout(draft.id);
-    navigate('training/verlauf');
+    navigate(back.path);
   };
 
   return (
@@ -157,7 +157,7 @@ function Detail({
       <PageHeader
         title={draft.title || unit?.name || 'Training'}
         subtitle={`${formatLong(draft.date, today)} · ${formatTime(draft.startedAt)}–${formatTime(draft.endedAt ?? draft.startedAt)}`}
-        back={BACK}
+        back={back}
         actions={
           <Button variant="plain" icon={editing ? 'check' : 'pencil'} onClick={() => setEditing(!editing)}>
             {editing ? 'Fertig' : 'Bearbeiten'}
@@ -303,6 +303,7 @@ function Detail({
 
 /** Ein Training aus dem Verlauf: Zusammenfassung, Notiz, Bearbeiten und Löschen. */
 export function WorkoutDetail({ id }: { id: string }) {
+  const back = useBackTarget();
   const workouts = useQuery('workouts', loadWorkouts);
   const { data: core } = useQuery('core', loadCore);
   const { data: templates } = useQuery('templates', loadTemplates);
@@ -313,7 +314,7 @@ export function WorkoutDetail({ id }: { id: string }) {
   if (!found) {
     return (
       <main class="screen">
-        <PageHeader title="Training nicht gefunden" back={BACK} />
+        <PageHeader title="Training nicht gefunden" back={back} />
         <p class="hint">Es wurde vielleicht gelöscht.</p>
       </main>
     );
@@ -321,7 +322,7 @@ export function WorkoutDetail({ id }: { id: string }) {
   if (found.status === 'active') {
     return (
       <main class="screen">
-        <PageHeader title={found.title || 'Training'} back={BACK} />
+        <PageHeader title={found.title || 'Training'} back={back} />
         <p class="hint">Dieses Training läuft noch.</p>
         <a class="text-link" href={href('training/laufend')}>
           Training fortsetzen

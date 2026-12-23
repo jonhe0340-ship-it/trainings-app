@@ -7,14 +7,13 @@ import type { Run } from '../../domain/types';
 import { formatClock } from '../../domain/workouts';
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
-import { href, navigate } from '../../router';
+import { href, navigate, useBackTarget } from '../../router';
 import { Button, Card, Loading, PageHeader, Section } from '../../ui/components';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { Icon } from '../../ui/icons';
 import { checkRunTexts, RunFields, textsFromRun } from './RunFields';
 import type { RunTexts } from './RunFields';
 
-const BACK = { path: 'training/verlauf', label: 'Verlauf' };
 
 function Editor({ run, onDone }: { run: Run; onDone: () => void }) {
   const [texts, setTexts] = useState<RunTexts>(() => textsFromRun(run));
@@ -57,10 +56,11 @@ function Detail({ run, unitName }: { run: Run; unitName: string }) {
   const today = useToday();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const back = useBackTarget();
 
   const remove = async () => {
     await deleteRun(run.id);
-    navigate('training/verlauf');
+    navigate(back.path);
   };
 
   return (
@@ -68,7 +68,7 @@ function Detail({ run, unitName }: { run: Run; unitName: string }) {
       <PageHeader
         title={unitName}
         subtitle={formatLong(run.date, today)}
-        back={BACK}
+        back={back}
         actions={
           !editing && (
             <Button variant="plain" icon="pencil" onClick={() => setEditing(true)}>
@@ -138,6 +138,7 @@ function Detail({ run, unitName }: { run: Run; unitName: string }) {
 
 /** Ein gespeicherter Lauf: Werte ansehen, bearbeiten, löschen. */
 export function RunDetail({ id }: { id: string }) {
+  const back = useBackTarget();
   const runs = useQuery('runs', loadRuns);
   const { data: core } = useQuery('core', loadCore);
   const found = runs.data?.find((r) => r.id === id);
@@ -146,7 +147,7 @@ export function RunDetail({ id }: { id: string }) {
   if (!found) {
     return (
       <main class="screen">
-        <PageHeader title="Lauf" back={BACK} />
+        <PageHeader title="Lauf" back={back} />
         <p class="hint">Diesen Lauf gibt es nicht mehr.</p>
         <a class="text-link" href={href('training/verlauf')}>
           Zum Verlauf

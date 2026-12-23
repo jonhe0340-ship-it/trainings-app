@@ -643,15 +643,6 @@ a.btn-secondary.btn-block {
   }
 }
 
-.check-skipped {
-  border-style: dashed;
-  color: var(--text-3);
-}
-
-.check-missed {
-  border-color: var(--warn);
-}
-
 .check:disabled {
   opacity: 0.4;
   cursor: default;

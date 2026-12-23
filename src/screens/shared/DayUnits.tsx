@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
 import { UnitMenuSheet } from './UnitMenuSheet';
-import { clearEntry, markDone, restoreEntry } from '../../db/repo';
 import type { CoreData } from '../../db/repo';
 import { loadTemplates } from '../../db/templateRepo';
 import { loadRuns } from '../../db/runRepo';
@@ -13,7 +12,6 @@ import { formatDuration, workoutDuration, workoutVolume } from '../../domain/wor
 import { StartSheet } from '../training/StartSheet';
 import { useQuery } from '../../hooks/useQuery';
 import { href } from '../../router';
-import { showUndo } from '../../ui/toast';
 import { formatDayMonth, formatNumeric, formatTime, toDateKey } from '../../domain/dates';
 import { makeEntryLookup, unitOutcome } from '../../domain/outcomes';
 import type { Outcome } from '../../domain/outcomes';
@@ -185,56 +183,21 @@ function UnitRow({
   onSkip?: () => void;
   onStart: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const future = p.outcome === 'future';
-  // Kraft: kein Abhak-Kreis (zu leicht aus Versehen getroffen) – erledigt durch „Training starten“ und Beenden;
-  // Löschen, Neu anfangen und Überspringen im ⋯-Menü.
-  const kraft = p.unit.kind === 'kraft';
-  const linked = p.entry?.workoutId ? workouts.find((w) => w.id === p.entry?.workoutId) : undefined;
+  const workout = p.entry?.workoutId ? workouts.find((w) => w.id === p.entry?.workoutId) : undefined;
+  const run = p.entry?.runId ? runs.find((r) => r.id === p.entry?.runId) : undefined;
   const done = p.entry?.status === 'done';
   const skipped = p.entry?.status === 'skipped';
+  // Krafttraining heute: nur über „Training starten“. Sonst geht „Als erledigt eintragen“ im Menü.
+  const canMark = !done && (date < today || (date === today && p.unit.kind !== 'kraft'));
   // Menü nur, wenn es etwas anzubieten hat
-  const hasMenu = done || onSkip !== undefined || (!p.entry && date < today);
-
-  const toggle = async () => {
-    setBusy(true);
-    const previous = p.entry;
-    const name = p.unit.name;
-    try {
-      if (done) {
-        await clearEntry(date, p.unit.id);
-        // Die ursprüngliche Uhrzeit ginge sonst verloren – daher „Rückgängig“.
-        showUndo(`${name}: Abhaken zurückgenommen`, () => restoreEntry(date, p.unit.id, previous));
-      } else {
-        await markDone(date, p.unit.id);
-        if (previous) showUndo(`${name} abgehakt`, () => restoreEntry(date, p.unit.id, previous));
-      }
-    } catch {
-      // Fehler wird oben angezeigt.
-    } finally {
-      setBusy(false);
-    }
-  };
+  const hasMenu = done || canMark || onSkip !== undefined;
 
   const state = done ? 'done' : skipped ? 'skipped' : p.outcome === 'missed' ? 'missed' : 'open';
 
   return (
     <li class={`unit-row state-${state}`} data-unit={p.unit.id} style={{ '--unit': p.unit.color }}>
-      {/* Kraft: kein Kreis – Stand steht im Text, alles Weitere im ⋯-Menü */}
-      {kraft ? null : (
-        <button
-          type="button"
-          class={`check check-${state}`}
-          aria-pressed={done}
-          aria-label={done ? `${p.unit.name}: Abhaken zurücknehmen` : `${p.unit.name} abhaken`}
-          disabled={future || busy}
-          onClick={toggle}
-        >
-          {done && <Icon name="check" size={22} />}
-          {skipped && <Icon name="skip" size={20} />}
-        </button>
-      )}
       <div class="unit-main">
         <div class="unit-name">
           <ColorDot color={p.unit.color} />
@@ -243,38 +206,28 @@ function UnitRow({
         <div class="unit-status">{statusText(p, date)}</div>
         <UnitActions p={p} date={date} today={today} templates={templates} workouts={workouts} runs={runs} onStart={onStart} />
       </div>
-      {kraft
-        ? hasMenu && (
-            <button
-              type="button"
-              class="icon-btn"
-              aria-label={`${p.unit.name}: Optionen`}
-              title="Optionen"
-              disabled={future}
-              onClick={() => setMenu(true)}
-            >
-              <Icon name="more" />
-            </button>
-          )
-        : onSkip && (
-            <button
-              type="button"
-              class="icon-btn"
-              aria-label={skipped ? `${p.unit.name}: Überspringen bearbeiten` : `${p.unit.name} überspringen`}
-              title="Überspringen"
-              disabled={future || busy}
-              onClick={onSkip}
-            >
-              <Icon name="skip" />
-            </button>
-          )}
+      {/* Kein Abhak-Kreis (zu leicht aus Versehen getroffen): Alles Weitere steht im ⋯-Menü. */}
+      {hasMenu && (
+        <button
+          type="button"
+          class="icon-btn"
+          aria-label={`${p.unit.name}: Optionen`}
+          title="Optionen"
+          disabled={future}
+          onClick={() => setMenu(true)}
+        >
+          <Icon name="more" />
+        </button>
+      )}
       {menu && (
         <UnitMenuSheet
           unit={p.unit}
           date={date}
           today={today}
           entry={p.entry}
-          workout={linked}
+          workout={workout}
+          run={run}
+          canMark={canMark}
           onSkip={onSkip}
           onStart={onStart}
           onClose={() => setMenu(false)}
@@ -284,7 +237,7 @@ function UnitRow({
   );
 }
 
-/** Liste der Einheiten eines Tages mit Abhaken, Überspringen und „Plan ändern“. */
+/** Liste der Einheiten eines Tages mit Starten, ⋯-Menü und „Plan ändern“. */
 export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey; today: DateKey }) {
   const units = useMemo(() => plannedUnitsFor(core, date, today), [core, date, today]);
   const { data: templates } = useQuery('templates', loadTemplates);
@@ -349,7 +302,7 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
           ))}
         </ul>
       )}
-      {date > today && units.length > 0 && <p class="hint">Zukünftige Tage können erst an dem Tag abgehakt werden.</p>}
+      {date > today && units.length > 0 && <p class="hint">Zukünftige Tage können erst an dem Tag eingetragen werden.</p>}
       {!beforeStart && (
         <div class="day-footer">
           <span class="day-note">{changed ? 'Nur für diesen Tag geändert' : ''}</span>

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { check, openAt, skip, streakValue, touchProblems, uncheckKraft, unitRow } from './helpers';
+import { check, openAt, openMenu, skip, streakValue, touchProblems, unitRow } from './helpers';
 
 // Montag, 14.12.2026, 9 Uhr: Push + Bauch geplant
 const MONDAY = '2026-12-14T09:00:00';
@@ -41,11 +41,11 @@ test.describe('Abhaken und Überspringen', () => {
     await check(page, 'Bauch');
     await expect(streakValue(page)).toHaveText('1 Tag');
 
-    // Zurücknehmen (Kraft: nur über das ⋯-Menü mit Rückfrage)
-    await uncheckKraft(page, 'Bauch');
+    // Zurücknehmen (nur über das ⋯-Menü)
+    await openMenu(page, 'Bauch', 'Rückgängig machen');
     await expect(unitRow(page, 'bauch')).toContainText('Offen');
     await expect(streakValue(page)).toHaveText('1 Tag'); // Push zählt weiter
-    await uncheckKraft(page, 'Push');
+    await openMenu(page, 'Push', 'Rückgängig machen');
     await expect(streakValue(page)).toHaveText('0 Tage');
   });
 
@@ -250,11 +250,11 @@ test.describe('Datensicherheit', () => {
         throw new DOMException('Speicher voll', 'QuotaExceededError');
       };
     });
-    await page.getByRole('button', { name: 'Intervalle abhaken', exact: true }).click();
+    await openMenu(page, 'Intervalle', 'Als erledigt eintragen');
     const alert = page.locator('.error-item');
     await expect(alert).toContainText('Speichern fehlgeschlagen: Abhaken');
     await expect(alert).toContainText('Der Speicher des Geräts ist voll');
-    await expect(page.getByRole('button', { name: 'Intervalle abhaken', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(unitRow(page, 'intervalle')).toContainText('Offen');
     await alert.getByRole('button', { name: 'OK' }).click();
     await expect(alert).toHaveCount(0);
   });

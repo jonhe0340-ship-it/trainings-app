@@ -93,6 +93,18 @@ export function updateRun(id: string, input: RunInput, now: number = Date.now())
 }
 
 /** Löscht einen Lauf. Die Einheit bleibt abgehakt, nur die Verknüpfung entfällt. */
+/** Lauf löschen und die Einheit des Tages wieder öffnen – in einem Schritt (⋯-Menü auf Heute). */
+export function deleteRunAndEntry(id: string): Promise<void> {
+  return write('Lauf löschen', ['runs', 'entries'], async (tx) => {
+    const existing = await tx.objectStore('runs').get(id);
+    if (!existing) return;
+    await tx.objectStore('runs').delete(id);
+    const entries = tx.objectStore('entries');
+    const entry = await entries.index('dateUnit').get([existing.date, existing.unitTypeId]);
+    if (entry?.runId === id) await entries.delete(entry.id);
+  });
+}
+
 export function deleteRun(id: string): Promise<void> {
   return write('Lauf löschen', ['runs', 'entries'], async (tx) => {
     const existing = await tx.objectStore('runs').get(id);
