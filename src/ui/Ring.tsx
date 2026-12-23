@@ -12,7 +12,7 @@ export function ProgressRing({ done, total, size = 58 }: { done: number; total: 
       class={`ring${complete ? ' complete' : ''}`}
       style={{ width: `${size}px`, height: `${size}px` }}
       role="img"
-      aria-label={`${done} von ${total} Einheiten erledigt`}
+      aria-label={`${done} von ${total} Aufgaben erledigt`}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle class="ring-track" cx={size / 2} cy={size / 2} r={r} stroke-width={stroke} fill="none" />

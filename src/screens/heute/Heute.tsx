@@ -18,7 +18,7 @@ import { DayUnits, plannedUnitsFor } from '../shared/DayUnits';
 import { GoalsCard, WeekDoneCard } from '../shared/GoalsCard';
 import { DoneCard, NextUp, WeekStrip } from './Overview';
 import { ActiveWeeksCard, StreakCard } from './Streaks';
-import { ANCHOR_NOTE, ANCHOR_UNITS, DoneTasks, OpenTasks, ScoreRow } from './TodayCheck';
+import { ANCHOR_NOTE, ANCHOR_UNITS, DoneTasks, OpenTasks, ScoreRow, taskProgress } from './TodayCheck';
 
 function BackupReminder({ core }: { core: CoreData }) {
   const now = Date.now();
@@ -78,6 +78,7 @@ export function Heute() {
   const mode = modeAt(core.settings.trainingModes, today);
   const monday = startOfWeek(today);
   const todayNote = notes?.find((n) => n.date === today);
+  const tasks = taskProgress(core, today, todayNote);
 
   return (
     <main class="screen">
@@ -85,7 +86,7 @@ export function Heute() {
         kicker={greeting(new Date().getHours())}
         title="Heute"
         subtitle={formatLong(today, today)}
-        actions={progress.total > 0 && <ProgressRing done={progress.done} total={progress.total} />}
+        actions={notes && <ProgressRing done={tasks.done} total={tasks.total} />}
       />
       {notes && <ScoreRow today={today} notes={notes} />}
       {notes && <OpenTasks core={core} today={today} note={todayNote} />}

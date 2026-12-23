@@ -20,6 +20,8 @@ export function UnitMenuSheet({
   workout,
   run,
   canMark,
+  onEditPlan,
+  editLabel,
   onSkip,
   onStart,
   onClose,
@@ -34,6 +36,9 @@ export function UnitMenuSheet({
   run: Run | undefined;
   /** Darf ohne Training bzw. Lauf als erledigt eingetragen werden. */
   canMark: boolean;
+  /** Einheiten dieses Tages ändern, z. B. diese herausnehmen. Dadurch ist das Menü nie leer. */
+  onEditPlan?: () => void;
+  editLabel: string;
   onSkip?: () => void;
   onStart: () => void;
   onClose: () => void;
@@ -125,6 +130,18 @@ export function UnitMenuSheet({
             }}
           >
             {entry?.status === 'skipped' ? 'Überspringen bearbeiten' : 'Überspringen'}
+          </Button>
+        )}
+        {!done && onEditPlan && (
+          <Button
+            icon="pencil"
+            block
+            onClick={() => {
+              onClose();
+              onEditPlan();
+            }}
+          >
+            {editLabel}
           </Button>
         )}
       </div>

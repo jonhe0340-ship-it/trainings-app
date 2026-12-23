@@ -37,6 +37,11 @@ test.describe('Trainingsmodus', () => {
     await expect(unitRow(page, 'push')).toHaveCount(0);
     await addUnit(page, 'Pull');
     await expect(unitRow(page, 'pull')).toBeVisible();
+    // Auch ohne Plan gibt es bei offenen Krafttrainings das ⋯-Menü
+    await page.getByRole('button', { name: 'Pull: Optionen' }).click();
+    await page.getByRole('dialog', { name: 'Pull' }).getByRole('button', { name: 'Einheiten ändern' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
     await check(page, 'Pull');
 
     await expect(streakValue(page)).toHaveText('1 Tag');

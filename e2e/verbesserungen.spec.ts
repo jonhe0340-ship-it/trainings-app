@@ -26,7 +26,7 @@ test.describe('Heute auf einen Blick', () => {
   test('Begrüßung, Tagesring, Wochenstreifen und „Tag geschafft“', async ({ page }) => {
     await openAt(page, MONDAY);
     await expect(page.locator('.page-kicker')).toHaveText('Guten Morgen');
-    await expect(ring(page)).toHaveAttribute('aria-label', '0 von 2 Einheiten erledigt');
+    await expect(ring(page)).toHaveAttribute('aria-label', '0 von 2 Aufgaben erledigt');
 
     const strip = page.getByRole('navigation', { name: 'Diese Woche' });
     await expect(strip.getByRole('link')).toHaveCount(7);
@@ -34,12 +34,12 @@ test.describe('Heute auf einen Blick', () => {
     await expect(strip.getByRole('link', { name: 'Samstag, 19. Dez.: Ruhetag' })).toBeVisible();
 
     await check(page, 'Push');
-    await expect(ring(page)).toHaveAttribute('aria-label', '1 von 2 Einheiten erledigt');
+    await expect(ring(page)).toHaveAttribute('aria-label', '0 von 2 Aufgaben erledigt'); // Bauch fehlt noch
     await expect(strip.getByRole('link', { name: 'Montag, 14. Dez.: teilweise erledigt' })).toBeVisible();
     await expect(page.getByText('Tag geschafft')).toHaveCount(0);
 
     await check(page, 'Bauch');
-    await expect(ring(page)).toHaveAttribute('aria-label', '2 von 2 Einheiten erledigt');
+    await expect(ring(page)).toHaveAttribute('aria-label', '1 von 2 Aufgaben erledigt');
     await expect(page.getByText('Tag geschafft')).toBeVisible();
     await expect(strip.getByRole('link', { name: 'Montag, 14. Dez.: alles erledigt' })).toBeVisible();
 
@@ -51,7 +51,7 @@ test.describe('Heute auf einen Blick', () => {
   test('„Als Nächstes“ zeigt den nächsten Trainingstag, auch am Ruhetag', async ({ page }) => {
     await openAt(page, SATURDAY);
     await expect(page.locator('.page-kicker')).toHaveText('Guten Abend');
-    await expect(ring(page)).toHaveCount(0); // Ruhetag: kein Ring
+    await expect(ring(page)).toHaveAttribute('aria-label', '1 von 2 Aufgaben erledigt'); // Ruhetag zählt als erledigt
     const next = page.locator('.next-card');
     await expect(next).toContainText('Morgen');
     await expect(next).toContainText('Long Run');

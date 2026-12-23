@@ -101,3 +101,32 @@ test('Update: Hinweis „Neue Version verfügbar“, nach „Jetzt laden“ sind
   });
   expect(after).toBe(before);
 });
+
+test('Update: liegt die neue Version schon bereit, reicht einfaches Neuladen', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+  const swFile = fileURLToPath(new URL('../dist/sw.js', import.meta.url));
+  const original = readFileSync(swFile, 'utf8');
+  writeFileSync(swFile, original + '\n// neue Version ' + Date.now());
+  try {
+    await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      await reg?.update();
+    });
+    await expect(page.locator('.update-banner')).toBeVisible();
+    // Statt „Jetzt laden“ nur neu laden: Die App übernimmt die neue Version selbst und lädt noch einmal
+    await page.reload();
+    await expect
+      .poll(() => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration())?.waiting).catch(() => false))
+      .toBe(true);
+    await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible();
+    await expect(page.locator('.update-banner')).toHaveCount(0);
+  } finally {
+    writeFileSync(swFile, original);
+  }
+});

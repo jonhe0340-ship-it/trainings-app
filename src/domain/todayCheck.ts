@@ -10,11 +10,12 @@ export function wellbeingDone(note: DayNote | undefined): boolean {
 }
 
 /**
- * Training gilt als eingetragen, sobald es für heute irgendeinen Eintrag gibt
- * (erledigt oder übersprungen) oder der Tag als krank/verletzt markiert ist.
+ * Training gilt als eingetragen, sobald jede geplante Einheit von heute einen Eintrag hat (erledigt oder
+ * übersprungen) oder der Tag als krank/verletzt markiert ist. Ohne Geplantes reicht irgendein Eintrag.
  */
-export function trainingDone(todayEntries: readonly Entry[], note: DayNote | undefined): boolean {
-  return todayEntries.length > 0 || note?.sick !== undefined;
+export function trainingDone(todayEntries: readonly Entry[], note: DayNote | undefined, plannedIds: readonly string[] = []): boolean {
+  if (note?.sick !== undefined) return true;
+  return todayEntries.length > 0 && plannedIds.every((id) => todayEntries.some((e) => e.unitTypeId === id));
 }
 
 /**

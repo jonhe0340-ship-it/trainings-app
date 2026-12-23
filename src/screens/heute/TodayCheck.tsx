@@ -24,7 +24,8 @@ interface Task {
 function tasksFor(core: CoreData, today: DateKey, note: DayNote | undefined): Task[] {
   const entries = core.entries.filter((e) => e.date === today);
   // Ruhetag laut Plan: nichts abzuhaken – zählt als erledigt (wer trotzdem trainiert, trägt es unten ein).
-  const restDay = !isFreeDay(core, today) && plannedUnitsFor(core, today, today).length === 0;
+  const planned = plannedUnitsFor(core, today, today).map((p) => p.unit.id);
+  const restDay = !isFreeDay(core, today) && planned.length === 0;
   return [
     {
       id: 'befinden',
@@ -40,9 +41,15 @@ function tasksFor(core: CoreData, today: DateKey, note: DayNote | undefined): Ta
       hint: restDay && entries.length === 0 ? 'Heute ist kein Training geplant' : 'Training starten oder Lauf eintragen',
       icon: 'training',
       anchor: ANCHOR_UNITS,
-      done: restDay || trainingDone(entries, note),
+      done: restDay || trainingDone(entries, note, planned),
     },
   ];
+}
+
+/** Zahl im Kreis oben rechts: dieselben Aufgaben wie in „Heute noch“ und „Heute erledigt“. */
+export function taskProgress(core: CoreData, today: DateKey, note: DayNote | undefined): { done: number; total: number } {
+  const tasks = tasksFor(core, today, note);
+  return { done: tasks.filter((t) => t.done).length, total: tasks.length };
 }
 
 function jump(anchor: string) {

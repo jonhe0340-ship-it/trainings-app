@@ -113,7 +113,10 @@ test.describe('Abhaken und Überspringen', () => {
   test('zukünftige Tage sind nur ansehbar', async ({ page }) => {
     await openAt(page, MONDAY, '#/tag/2026-12-17');
     await expect(page.getByText('Zukünftiger Tag')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Push: Optionen' })).toBeDisabled();
+    // Menü bietet nur „Plan ändern“
+    await page.getByRole('button', { name: 'Push: Optionen' }).click();
+    await expect(page.getByRole('dialog', { name: 'Push' }).locator('.sheet-actions button')).toHaveText(['Plan ändern']);
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Push abhaken', exact: true })).toHaveCount(0);
   });
 });

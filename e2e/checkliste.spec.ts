@@ -11,6 +11,8 @@ test('Checkliste oben auf Heute: springt hin, wandert erledigt nach unten; Befin
   const open = page.locator('.tc-open');
   await expect(open.locator('.tc-label')).toHaveText(['Eintragen, wie es dir geht', 'Trainieren']);
   await expect(page.locator('.tc-done')).toHaveCount(0);
+  const ring = page.locator('.ring');
+  await expect(ring).toHaveText('0/2');
   expect(await touchProblems(page)).toEqual([]);
 
   // Antippen springt zur Tagesnotiz
@@ -28,11 +30,17 @@ test('Checkliste oben auf Heute: springt hin, wandert erledigt nach unten; Befin
   await expect(score).toHaveAttribute('aria-label', 'Befinden: heute 54, gestern 100 von 100');
   await expect(score.locator('.wb-ring-gross .wb-ring-number')).toHaveText('54');
 
-  // Training: irgendein Eintrag reicht
+  await expect(ring).toHaveText('1/2');
+
+  // Training: erledigt, wenn alle geplanten Einheiten eingetragen sind
   await open.getByRole('button', { name: 'Trainieren' }).click();
   await expect(page.locator('#heute-einheiten')).toBeInViewport();
   await check(page, 'Push');
+  await check(page, 'Beine');
+  await expect(open.locator('.tc-label')).toHaveText(['Trainieren']); // Bauch fehlt noch
+  await check(page, 'Bauch');
   await expect(page.locator('.tc-open')).toHaveCount(0);
+  await expect(ring).toHaveAttribute('aria-label', '2 von 2 Aufgaben erledigt');
   await expect(page.locator('.tc-done .tc-label')).toHaveText(['Eintragen, wie es dir geht', 'Trainieren']);
 
   // Am nächsten Tag ist die Liste wieder offen

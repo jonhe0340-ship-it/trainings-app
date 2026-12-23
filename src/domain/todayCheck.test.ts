@@ -12,10 +12,12 @@ describe('Tages-Checkliste', () => {
     expect(wellbeingDone(note({ sleepHours: 0, mood: 1, energy: 1 }))).toBe(true);
   });
 
-  it('Training: jeder Eintrag zählt, auch übersprungen oder krank', () => {
+  it('Training: alles Geplante eingetragen, auch übersprungen oder krank', () => {
     expect(trainingDone([], undefined)).toBe(false);
     expect(trainingDone([], note({ mood: 3 }))).toBe(false);
     expect(trainingDone([entry], undefined)).toBe(true);
+    expect(trainingDone([entry], undefined, ['push'])).toBe(true);
+    expect(trainingDone([entry], undefined, ['push', 'bauch'])).toBe(false); // Bauch fehlt noch
     expect(trainingDone([], note({ sick: 'verletzt' }))).toBe(true);
   });
 });

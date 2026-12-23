@@ -2,8 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { registerSW } from 'virtual:pwa-register';
 
 /*
- * Service Worker: macht die App offline nutzbar. Neue Versionen werden erst nach Bestätigung
- * aktiviert („Neu laden“), damit nichts mitten im Training neu startet.
+ * Service Worker: macht die App offline nutzbar. Kommt eine neue Version, während die App offen ist, wird
+ * sie erst nach „Jetzt laden“ aktiviert, damit nichts mitten im Training neu startet. Liegt sie beim
+ * Öffnen oder Neuladen schon bereit, wird sie sofort übernommen.
  *
  * iOS lässt eine Home-Bildschirm-App oft nur im Hintergrund schlafen. Deshalb wird nicht nur beim Start,
  * sondern jedes Mal nach einer neuen Version gesucht, wenn die App wieder in den Vordergrund kommt
@@ -22,8 +23,10 @@ let needRefresh = false;
 let update: ((reload?: boolean) => Promise<void>) | null = null;
 const listeners = new Set<(v: boolean) => void>();
 
-export function initPwa(): void {
+export async function initPwa(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
+  const existing = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+  let readyAtStart = Boolean(existing?.waiting);
   update = registerSW({
     immediate: true,
     onRegisteredSW(_url, registration) {
@@ -41,10 +44,34 @@ export function initPwa(): void {
       window.addEventListener('online', check);
     },
     onNeedRefresh() {
-      needRefresh = true;
-      for (const l of listeners) l(true);
+      if (readyAtStart) {
+        // Nur ein Versuch: Klappt es nicht, erscheint der Hinweis mit „Jetzt laden“.
+        readyAtStart = false;
+        activate(showHint);
+        return;
+      }
+      showHint();
     },
   });
+}
+
+function showHint(): void {
+  needRefresh = true;
+  for (const l of listeners) l(true);
+}
+
+/** Neue Version übernehmen und neu laden; `onStuck`, wenn das iPhone sie nach 4 Sekunden noch nicht aktiviert hat. */
+function activate(onStuck: () => void): void {
+  const stuck = setTimeout(onStuck, 4000);
+  navigator.serviceWorker.addEventListener(
+    'controllerchange',
+    () => {
+      clearTimeout(stuck);
+      location.reload();
+    },
+    { once: true },
+  );
+  void update?.(true);
 }
 
 export function useNeedRefresh(): boolean {
@@ -59,5 +86,6 @@ export function useNeedRefresh(): boolean {
 }
 
 export function applyUpdate(): void {
-  void update?.(true);
+  // Notfalls trotzdem neu laden: Beim Start wird die bereitliegende Version dann übernommen.
+  activate(() => location.reload());
 }

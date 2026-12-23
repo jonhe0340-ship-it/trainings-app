@@ -171,6 +171,8 @@ function UnitRow({
   workouts,
   runs,
   onSkip,
+  onEditPlan,
+  editLabel,
   onStart,
 }: {
   p: PlannedUnit;
@@ -181,6 +183,9 @@ function UnitRow({
   runs: readonly Run[];
   /** Fehlt ohne Wochenplan: dort gibt es nichts zu überspringen. */
   onSkip?: () => void;
+  /** Öffnet „Plan ändern“ für diesen Tag; fehlt vor dem Startdatum. */
+  onEditPlan?: () => void;
+  editLabel: string;
   onStart: () => void;
 }) {
   const [menu, setMenu] = useState(false);
@@ -191,8 +196,6 @@ function UnitRow({
   const skipped = p.entry?.status === 'skipped';
   // Krafttraining heute: nur über „Training starten“. Sonst geht „Als erledigt eintragen“ im Menü.
   const canMark = !done && (date < today || (date === today && p.unit.kind !== 'kraft'));
-  // Menü nur, wenn es etwas anzubieten hat
-  const hasMenu = done || canMark || onSkip !== undefined;
 
   const state = done ? 'done' : skipped ? 'skipped' : p.outcome === 'missed' ? 'missed' : 'open';
 
@@ -207,18 +210,9 @@ function UnitRow({
         <UnitActions p={p} date={date} today={today} templates={templates} workouts={workouts} runs={runs} onStart={onStart} />
       </div>
       {/* Kein Abhak-Kreis (zu leicht aus Versehen getroffen): Alles Weitere steht im ⋯-Menü. */}
-      {hasMenu && (
-        <button
-          type="button"
-          class="icon-btn"
-          aria-label={`${p.unit.name}: Optionen`}
-          title="Optionen"
-          disabled={future}
-          onClick={() => setMenu(true)}
-        >
-          <Icon name="more" />
-        </button>
-      )}
+      <button type="button" class="icon-btn" aria-label={`${p.unit.name}: Optionen`} title="Optionen" onClick={() => setMenu(true)}>
+        <Icon name="more" />
+      </button>
       {menu && (
         <UnitMenuSheet
           unit={p.unit}
@@ -228,7 +222,9 @@ function UnitRow({
           workout={workout}
           run={run}
           canMark={canMark}
-          onSkip={onSkip}
+          onEditPlan={onEditPlan}
+          editLabel={editLabel}
+          onSkip={future ? undefined : onSkip}
           onStart={onStart}
           onClose={() => setMenu(false)}
         />
@@ -293,6 +289,8 @@ export function DayUnits({ core, date, today }: { core: CoreData; date: DateKey;
               templates={(templates ?? []).filter((t) => t.unitTypeId === p.unit.id)}
               workouts={workouts ?? []}
               runs={runs ?? []}
+              onEditPlan={beforeStart ? undefined : () => setEditing(true)}
+              editLabel={free ? 'Einheiten ändern' : 'Plan ändern'}
               onSkip={
                 // Ohne Plan gibt es nichts zu überspringen – vorhandene Einträge bleiben bearbeitbar.
                 !free || (p.entry?.status === 'skipped' && !p.entry.sickDay) ? () => setSkipFor(p.unit.id) : undefined
