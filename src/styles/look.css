@@ -1,0 +1,131 @@
+/*
+ * Look der App: Lichtschein im Hintergrund, feine Leuchtkanten, Verläufe, Technik-Ziffern.
+ * Steht bewusst zuletzt; Aufbau und Abstände bleiben in den übrigen Dateien.
+ */
+
+/* ---------- Hintergrund ---------- */
+
+body {
+  background: transparent; /* Farbe kommt von html, dazwischen liegt der Lichtschein */
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 46% at 100% 0%, var(--aura-1), transparent 70%),
+    radial-gradient(80% 42% at 0% 26%, var(--aura-2), transparent 70%);
+}
+
+/* ---------- Titel ---------- */
+
+.page-header h1 {
+  width: fit-content;
+  max-width: 100%;
+  background: linear-gradient(100deg, var(--text) 45%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.page-kicker,
+.section-title,
+.tc-title {
+  font-family: var(--font-tech);
+  letter-spacing: 0.08em;
+}
+.page-kicker {
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.section-title::before {
+  content: '';
+  flex: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--grad);
+  box-shadow: 0 0 8px var(--glow);
+}
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), transparent);
+}
+
+/* ---------- Ziffern ---------- */
+
+.pt-score-big,
+.wb-ring-number,
+.ring-label,
+.rest-time,
+.day-number,
+.history-num,
+.ws-num,
+.bf-corr-r {
+  font-family: var(--font-tech);
+  letter-spacing: -0.03em;
+}
+
+/* ---------- Flächen ---------- */
+
+.card,
+.stat-tile,
+.streak-tile:not(.is-active),
+.bf-corr {
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%);
+}
+.chip {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.chip-done {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.unit-row::before {
+  opacity: 1;
+  box-shadow: 0 0 12px var(--unit, transparent);
+}
+.sheet {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent) 45%, transparent), 0 -10px 40px var(--glow);
+}
+
+/* ---------- Leuchtende Akzente ---------- */
+
+.btn-primary:not(:disabled),
+.unit-action.is-primary,
+.resume-bar,
+.rest-btn.rest-end,
+.done-icon,
+.day-row.is-today .day-number {
+  background: var(--grad);
+}
+.btn-primary:not(:disabled),
+.unit-action.is-primary,
+.resume-bar {
+  box-shadow: 0 4px 18px -4px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.progress-bar,
+.rest-fill,
+.bf-bar-row:not(.is-few) .bf-bar-fill {
+  background: var(--grad);
+}
+.ring-value,
+.wb-ring-value,
+.chart-line,
+.tabbar a[aria-current='page'] .icon {
+  filter: drop-shadow(0 0 5px var(--glow));
+}
+.ws-day.is-today {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.rest-bar.is-over .rest-end {
+  background: var(--on-accent);
+}

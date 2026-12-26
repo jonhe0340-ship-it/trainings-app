@@ -14,7 +14,7 @@ export function Tag({ date }: { date: string }) {
   const today = useToday();
   const { data: core } = useQuery('core', loadCore);
   const valid = isDateKey(date);
-  const back = { path: valid ? `woche/${startOfWeek(date)}` : 'woche', label: 'Woche' };
+  const back = valid ? `woche/${startOfWeek(date)}` : 'woche';
   const swipe = useSwipe((dir) => valid && navigate(`tag/${addDays(date, dir === 'left' ? 1 : -1)}`));
 
   if (!valid) {

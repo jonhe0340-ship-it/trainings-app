@@ -10,8 +10,18 @@ function currentPath(): string {
   return hash.split('?')[0].replace(/\/+$/, '');
 }
 
-/** Seite davor; leer direkt nach dem Öffnen der App. */
-let previousPath = '';
+/*
+ * Jeder Verlaufseintrag trägt in history.state seine Nummer (0 = Seite beim Öffnen der App).
+ * So weiß „Zurück“ auch nach einem Neuladen, ob es davor noch eine Seite dieser App gibt.
+ */
+let position = 0;
+
+function numberEntry(next: number): void {
+  const n = (history.state as { n?: number } | null)?.n;
+  position = n ?? next;
+  if (n === undefined) history.replaceState({ n: position }, '');
+}
+numberEntry(0);
 
 const scrollPositions = new Map<string, number>();
 
@@ -23,7 +33,7 @@ export function useRoute(): string[] {
     let shown = currentPath();
     const onChange = () => {
       scrollPositions.set(shown, window.scrollY);
-      if (shown !== currentPath()) previousPath = shown;
+      numberEntry(position + 1);
       shown = currentPath();
       setPath(shown);
       const y = scrollPositions.get(shown) ?? 0;
@@ -36,33 +46,22 @@ export function useRoute(): string[] {
   return path ? path.split('/') : [];
 }
 
-export interface BackTarget {
-  path: string;
-  label: string;
-}
-
-/**
- * Zurück-Ziel für Seiten, die von mehreren Stellen aus geöffnet werden (Training, Lauf):
- * dorthin, wo man herkam – im Zweifel zur Startseite.
- */
-export function backTargetFor(previous: string): BackTarget {
-  if (previous === 'training/verlauf') return { path: previous, label: 'Verlauf' };
-  if (previous.startsWith('tag/')) return { path: previous, label: 'Tag' };
-  if (previous.startsWith('analyse/uebung/')) return { path: previous, label: 'Übung' };
-  if (previous === 'mehr/rekorde') return { path: previous, label: 'Rekorde' };
-  return { path: 'heute', label: 'Heute' };
-}
-
-/** Zurück-Ziel der gerade geöffneten Seite; bleibt gleich, solange sie offen ist. */
-export function useBackTarget(): BackTarget {
-  const [target] = useState(() => backTargetFor(previousPath));
-  return target;
-}
-
 export function href(path: string): string {
   return `#/${path.replace(/^\//, '')}`;
 }
 
 export function navigate(path: string): void {
   location.hash = href(path);
+}
+
+/** Zur neuen Seite, ohne dass „Zurück“ noch zur jetzigen führt (z. B. ausgefülltes Formular). */
+export function navigateReplace(path: string): void {
+  history.replaceState(history.state, '', href(path));
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
+/** Wirklich zur Seite davor. `fallback` nur, wenn die App direkt auf dieser Seite geöffnet wurde. */
+export function goBack(fallback: string): void {
+  if (position > 0) history.back();
+  else navigateReplace(fallback);
 }

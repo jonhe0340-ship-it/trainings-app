@@ -250,6 +250,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.waitForSelector('.bf-tile');
     await settled();
     await full(`${dir}/${scheme}-befinden.png`);
+    for (const [name, file] of [['Einflüsse', 'einfluesse'], ['Verlauf', 'verlauf'], ['Vergleich', 'vergleich']]) {
+      await page.getByRole('radio', { name, exact: true }).click();
+      await settled();
+      await full(`${dir}/${scheme}-befinden-${file}.png`);
+    }
     await page.goto('/#/heute');
     await page.waitForSelector('.dn-card');
     await page.locator('.dn-card').scrollIntoViewIfNeeded();

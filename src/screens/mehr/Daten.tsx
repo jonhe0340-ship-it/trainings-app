@@ -169,7 +169,7 @@ export function Daten() {
 
   return (
     <main class="screen">
-      <PageHeader title="Daten & Backup" back={{ path: 'mehr', label: 'Mehr' }} />
+      <PageHeader title="Daten & Backup" back="mehr" />
 
       {message && (
         <Banner tone="info" icon="check" title={message} />

@@ -1,5 +1,5 @@
 /*
- * Gestaltungs-Grundwerte. Ein Akzentton (Petrol), sonst Grautöne.
+ * Gestaltungs-Grundwerte. Akzent Türkis mit Verlauf nach Violett, sonst kühle Grautöne.
  * Dunkel: reines Schwarz als Hintergrund (OLED).
  */
 
@@ -8,14 +8,14 @@
   color-scheme: light;
   --bg: #f2f3f5;
   --surface: #ffffff;
-  --surface-2: #eef0f2;
+  --surface-2: #e9eef4;
   --text: #121417;
   --text-2: #565e66;
-  --text-3: #858c93;
-  --line: #e1e4e7;
+  --text-3: #69727c;
+  --line: #dfe5ec;
   --line-strong: #c5cbd1;
-  --accent: #0b7480;
-  --accent-soft: #dceff0;
+  --accent: #00707d;
+  --accent-soft: #d8f1f4;
   --on-accent: #ffffff;
   --danger: #c0352a;
   --danger-soft: #fbe7e5;
@@ -25,24 +25,28 @@
   /* Flamme der Streaks: einziger warmer Akzent */
   --flame: #e0702f;
   --flame-soft: #fdece0;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 14px rgba(16, 24, 40, 0.05);
+  --shadow: inset 0 0 0 1px rgba(20, 70, 110, 0.08), 0 6px 20px rgba(20, 50, 90, 0.07);
   --toast-bg: #1d2125;
   --toast-text: #f1f3f4;
   --toast-action: #6fd3dc;
+  --accent-2: #5a4fdc;
+  --glow: rgba(0, 130, 150, 0.22);
+  --aura-1: rgba(0, 190, 210, 0.16);
+  --aura-2: rgba(110, 90, 255, 0.12);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
   --bg: #000000;
-  --surface: #111214;
-  --surface-2: #1c1e21;
-  --text: #f1f3f4;
-  --text-2: #a2a9b0;
-  --text-3: #737b82;
-  --line: #24272b;
-  --line-strong: #3a3f45;
-  --accent: #3cb4bf;
-  --accent-soft: #0d2a2d;
+  --surface: #0b1017;
+  --surface-2: #17202b;
+  --text: #eef5f9;
+  --text-2: #a4b2bf;
+  --text-3: #7f8d9a;
+  --line: #1b2530;
+  --line-strong: #364452;
+  --accent: #35dbe4;
+  --accent-soft: #0a2c33;
   --on-accent: #001a1d;
   --danger: #ff6f63;
   --danger-soft: #2c1210;
@@ -51,19 +55,26 @@
   --backdrop: rgba(0, 0, 0, 0.6);
   --flame: #ff8f4d;
   --flame-soft: #2b170b;
-  --shadow: none;
+  --shadow: inset 0 0 0 1px rgba(120, 210, 255, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   /* Dunkle Fläche statt hellem Block auf OLED-Schwarz; abgesetzt durch Rahmen */
   --toast-bg: #24282c;
   --toast-text: #f1f3f4;
   --toast-action: #6fd3dc;
+  --accent-2: #8290ff;
+  --glow: rgba(53, 219, 228, 0.35);
+  --aura-1: rgba(30, 190, 210, 0.2);
+  --aura-2: rgba(110, 100, 255, 0.18);
 }
 
 :root {
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --radius: 14px;
+  /* Ziffern und kleine Titel: Technik-Schrift des iPhones */
+  --font-tech: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  --grad: linear-gradient(120deg, var(--accent), var(--accent-2));
+  --radius: 18px;
   --radius-sm: 10px;
   --tap: 44px;
-  --tabbar-h: 56px;
+  --tabbar-h: 68px;
   --rest-h: 76px;
   --resume-h: 64px;
   --safe-top: env(safe-area-inset-top, 0px);

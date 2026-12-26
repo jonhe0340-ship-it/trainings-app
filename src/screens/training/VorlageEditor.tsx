@@ -22,7 +22,6 @@ import { Button, IconButton, Loading, PageHeader, Section } from '../../ui/compo
 import { NumberField, SetNumberButton } from '../../ui/NumberField';
 import { showUndo } from '../../ui/toast';
 
-const BACK = { path: 'training', label: 'Training' };
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
   idle: 'Änderungen werden automatisch gespeichert',
@@ -164,7 +163,7 @@ function Editor({ initial, core, exerciseNames }: { initial: Template; core: Cor
 
   return (
     <main class="screen">
-      <PageHeader title={title} subtitle={STATUS_TEXT[status]} back={BACK} />
+      <PageHeader title={title} subtitle={STATUS_TEXT[status]} back="training" />
       <Section
         title="Übungen"
         footer="kg leer lassen = Körpergewicht; dann zählen die Wiederholungen. Satznummer antippen = Aufwärmsatz (A), zählt nicht fürs Volumen."
@@ -207,7 +206,7 @@ export function VorlageEditor({ id }: { id: string }) {
   if (!found) {
     return (
       <main class="screen">
-        <PageHeader title="Training nicht gefunden" back={BACK} />
+        <PageHeader title="Training nicht gefunden" back="training" />
         <p class="hint">Es wurde vielleicht gelöscht.</p>
       </main>
     );

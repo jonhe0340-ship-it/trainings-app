@@ -136,7 +136,7 @@ export function Einheiten() {
 
   return (
     <main class="screen">
-      <PageHeader title="Einheitstypen" back={{ path: 'mehr', label: 'Mehr' }} />
+      <PageHeader title="Einheitstypen" back="mehr" />
       <Section>
         <Card class="list-card">
           {active.map((t) => (

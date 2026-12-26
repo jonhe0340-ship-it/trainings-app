@@ -144,8 +144,11 @@ label {
   min-height: var(--tap);
   margin: 0 0 4px -8px;
   padding: 0 8px;
-  text-decoration: none;
+  border: 0;
+  background: none;
+  color: var(--accent);
   font-size: 17px;
+  cursor: pointer;
 }
 
 .section {
@@ -210,22 +213,25 @@ label {
 
 .tabbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: calc(var(--safe-left) + 10px);
+  right: calc(var(--safe-right) + 10px);
+  bottom: calc(var(--safe-bottom) * 0.6 + 8px);
   z-index: 20;
+  max-width: 620px;
+  margin: 0 auto;
   display: flex;
-  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  padding: 0 4px;
+  border-radius: 24px;
   background: var(--surface); /* Fallback für iOS < 16.2 */
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: var(--shadow), 0 8px 28px rgba(0, 0, 0, 0.18);
 }
 
 .tabbar a {
   flex: 1;
-  min-height: var(--tabbar-h);
+  min-height: 58px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1093,13 +1099,9 @@ a.btn-secondary.btn-block {
 }
 
 .segmented button.active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
-[data-theme='dark'] .segmented button.active {
-  background: var(--line-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 14px -4px var(--glow);
 }
 
 .field {
@@ -2272,13 +2274,9 @@ body:has(.resume-bar) .screen {
 }
 
 .seg-links a[aria-current='page'] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
-[data-theme='dark'] .seg-links a[aria-current='page'] {
-  background: var(--line-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 14px -4px var(--glow);
 }
 
 /* ---------- Verlauf ---------- */

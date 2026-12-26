@@ -19,18 +19,37 @@
 
 /* --- Kopf ----------------------------------------------------------------------- */
 
-.bf-period {
-  margin-bottom: 6px;
+.bf-views {
+  margin-bottom: 8px;
 }
-.bf-period .segmented button {
+.bf-views .segmented button {
   min-width: 0;
   padding: 0 4px;
   font-size: 14px;
 }
 .bf-range {
-  margin: 0 4px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 18px 4px;
   font-size: 14px;
   color: var(--text-3);
+}
+/* Schrift 16 px: sonst zoomt iOS beim Antippen */
+.bf-range .select-wrap {
+  flex: none;
+}
+.bf-period {
+  width: auto;
+  min-height: var(--tap);
+  padding: 0 38px 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .bf-muted {
@@ -206,7 +225,9 @@
   margin-bottom: 10px;
 }
 .bf-compare + .bf-compare {
-  margin-top: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .bf-compare .bf-small {
   margin: 2px 0 10px;
@@ -255,11 +276,6 @@
 
 /* --- e/f) Stufen --------------------------------------------------------------------------- */
 
-.bf-levels {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 .bf-level-head {
   display: flex;
   align-items: baseline;
@@ -273,12 +289,20 @@
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
-.bf-level.is-few,
 .bf-reason.is-few {
   opacity: 0.55;
 }
-.bf-level .bf-few {
-  display: block;
+.bf-level-table th,
+.bf-level-table td {
+  padding: 9px 4px;
+}
+.bf-level-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.bf-level-table .is-few {
+  color: var(--text-3);
+  opacity: 0.6;
 }
 .bf-stats {
   display: grid;
@@ -320,8 +344,8 @@
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-.bf-corr.is-few {
-  opacity: 0.6;
+.bf-missing {
+  margin: 10px 4px 0;
 }
 .bf-corr-head {
   display: flex;
@@ -358,7 +382,6 @@
 .bf-corr-fill.is-neg {
   background: var(--flame);
 }
-.bf-corr-keiner .bf-corr-fill,
 .bf-corr-schwach .bf-corr-fill {
   opacity: 0.55;
 }
@@ -625,4 +648,7 @@
   background: var(--surface-2);
   color: var(--text-2);
   border: 1px dashed var(--line-strong);
+}
+.bf-sub + .ef-list {
+  margin-top: 12px;
 }

@@ -48,7 +48,7 @@ function TimerSettingsView({
   };
   return (
     <main class="screen">
-      <PageHeader title="Pausen-Timer" back={{ path: "mehr", label: "Mehr" }} />
+      <PageHeader title="Pausen-Timer" back="mehr" />
       <Section
         title="Timer"
         footer={

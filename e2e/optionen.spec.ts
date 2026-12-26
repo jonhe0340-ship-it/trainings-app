@@ -56,7 +56,7 @@ test.describe('Einheiten auf Heute: kein Abhak-Kreis, ⋯-Menü', () => {
     await page.getByRole('button', { name: 'Lauf speichern' }).click();
     await expect(page.locator('.stat-tile', { hasText: 'Distanz' })).toContainText('6 km');
     // Zurück-Pfeil nach dem Eintragen: Heute
-    await page.locator('a.back-link', { hasText: 'Heute' }).click();
+    await page.locator('.back-link').click();
     await expect(page).toHaveURL(/#\/heute$/);
     await expect(row).toContainText('Erledigt');
 
@@ -69,23 +69,36 @@ test.describe('Einheiten auf Heute: kein Abhak-Kreis, ⋯-Menü', () => {
     await expect(page.locator('.run-history-row')).toHaveCount(0);
   });
 
-  test('Zurück-Pfeil im Training führt dorthin, wo man herkam', async ({ page }) => {
+  test('Zurück führt immer zur Seite davor, Schritt für Schritt', async ({ page }) => {
     await openAt(page, MONDAY);
     await seedWorkouts(page, [{ date: '2026-12-14', unit: 'push', title: 'Push', exercises: [['Bankdrücken', [[60, 8]]]] }]);
-    const back = page.locator('a.back-link');
+    const back = page.locator('.back-link');
     // Von Heute → zurück zu Heute, auch nach Bearbeiten
     await page.getByRole('link', { name: 'Push: Training ansehen' }).click();
     await page.getByRole('button', { name: 'Bearbeiten' }).click();
     await page.getByRole('button', { name: 'Fertig' }).click();
-    await expect(back).toHaveText('Heute');
     await back.click();
     await expect(page).toHaveURL(/#\/heute$/);
-    // Aus dem Verlauf → zurück zum Verlauf
-    await page.goto('/#/training/verlauf');
-    await page.locator('.history-row').click();
-    await expect(back).toHaveText('Verlauf');
-    // App direkt auf der Seite neu geöffnet → Heute
-    await page.reload();
-    await expect(back).toHaveText('Heute');
+    // Monatskalender → Tag → Training → derselbe Weg zurück (nicht „Woche“ oder „Heute“)
+    await page.goto('/#/woche/monat');
+    await page.locator('a[href="#/tag/2026-12-14"]').click();
+    await page.getByRole('link', { name: 'Push: Training ansehen' }).click();
+    await expect(page).toHaveURL(/#\/training\/verlauf\/.+/);
+    await page.reload(); // auch nach dem Neuladen
+    await back.click();
+    await expect(page).toHaveURL(/#\/tag\/2026-12-14$/);
+    await back.click();
+    await expect(page).toHaveURL(/#\/woche\/monat$/);
+    // Heute → Einstellung → zurück zu Heute statt „Mehr“
+    await page.goto('/#/heute');
+    await page.goto('/#/mehr/timer');
+    await back.click();
+    await expect(page).toHaveURL(/#\/heute$/);
+  });
+
+  test('Zurück ohne Seite davor: sinnvolle Übersicht', async ({ page }) => {
+    await openAt(page, MONDAY, '#/mehr/timer');
+    await page.locator('.back-link').click();
+    await expect(page).toHaveURL(/#\/mehr$/);
   });
 });

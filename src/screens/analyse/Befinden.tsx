@@ -61,6 +61,15 @@ import type { BfPeriod } from './befindenView';
 const METRIC_OPTIONS = METRICS.map((m) => ({ value: m, label: METRIC_LABELS[m] }));
 const fmtTick = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
+/* Vier Bereiche statt einer sehr langen Seite */
+type BfView = 'ueberblick' | 'einfluss' | 'verlauf' | 'vergleich';
+const BF_VIEWS: ReadonlyArray<{ value: BfView; label: string }> = [
+  { value: 'ueberblick', label: 'Überblick' },
+  { value: 'einfluss', label: 'Einflüsse' },
+  { value: 'verlauf', label: 'Verlauf' },
+  { value: 'vergleich', label: 'Vergleich' },
+];
+
 /** Analyse: Wie hängen Schlaf, Stimmung und Energie mit dem Training zusammen? */
 export function Befinden() {
   const today = useToday();
@@ -69,6 +78,7 @@ export function Befinden() {
   const workouts = useQuery('workouts', loadWorkouts).data;
   const runs = useQuery('runs', loadRuns).data;
   const [period, setPeriod] = useState<BfPeriod>('90');
+  const [view, setView] = useState<BfView>('ueberblick');
 
   const ready = notes && core && workouts && runs;
 
@@ -152,49 +162,55 @@ export function Befinden() {
   return (
     <main class="screen bf">
       {header}
-      <div class="bf-period">
-        <Segmented label="Zeitraum" value={period} options={BF_PERIODS} onChange={setPeriod} />
+      <div class="bf-views">
+        <Segmented label="Bereich" value={view} options={BF_VIEWS} onChange={setView} />
       </div>
-      <p class="bf-range">
-        {formatDayMonth(range.from)} {range.from.slice(0, 4)} bis heute · {daysText(range.days)}
-      </p>
+      <div class="bf-range">
+        <span>
+          {formatDayMonth(range.from)} {range.from.slice(0, 4)} bis heute · {daysText(range.days)}
+        </span>
+        <span class="select-wrap">
+          <select class="bf-period" aria-label="Zeitraum" value={period} onChange={(e) => setPeriod(e.currentTarget.value as BfPeriod)}>
+            {BF_PERIODS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" size={18} class="select-icon" />
+        </span>
+      </div>
 
-      <Overview analysis={analysis} />
-      <Patterns list={analysis.patterns} found={analysis.patternCount} rated={analysis.early ? analysis.ratedAll : analysis.rated} early={analysis.early} />
-      <ScoreHistory trend={analysis.scoreTrend} change={analysis.scoreChange} today={today} />
-      <SleepDrivers effects={analysis.effects} />
-      <TrainingDrivers effects={analysis.effects} />
-      <NextDay effects={analysis.effects} />
-      <SaunaDrivers effects={saunaEffects(analysis.effects)} days={rows.filter((r) => r.sauna).length} early={analysis.early} />
-      <ScoreBySleep buckets={analysis.scoreBySleep} />
-      <History rows={rows} today={today} />
-      <Comparisons comparisons={analysis.comparisons} />
-
-      <LevelSection
-        title="Schlaf und Leistung"
-        intro="Was an Tagen mit wenig oder viel Schlaf passiert. Schlaf = Stunden in der Nacht vor dem Tag."
-        levels={analysis.bySleep}
-        prefix="Schlaf"
-        omit="sleep"
-      />
-      <LevelSection
-        title="Energie und Leistung"
-        intro="Was an Tagen mit Energie 1 (sehr wenig) bis 5 (sehr viel) passiert."
-        levels={analysis.byEnergy}
-        prefix="Energie"
-        omit="energy"
-      />
-      <LevelSection
-        title="Stimmung und Leistung"
-        intro="Was an Tagen mit Stimmung 1 (sehr schlecht) bis 5 (sehr gut) passiert."
-        levels={analysis.byMood}
-        prefix="Stimmung"
-        omit="mood"
-      />
-
-      <Correlations list={analysis.correlations} />
-      <Weekdays levels={analysis.byWeekday} />
-      <SkipReasons list={analysis.bySkipReason} />
+      {view === 'ueberblick' && (
+        <>
+          <Overview analysis={analysis} />
+          <Patterns list={analysis.patterns} found={analysis.patternCount} rated={analysis.early ? analysis.ratedAll : analysis.rated} early={analysis.early} />
+          <ScoreHistory trend={analysis.scoreTrend} change={analysis.scoreChange} today={today} />
+        </>
+      )}
+      {view === 'einfluss' && (
+        <>
+          <SleepDrivers effects={analysis.effects} />
+          <TrainingDrivers effects={analysis.effects} />
+          <NextDay effects={analysis.effects} />
+          <SaunaDrivers effects={saunaEffects(analysis.effects)} days={rows.filter((r) => r.sauna).length} early={analysis.early} />
+          <ScoreBySleep buckets={analysis.scoreBySleep} />
+        </>
+      )}
+      {view === 'verlauf' && (
+        <>
+          <History rows={rows} today={today} />
+          <Weekdays levels={analysis.byWeekday} />
+          <SkipReasons list={analysis.bySkipReason} />
+        </>
+      )}
+      {view === 'vergleich' && (
+        <>
+          <Comparisons comparisons={analysis.comparisons} />
+          <Levels levels={{ sleep: analysis.bySleep, mood: analysis.byMood, energy: analysis.byEnergy }} />
+          <Correlations list={analysis.correlations} />
+        </>
+      )}
 
       <p class="hint bf-footnote">
         Fehlt an einem Tag die Bewertung, zählen Schlaf und Energie aus einem Training dieses Tages, falls du sie dort eingetragen
@@ -245,9 +261,6 @@ function Overview({ analysis }: { analysis: Analysis }) {
     </Section>
   );
 }
-
-/* ---------- b) Erkenntnisse ---------- */
-
 
 /* ---------- c) Verlauf ---------- */
 
@@ -329,19 +342,19 @@ const COMPARE_BLOCKS: ReadonlyArray<{ key: keyof ComparisonSet; title: string; t
   {
     key: 'trainingVsRest',
     title: 'Am selben Tag',
-    text: 'Tage mit Training gegen Tage ohne Training. Kranktage zählen nicht als „ohne Training“.',
+    text: 'Tage mit Training gegen Tage ohne.',
   },
   {
     key: 'nextDay',
     title: 'Am Tag danach',
-    text: 'Der Tag nach einem Training gegen den Tag nach einer Pause. Schlaf = die Nacht danach. Kranktage zählen nicht als Pause.',
+    text: 'Nach einem Training gegen nach einer Pause. Schlaf = die Nacht danach.',
   },
   {
     key: 'byKind',
     title: 'Nach Art des Trainings',
-    text: 'Am selben Tag, getrennt nach Kraft und Cardio. Kranktage zählen nicht als „ohne Training“.',
+    text: 'Am selben Tag, getrennt nach Kraft und Cardio.',
   },
-  { key: 'nextDayByKind', title: 'Am Tag nach Kraft oder Cardio', text: 'Der Tag danach, getrennt nach Art. Kranktage zählen nicht als Pause.' },
+  { key: 'nextDayByKind', title: 'Am Tag nach Kraft oder Cardio', text: 'Der Tag danach, getrennt nach Art.' },
   { key: 'recordDays', title: 'Rekordtage', text: 'Krafttrainingstage mit neuem Rekord gegen solche ohne.' },
   { key: 'sickDays', title: 'Kranktage', text: 'Ganze Tage krank oder verletzt gegen gesunde Tage.' },
 ];
@@ -364,18 +377,17 @@ function Comparisons({ comparisons }: { comparisons: ComparisonSet }) {
       </div>
       <p class="bf-explain">
         Durchschnitt deines Werts für {METRIC_LABELS[metric]} in verschiedenen Gruppen von Tagen. Gruppen mit weniger als {MIN_N}{' '}
-        Tagen sind blass – dort ist der Wert noch unsicher.
+        Tagen sind blass – dort ist der Wert noch unsicher. Kranktage zählen nicht als Pause.
       </p>
-      {COMPARE_BLOCKS.map((b) => {
-        const c = comparisons[b.key].find((x) => x.metric === metric)!;
-        return (
-          <Card class="pad bf-compare" key={b.key}>
+      <Card class="pad">
+        {COMPARE_BLOCKS.map((b) => (
+          <div class="bf-compare" key={b.key}>
             <h3 class="bf-sub">{b.title}</h3>
             <p class="bf-muted bf-small">{b.text}</p>
-            <CompareBars comparison={c} />
-          </Card>
-        );
-      })}
+            <CompareBars comparison={comparisons[b.key].find((x) => x.metric === metric)!} />
+          </div>
+        ))}
+      </Card>
     </Section>
   );
 }
@@ -409,54 +421,76 @@ function CompareBars({ comparison }: { comparison: Comparison }) {
 
 /* ---------- e/f) Stufen ---------- */
 
-function LevelSection(props: { title: string; intro: string; levels: readonly LevelRow[]; prefix: string; omit: Metric }) {
-  return (
-    <Section title={props.title}>
-      <p class="bf-explain">{props.intro}</p>
-      <div class="bf-levels">
-        {props.levels.map((l) => (
-          <LevelCard key={l.label} level={l} title={`${props.prefix} ${l.label}`} omit={props.omit} />
-        ))}
-      </div>
-    </Section>
-  );
-}
+/** Zeilen der Tabelle; Einheiten stehen links, damit die Spalten schmal bleiben. */
+const LEVEL_STATS: ReadonlyArray<[label: string, value: (l: LevelRow) => string, metric?: Metric]> = [
+  ['Training', (l) => formatPercent(l.trainingRate)],
+  ['Übersprungen', (l) => formatPercent(l.skipRate)],
+  ['Ø Volumen (kg)', (l) => formatKg(l.avgVolume).replace(' kg', '')],
+  ['Ø Sätze', (l) => formatAvg(l.avgSets)],
+  ['Ø Pace (/km)', (l) => (l.avgPace === null ? '–' : formatPace(l.avgPace).replace(/\s*\/km$/, ''))],
+  ['Rekordquote', (l) => formatPercent(l.recordRate)],
+  ['Ø Schlaf (h)', (l) => formatAvg(l.avgSleep), 'sleep'],
+  ['Ø Stimmung', (l) => formatAvg(l.avgMood), 'mood'],
+  ['Ø Energie', (l) => formatAvg(l.avgEnergy), 'energy'],
+];
 
-function LevelCard({ level, title, omit }: { level: LevelRow; title: string; omit?: Metric }) {
-  const few = level.n < MIN_N;
-  const stats: Array<[string, string]> = [
-    ['Training', formatPercent(level.trainingRate)],
-    ['Übersprungen', formatPercent(level.skipRate)],
-    ['Ø Volumen', formatKg(level.avgVolume)],
-    ['Ø Sätze', formatAvg(level.avgSets)],
-    ['Ø Pace', level.avgPace === null ? '–' : formatPace(level.avgPace)],
-    ['Rekordquote', formatPercent(level.recordRate)],
-  ];
-  if (omit !== 'sleep') stats.push(['Ø Schlaf', formatMetricValue('sleep', level.avgSleep)]);
-  if (omit !== 'mood') stats.push(['Ø Stimmung', formatAvg(level.avgMood)]);
-  if (omit !== 'energy') stats.push(['Ø Energie', formatAvg(level.avgEnergy)]);
+const LEVEL_INTRO: Record<Metric, string> = {
+  sleep: 'Was an Tagen mit wenig oder viel Schlaf passiert (Stunden in der Nacht davor).',
+  mood: 'Was an Tagen mit Stimmung 1 (sehr schlecht) bis 5 (sehr gut) passiert.',
+  energy: 'Was an Tagen mit Energie 1 (sehr wenig) bis 5 (sehr viel) passiert.',
+};
+
+/** Leistung je Stufe Schlaf, Stimmung oder Energie – nebeneinander, damit man vergleichen kann. */
+function Levels({ levels }: { levels: Record<Metric, readonly LevelRow[]> }) {
+  const [metric, setMetric] = useState<Metric>('sleep');
+  const cols = levels[metric];
+  const few = (l: LevelRow) => (l.n < MIN_N ? 'is-few' : undefined);
+  // Zeilen ganz ohne Werte (z. B. Pace ohne Läufe) weglassen
+  const stats = LEVEL_STATS.filter(([, value, m]) => m !== metric && cols.some((l) => value(l) !== '–'));
   return (
-    <Card class={`pad bf-level${few ? ' is-few' : ''}`}>
-      <div class="bf-level-head">
-        <h3 class="bf-sub">{title}</h3>
-        <span class="bf-level-n">{daysText(level.n)}</span>
+    <Section title="Befinden und Leistung" footer={`Blasse Spalten: weniger als ${MIN_N} Tage, noch unsicher.`}>
+      <div class="bf-metric-switch">
+        <Segmented label="Stufen nach" value={metric} options={METRIC_OPTIONS} onChange={setMetric} />
       </div>
-      {few && <p class="bf-few">zu wenig Daten (mind. {MIN_N} Tage)</p>}
-      <dl class="bf-stats">
-        {stats.map(([k, v]) => (
-          <div class="bf-stat" key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
+      <p class="bf-explain">{LEVEL_INTRO[metric]}</p>
+      <Card class="bf-table-card">
+        <table class="bf-table bf-level-table">
+          <thead>
+            <tr>
+              <th scope="col">{METRIC_LABELS[metric]}</th>
+              {cols.map((l) => (
+                <th scope="col" class={few(l)} key={l.label}>
+                  {l.label}
+                  <span class="bf-table-n">n = {l.n}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {stats.map(([label, value]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                {cols.map((l) => (
+                  <td class={few(l)} key={l.label}>
+                    {value(l)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </Section>
   );
 }
 
 /* ---------- g) Zusammenhänge ---------- */
 
 function Correlations({ list }: { list: readonly Correlation[] }) {
+  // Nur echte Zusammenhänge als Karte; der Rest steht darunter in je einer Zeile.
+  const found = list.filter((c) => c.r !== null && strengthOf(c.r) !== 'keiner');
+  const none = list.filter((c) => c.r !== null && strengthOf(c.r) === 'keiner');
+  const missing = list.filter((c) => c.r === null);
   return (
     <Section title="Zusammenhänge">
       <Card class="pad bf-note">
@@ -467,37 +501,30 @@ function Correlations({ list }: { list: readonly Correlation[] }) {
         <p class="bf-warn">Zusammenhang heißt nicht Ursache.</p>
       </Card>
       <ul class="bf-corr-list">
-        {list.map((c) => (
-          <CorrelationItem key={c.id} c={c} />
+        {found.map((c) => (
+          <CorrelationItem key={c.id} c={c} r={c.r!} />
         ))}
       </ul>
+      {none.length > 0 && <p class="hint bf-missing">Kein Zusammenhang bei: {none.map((c) => c.title).join(', ')}.</p>}
+      {missing.length > 0 && (
+        <p class="hint bf-missing">Noch zu wenig Daten für: {missing.map((c) => c.title).join(', ')}.</p>
+      )}
     </Section>
   );
 }
 
-function CorrelationItem({ c }: { c: Correlation }) {
-  if (c.r === null) {
-    return (
-      <li class="bf-corr is-few" data-id={c.id}>
-        <div class="bf-corr-head">
-          <strong class="bf-corr-title">{c.title}</strong>
-          <span class="bf-muted bf-small">{c.basis}</span>
-        </div>
-        <p class="bf-few">zu wenig Daten ({daysText(c.n)})</p>
-      </li>
-    );
-  }
-  const bar = corrBar(c.r);
-  const strength = strengthOf(c.r);
+function CorrelationItem({ c, r }: { c: Correlation; r: number }) {
+  const bar = corrBar(r);
+  const strength = strengthOf(r);
   return (
     <li class={`bf-corr bf-corr-${strength}`} data-id={c.id}>
       <div class="bf-corr-head">
         <strong class="bf-corr-title">{c.title}</strong>
         <span class="bf-muted bf-small">{c.basis}</span>
       </div>
-      <div class="bf-corr-track" role="img" aria-label={`r = ${formatR(c.r)}`}>
+      <div class="bf-corr-track" role="img" aria-label={`r = ${formatR(r)}`}>
         <span class="bf-corr-mid" />
-        <span class={`bf-corr-fill${c.r < 0 ? ' is-neg' : ''}`} style={{ left: `${bar.left}%`, width: `${bar.width}%` }} />
+        <span class={`bf-corr-fill${r < 0 ? ' is-neg' : ''}`} style={{ left: `${bar.left}%`, width: `${bar.width}%` }} />
       </div>
       <div class="bf-corr-scale" aria-hidden="true">
         <span>−1</span>
@@ -505,10 +532,10 @@ function CorrelationItem({ c }: { c: Correlation }) {
         <span>+1</span>
       </div>
       <p class="bf-corr-meta">
-        <span class="bf-corr-r">r = {formatR(c.r)}</span> · {strength === 'keiner' ? 'kein Zusammenhang' : `${STRENGTH_ADJ[strength]} Zusammenhang`} ·{' '}
+        <span class="bf-corr-r">r = {formatR(r)}</span> · {STRENGTH_ADJ[strength]} Zusammenhang ·{' '}
         n = {c.n}
       </p>
-      {strength !== 'keiner' && <p class="bf-corr-text">{c.r > 0 ? c.positive : c.negative}</p>}
+      <p class="bf-corr-text">{r > 0 ? c.positive : c.negative}</p>
     </li>
   );
 }

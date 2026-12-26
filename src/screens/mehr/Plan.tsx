@@ -85,7 +85,7 @@ export function Plan() {
 
   return (
     <main class="screen">
-      <PageHeader title="Wochenplan" subtitle={since} back={{ path: 'mehr', label: 'Mehr' }} />
+      <PageHeader title="Wochenplan" subtitle={since} back="mehr" />
       {isFreeMode(modeAt(core.settings.trainingModes, today)) && (
         <Banner
           tone="info"

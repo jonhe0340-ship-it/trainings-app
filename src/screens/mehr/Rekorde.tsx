@@ -42,7 +42,7 @@ export function Rekorde() {
 
   return (
     <main class="screen">
-      <PageHeader title="Rekorde" back={{ path: 'mehr', label: 'Mehr' }} />
+      <PageHeader title="Rekorde" back="mehr" />
       <Section title="Läufe" footer="Schnellste 5 km: aus der Durchschnittspace eines Laufs ab 5 km.">
         <Card class="list-card">
           <RecordRow

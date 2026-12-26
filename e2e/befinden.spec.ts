@@ -53,26 +53,42 @@ test.describe('Tagesnotizen und Befinden', () => {
     await page.goto('/#/analyse');
     await page.getByRole('navigation', { name: 'Analyse' }).getByRole('link', { name: 'Befinden' }).click();
     await expect(page).toHaveURL(/#\/analyse\/befinden$/);
-    await page.getByRole('radio', { name: '30 Tage' }).click();
-    for (const h of ['Überblick', 'Deine Muster', 'Befinden-Wert', 'Was wirkt auf deinen Schlaf?', 'Was wirkt auf dein Training?', 'Wie geht\'s dir am Tag danach?', 'Befinden je Schlafdauer', 'Verlauf', 'Training und Befinden', 'Schlaf und Leistung', 'Energie und Leistung', 'Stimmung und Leistung', 'Zusammenhänge', 'Wochentage', 'Gründe fürs Überspringen']) {
-      await expect(page.getByRole('heading', { name: h, exact: true })).toBeVisible();
-    }
+    await page.getByLabel('Zeitraum').selectOption({ label: '30 Tage' });
+    const area = (name: string) => page.getByRole('radiogroup', { name: 'Bereich' }).getByRole('radio', { name }).click();
+    const headings = async (...names: string[]) => {
+      for (const name of names) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      expect(await touchProblems(page)).toEqual([]);
+      // Nichts ragt seitlich heraus
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    };
+    await headings('Überblick', 'Deine Muster', 'Befinden-Wert');
     await expect(page.locator('.bf-rated')).toContainText('26 von 30 Tagen bewertet') // Zeitraum ab 18.11.;
     // Muster als Sätze, höchstens 5; Wirkungen als Balken
     const items = page.locator('.pt-item');
     await expect(items.first()).toBeVisible();
     expect(await items.count()).toBeLessThanOrEqual(5);
     await expect(page.locator('.pt-list')).toContainText('Training');
+
+    await area('Einflüsse');
+    await headings('Was wirkt auf deinen Schlaf?', 'Was wirkt auf dein Training?', "Wie geht's dir am Tag danach?", 'Befinden je Schlafdauer');
     await expect(page.locator('.ef-row').first()).toBeVisible();
+
+    await area('Verlauf');
+    await headings('Verlauf', 'Wochentage', 'Gründe fürs Überspringen');
+
+    await area('Vergleich');
+    await headings('Training und Befinden', 'Befinden und Leistung', 'Zusammenhänge');
+    // Tabelle: eine Spalte je Stufe
+    const table = page.locator('.bf-level-table');
+    await expect(table.locator('thead th')).toHaveCount(5);
+    await expect(table.getByRole('row', { name: /Training/ })).toContainText('%');
+    await page.getByRole('radiogroup', { name: 'Stufen nach' }).getByRole('radio', { name: 'Energie' }).click();
+    await expect(table.locator('thead th')).toHaveCount(6);
     await expect(page.locator('.bf-corr[data-id="sleep-energy"]')).toHaveClass(/bf-corr-stark/);
     await expect(page.locator('.bf-corr[data-id="sleep-energy"] .bf-corr-text')).toContainText('Mehr Schlaf geht mit mehr Energie einher.');
-    await expect(page.locator('.bf-corr[data-id="sleep-pace"]')).toContainText('zu wenig Daten');
+    await expect(page.locator('.bf-missing').last()).toContainText('Noch zu wenig Daten für: ');
     await page.getByRole('radiogroup', { name: 'Wert' }).getByRole('radio', { name: 'Schlaf' }).click();
     await expect(page.locator('.bf-compare').first()).toContainText('Mit Training');
-    expect(await touchProblems(page)).toEqual([]);
-    // Nichts ragt seitlich heraus
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
   });
   test('nach einer Woche: erste Eindrücke, als ungenau markiert', async ({ page }) => {
     await openAt(page, THURSDAY, '#/analyse/befinden');

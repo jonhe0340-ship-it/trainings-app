@@ -194,7 +194,7 @@ test.describe('Trainingsmodus', () => {
     await expect(restTime(page)).toHaveText('+0:15');
 
     // Von überall erreichbar
-    await page.getByRole('link', { name: 'Heute' }).click();
+    await page.locator('.back-link').click();
     const resume = page.locator('.resume-bar');
     await expect(resume).toContainText('Push läuft');
     await expect(resume).toContainText('Pause vorbei');

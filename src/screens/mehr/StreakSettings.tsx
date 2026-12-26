@@ -21,7 +21,7 @@ export function StreakSettings() {
 
   return (
     <main class="screen">
-      <PageHeader title="Streaks" back={{ path: 'mehr', label: 'Mehr' }} />
+      <PageHeader title="Streaks" back="mehr" />
       <Section title="Zählung beginnt am" footer={`Aktuell: ${formatNumeric(settings.streakStart)}. Tage davor zählen nicht.`}>
         <Card class="pad">
           <label class="field">

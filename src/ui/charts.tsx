@@ -189,7 +189,7 @@ export function LineChart(props: {
           {area && (
             <defs>
               <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="var(--accent)" stop-opacity="0.12" />
+                <stop offset="0" stop-color="var(--accent)" stop-opacity="0.3" />
                 <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
               </linearGradient>
             </defs>

@@ -14,7 +14,7 @@ for (const scheme of ['dark', 'light'] as const)
     await seedHalfYear(page, '2026-12-20', 181);
     await expect(page.locator('main.screen')).toBeVisible();
     await page.evaluate(() => (location.hash = '#/analyse/befinden'));
-    await page.getByRole('radiogroup', { name: 'Zeitraum' }).getByRole('radio', { name: 'Alles' }).click();
+    await page.getByLabel('Zeitraum').selectOption({ label: 'Alles' });
     await expect(page.locator('.pt-item').first()).toBeVisible();
     await page.waitForTimeout(1200);
     console.log('MUSTER:\n' + (await page.locator('.pt-text').allTextContents()).join('\n'));

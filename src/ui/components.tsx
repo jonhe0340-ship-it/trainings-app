@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
-import { href } from '../router';
+import { goBack, href } from '../router';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 
@@ -42,8 +42,8 @@ interface PageHeaderProps {
   subtitle?: string;
   /** Kleine Zeile über dem Titel, z. B. die Begrüßung. */
   kicker?: string;
-  /** Zurück-Ziel (Pfad). */
-  back?: { path: string; label: string };
+  /** Zurück-Knopf zeigen: führt zur Seite davor; dieser Pfad gilt nur, wenn es keine gibt. */
+  back?: string;
   actions?: ComponentChildren;
 }
 
@@ -51,10 +51,10 @@ export function PageHeader({ title, subtitle, kicker, back, actions }: PageHeade
   return (
     <header class="page-header">
       {back && (
-        <a class="back-link" href={href(back.path)}>
+        <button type="button" class="back-link" onClick={() => goBack(back)}>
           <Icon name="chevronLeft" size={22} />
-          <span>{back.label}</span>
-        </a>
+          <span>Zurück</span>
+        </button>
       )}
       <div class="page-header-row">
         <div>

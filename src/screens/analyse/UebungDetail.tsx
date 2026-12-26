@@ -26,7 +26,6 @@ import { Icon } from '../../ui/icons';
 import { PeriodPicker } from './PeriodPicker';
 import { HintCard, exerciseMeta, shortDate } from './Uebungen';
 
-const BACK = { path: 'analyse', label: 'Analyse' };
 const LAST_SESSIONS = 5;
 const HOUR_MS = 3_600_000;
 
@@ -124,7 +123,7 @@ function Detail({ h, hints }: { h: ExerciseHistory; hints: readonly Hint[] }) {
       <PageHeader
         title={h.name}
         subtitle={h.bodyweight ? 'Körpergewicht · nach Wiederholungen bewertet' : exerciseMeta(h, today)}
-        back={BACK}
+        back="analyse"
       />
 
       <BestTiles h={h} today={today} />
@@ -190,7 +189,7 @@ export function UebungDetail({ name }: { name: string }) {
   if (!h) {
     return (
       <main class="screen">
-        <PageHeader title={name || 'Übung'} back={BACK} />
+        <PageHeader title={name || 'Übung'} back="analyse" />
         <p class="hint">Zu dieser Übung gibt es noch keine abgeschlossenen Sätze.</p>
         <a class="text-link" href={href('analyse')}>
           Zurück zur Analyse

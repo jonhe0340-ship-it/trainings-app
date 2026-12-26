@@ -20,6 +20,8 @@ test('Sauna: auf Heute eintragen und in der Analyse sehen, ob sie wirkt', async 
 
   // Zu wenige Tage: ehrlicher Hinweis
   await page.goto('/#/analyse/befinden');
+  const area = (name: string) => page.getByRole('radiogroup', { name: 'Bereich' }).getByRole('radio', { name }).click();
+  await area('Einflüsse');
   const section = page.locator('section', { has: page.getByRole('heading', { name: 'Wirkt die Sauna?' }) });
   await expect(section).toContainText('1 Saunatag im Zeitraum');
   await expect(section).toContainText('Noch zu wenig für einen Vergleich');
@@ -36,9 +38,10 @@ test('Sauna: auf Heute eintragen und in der Analyse sehen, ob sie wirkt', async 
     };
   });
   await seedDayNotes(page, notes);
+  await expect(page.locator('.pt-list')).toContainText('Nach Saunatagen schläfst du');
+  await area('Einflüsse');
   await expect(section).toContainText('15 Saunatage im Zeitraum'); // 14 + heute
   await expect(section.locator('.ef-row', { hasText: 'Schlaf in der Nacht danach' })).toContainText(/\+(5\d min|1 h)/);
-  await expect(page.locator('.pt-list')).toContainText('Nach Saunatagen schläfst du');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   if (SHOTS) {
     await section.scrollIntoViewIfNeeded();

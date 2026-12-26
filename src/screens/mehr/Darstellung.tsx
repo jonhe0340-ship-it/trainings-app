@@ -25,7 +25,7 @@ export function Darstellung() {
 
   return (
     <main class="screen">
-      <PageHeader title="Darstellung" back={{ path: 'mehr', label: 'Mehr' }} />
+      <PageHeader title="Darstellung" back="mehr" />
       <Section title="Farbschema" footer="„System“ folgt der Einstellung deines iPhones. Im dunklen Modus ist der Hintergrund reines Schwarz.">
         <Card class="pad">
           <Segmented<ThemePref> label="Farbschema" value={settings.theme} options={OPTIONS} onChange={change} />

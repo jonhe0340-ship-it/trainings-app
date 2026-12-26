@@ -193,7 +193,7 @@ export function Modus() {
 
   return (
     <main class="screen">
-      <PageHeader title="Trainingsmodus" back={{ path: 'mehr', label: 'Mehr' }} />
+      <PageHeader title="Trainingsmodus" back="mehr" />
       <Section
         title="So trainierst du"
         footer="Ein Wechsel gilt ab heute. Frühere Tage bleiben, wie sie waren. Dein Wochenplan bleibt gespeichert – du kannst jederzeit zurückwechseln."

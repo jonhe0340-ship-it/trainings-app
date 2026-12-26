@@ -307,7 +307,7 @@ function LiveTraining({
       <PageHeader
         kicker={`${unit?.name ?? "Training"} · seit ${formatTime(draft.startedAt)}`}
         title={draft.title || unit?.name || "Training"}
-        back={{ path: "heute", label: "Heute" }}
+        back="heute"
         actions={
           <Button
             variant="primary"
@@ -448,7 +448,7 @@ export function Training() {
       <main class="screen">
         <PageHeader
           title="Kein laufendes Training"
-          back={{ path: "heute", label: "Heute" }}
+          back="heute"
         />
         <p class="hint">
           Starte ein Training direkt an einer Kraft-Einheit unter „Heute“.

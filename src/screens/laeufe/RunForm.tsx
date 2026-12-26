@@ -9,13 +9,13 @@ import type { Run, UnitType } from '../../domain/types';
 import { formatClock } from '../../domain/workouts';
 import { useQuery } from '../../hooks/useQuery';
 import { useToday } from '../../hooks/useToday';
-import { href, navigate } from '../../router';
+import { href, navigateReplace } from '../../router';
 import { showToast } from '../../ui/toast';
 import { Button, Card, Loading, PageHeader, Section } from '../../ui/components';
 import { checkRunTexts, EMPTY_TEXTS, RunFields } from './RunFields';
 import type { RunTexts } from './RunFields';
 
-function Message({ title, back, children }: { title: string; back: { path: string; label: string }; children: ComponentChildren }) {
+function Message({ title, back, children }: { title: string; back: string; children: ComponentChildren }) {
   return (
     <main class="screen">
       <PageHeader title={title} back={back} />
@@ -35,10 +35,10 @@ function runRecordText(run: Run, runs: readonly Run[]): string | null {
 /** Zur Seite wechseln und danach den Hinweis zeigen – ein Seitenwechsel blendet Hinweise sonst aus. */
 function navigateWithToast(route: string, text: string | null) {
   if (text) window.addEventListener('hashchange', () => setTimeout(() => showToast(text)), { once: true });
-  navigate(route);
+  navigateReplace(route); // Zurück soll nicht ins ausgefüllte Formular führen
 }
 
-function Form({ unit, date, back, subtitle }: { unit: UnitType; date: string; back: { path: string; label: string }; subtitle: string }) {
+function Form({ unit, date, back, subtitle }: { unit: UnitType; date: string; back: string; subtitle: string }) {
   const [texts, setTexts] = useState<RunTexts>(EMPTY_TEXTS);
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<Run | null>(null);
@@ -85,7 +85,7 @@ function Form({ unit, date, back, subtitle }: { unit: UnitType; date: string; ba
   );
 }
 
-function Existing({ run, unit, back, subtitle }: { run: Run; unit: UnitType; back: { path: string; label: string }; subtitle: string }) {
+function Existing({ run, unit, back, subtitle }: { run: Run; unit: UnitType; back: string; subtitle: string }) {
   return (
     <main class="screen">
       <PageHeader title={`${unit.name} eintragen`} subtitle={subtitle} back={back} />
@@ -107,11 +107,11 @@ export function RunForm({ date, unitTypeId }: { date: string; unitTypeId: string
   const today = useToday();
   const { data: core } = useQuery('core', loadCore);
   const { data: runs } = useQuery('runs', loadRuns);
-  const back = date === today ? { path: 'heute', label: 'Heute' } : { path: `tag/${date}`, label: 'Tag' };
+  const back = date === today ? 'heute' : `tag/${date}`;
 
   if (!isDateKey(date)) {
     return (
-      <Message title="Lauf eintragen" back={{ path: 'heute', label: 'Heute' }}>
+      <Message title="Lauf eintragen" back="heute">
         <p class="hint">Diesen Tag gibt es nicht.</p>
       </Message>
     );
